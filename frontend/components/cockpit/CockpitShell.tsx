@@ -122,12 +122,13 @@ function TopBezel() {
   const me = useMe();
   const live = useIsLive();
   const seesMoney = useCanSeeMoney();
-  const sites = useApi<SiteSummary[]>('sites', '/sites', { staleTime: 60_000 });
+  const sites = useApi<SiteSummary[] | { items: SiteSummary[] }>('sites', '/sites', { staleTime: 60_000 });
   const invariants = useApi<InvariantReport>('invariants', '/invariants');
   const replay = useApi<ReplayState>('replay', '/replay');
   const notices = useApi<Notice[]>('notices', '/notifications');
 
-  const firstSite = sites.data?.[0];
+  const siteRows = Array.isArray(sites.data) ? sites.data : sites.data?.items ?? [];
+  const firstSite = siteRows[0];
   const tabs = [
     { key: 'overview', label: 'Dashboard', href: '/cockpit', active: pathname === '/cockpit' },
     { key: 'sites', label: 'Sites', href: firstSite ? `/cockpit/sites/${encodeURIComponent(firstSite.id)}` : null, active: pathname.startsWith('/cockpit/sites') },

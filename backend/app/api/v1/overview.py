@@ -6,7 +6,7 @@ from fastapi import APIRouter
 from pydantic import StringConstraints
 
 from app.api.deps import App, CurrentPrincipal, read
-from app.application import insights, invariants
+from app.application import cockpit_compat, insights, invariants
 from app.application.schemas import Strict
 
 router = APIRouter(tags=["overview"])
@@ -18,7 +18,7 @@ read(router, "/guide/checklist", insights.checklist)
 read(router, "/audit-events", insights.audit_events)
 read(router, "/health/invariants", invariants.check_invariants)
 # Frontend contract alias used by cockpit header pill
-read(router, "/invariants", invariants.check_invariants)
+read(router, "/invariants", cockpit_compat.invariants_report)
 
 
 class HelpRequest(Strict):
@@ -32,5 +32,16 @@ async def help_ask(body: HelpRequest, app: App, principal: CurrentPrincipal) -> 
     ai = app.services.ai
     helper = getattr(ai, "help", None)
     if callable(helper):
-        return helper(body.question, language=body.locale, role=principal.role)  # type: ignore[no-any-return]
-    return {"text": "Use the sidebar navigation to open the requested screen.", "pills": [], "grounded_in": []}
+        raw = helper(body.question, language=body.locale, role=principal.role)
+        return {
+            **raw,
+            "question": body.question,
+            "answer": raw.get("text", ""),
+            "links": [
+                {"label": p["label"], "href": p["path"]}
+                for p in raw.get("pills", [])
+                if isinstance(p, dict) and "label" in p and "path" in p
+            ],
+        }
+    fallback = "Use the sidebar navigation to open the requested screen."
+    return {"text": fallback, "pills": [], "grounded_in": [], "question": body.question, "answer": fallback, "links": []}

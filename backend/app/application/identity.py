@@ -50,6 +50,13 @@ class PreferencesPatch(Patch):
     voice_replies: bool = Field(default=None)  # type: ignore
     high_contrast: bool = Field(default=None)  # type: ignore
     priority_mode: Literal["deadline", "cash", "cost"] = Field(default=None)  # type: ignore
+    theme: Literal["light", "dark"] = Field(default=None)  # type: ignore
+    accent: Literal["coral", "emerald", "amber", "slate"] = Field(default=None)  # type: ignore
+    locale: Literal["en", "mr", "hi"] = Field(default=None)  # type: ignore
+    auto_speak: bool = Field(default=None)  # type: ignore
+    hands_free: bool = Field(default=None)  # type: ignore
+    vad_threshold: Decimal = Field(default=None, ge=Decimal("0"), le=Decimal("1"))  # type: ignore
+    voice_speed: Decimal = Field(default=None, ge=Decimal("0.7"), le=Decimal("1.4"))  # type: ignore
 
 
 class AssumptionsPatch(Patch):
@@ -157,11 +164,25 @@ async def update_preferences(ctx: Ctx, p: PreferencesPatch) -> Done:
     assert ctx.principal.user_id is not None
     user = await ctx.tx.get("users", ctx.principal.user_id, lock=True)
     assert user is not None
+    changes = p.changes()
+    for _k in ("vad_threshold", "voice_speed"):
+        if _k in changes and changes[_k] is not None:
+            changes[_k] = format(Decimal(str(changes[_k])), "f")
+    if "locale" in changes and "language" not in changes:
+        changes["language"] = changes["locale"]
+    elif "language" in changes and "locale" not in changes:
+        changes["locale"] = "hi" if changes["language"] == "hinglish" else changes["language"]
+    if "auto_speak" in changes and "voice_replies" not in changes:
+        changes["voice_replies"] = changes["auto_speak"]
+    elif "voice_replies" in changes and "auto_speak" not in changes:
+        changes["auto_speak"] = changes["voice_replies"]
     before = {**DEFAULT_PREFERENCES, **user["preferences"]}
-    after = {**before, **p.changes()}
+    after = {**before, **changes}
     await ctx.tx.update("users", user["id"], preferences=after)
-    await ctx.record("user_preferences", user["id"], after, before=before)
-    return Done(after)
+    clean_before = {k: v for k, v in before.items() if k != "read_notice_ids"}
+    clean_after = {k: v for k, v in after.items() if k != "read_notice_ids"}
+    await ctx.record("user_preferences", user["id"], clean_after, before=clean_before)
+    return Done(clean_after)
 
 
 @command("settings.assumptions.update", AssumptionsPatch, OWNER)
@@ -201,7 +222,12 @@ async def replace_tally_map(ctx: Ctx, p: TallyMap) -> Done:
 async def preferences(ctx: Ctx) -> dict[str, Any]:
     assert ctx.principal.user_id is not None
     user = await ctx.tx.get("users", ctx.principal.user_id)
-    return {**DEFAULT_PREFERENCES, **(user["preferences"] if user else {})}
+    merged = {**DEFAULT_PREFERENCES, **(user["preferences"] if user else {})}
+    out = {k: v for k, v in merged.items() if k != "read_notice_ids"}
+    for _k in ("vad_threshold", "voice_speed"):
+        if _k in out and out[_k] is not None:
+            out[_k] = format(Decimal(str(out[_k])), "f")
+    return out
 
 
 @query(OWNER | {"PROJECT_MANAGER"})

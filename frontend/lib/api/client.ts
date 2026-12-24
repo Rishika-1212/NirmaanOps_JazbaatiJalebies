@@ -302,6 +302,13 @@ function writeSessionHint(present: boolean): void {
   document.cookie = `${SESSION_HINT_COOKIE}=1; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
 }
 
+export async function getAccessToken(): Promise<string | null> {
+  if (state.status === "anonymous") return null;
+  const expiring = accessToken === null || Date.now() > accessTokenExpiresAt - EXPIRY_SKEW_MS;
+  if (expiring) await refreshSession();
+  return accessToken;
+}
+
 export function hasSessionHint(): boolean {
   return document.cookie.split("; ").includes(`${SESSION_HINT_COOKIE}=1`);
 }

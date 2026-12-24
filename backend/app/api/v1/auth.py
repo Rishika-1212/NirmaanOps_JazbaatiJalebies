@@ -5,14 +5,15 @@ from __future__ import annotations
 import hmac
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from decimal import Decimal, InvalidOperation
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Depends, Header, Query, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import ConfigDict, Field, SecretStr, StringConstraints
 
-from app.api.deps import CurrentPrincipal, read, write
+from app.api.deps import App, CurrentPrincipal, IdempotencyKey, NO_STORE, envelope_for, read, write
 from app.application import identity
 from app.application.errors import AppError, unauthenticated
 from app.application.ports import AuthService, IssuedSession
@@ -252,8 +253,78 @@ async def me(principal: CurrentPrincipal) -> MeResponse:
 write(router, "POST", "/users", "user.create", 201)
 read(router, "/users", identity.list_users)
 write(router, "POST", "/users/{user_id}/enrolment", "user.reset_access")
-read(router, "/preferences", identity.preferences)
-write(router, "PATCH", "/preferences", "preferences.update")
+_SLIDER_BOUNDS = {
+    "vad_threshold": (Decimal("0"), Decimal("1")),
+    "voice_speed": (Decimal("0.7"), Decimal("1.4")),
+}
+
+
+class _PreferencesHttpBody(Strict):
+    language: Literal["mr", "hi", "en", "hinglish"] | None = None
+    voice_replies: bool | None = None
+    high_contrast: bool | None = None
+    priority_mode: Literal["deadline", "cash", "cost"] | None = None
+    theme: Literal["light", "dark"] | None = None
+    accent: Literal["coral", "emerald", "amber", "slate"] | None = None
+    locale: Literal["en", "mr", "hi"] | None = None
+    auto_speak: bool | None = None
+    hands_free: bool | None = None
+    vad_threshold: Any = None
+    voice_speed: Any = None
+
+
+def _prefs_to_http(data: Any) -> Any:
+    if not isinstance(data, dict):
+        return data
+    out = dict(data)
+    for k in _SLIDER_BOUNDS:
+        v = out.get(k)
+        if v is not None and not isinstance(v, bool):
+            out[k] = float(v)
+    return out
+
+
+@router.get("/preferences")
+async def get_preferences(app: App, principal: CurrentPrincipal) -> JSONResponse:
+    data = await app.query(principal, identity.preferences)
+    return JSONResponse(_prefs_to_http(data), headers=NO_STORE)
+
+
+@router.patch("/preferences")
+async def patch_preferences(
+    body: _PreferencesHttpBody, app: App, principal: CurrentPrincipal, key: IdempotencyKey
+) -> JSONResponse:
+    payload = body.model_dump(mode="python", exclude_unset=True)
+    for k, (low, high) in _SLIDER_BOUNDS.items():
+        if k not in payload:
+            continue
+        raw = payload[k]
+        if isinstance(raw, bool) or raw is None:
+            raise AppError(
+                422, "VALIDATION_ERROR", f"{k} must be a number.", "error.common.validation",
+                [{"field": k, "issue": "must be a number"}],
+            )
+        try:
+            d = Decimal(str(raw))
+        except InvalidOperation:
+            raise AppError(
+                422, "VALIDATION_ERROR", f"{k} must be a number.", "error.common.validation",
+                [{"field": k, "issue": "must be a number"}],
+            ) from None
+        if not d.is_finite() or d < low or d > high:
+            raise AppError(
+                422, "VALIDATION_ERROR", f"{k} must be between {low} and {high}.",
+                "error.common.validation",
+                [{"field": k, "issue": f"must be between {low} and {high}"}],
+            )
+        payload[k] = format(d, "f")
+    outcome = await app.execute(
+        envelope_for(app, principal, key, "preferences.update", payload), principal
+    )
+    headers = NO_STORE | ({"Idempotent-Replayed": "true"} if outcome.replayed else {})
+    return JSONResponse(
+        _prefs_to_http(outcome.body), status_code=outcome.status, headers=headers
+    )
 read(router, "/settings/assumptions", identity.assumptions)
 write(router, "PATCH", "/settings/assumptions", "settings.assumptions.update")
 write(router, "PUT", "/settings/tally-map", "settings.tally_map.replace")

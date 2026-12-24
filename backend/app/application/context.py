@@ -18,6 +18,8 @@ IST = timezone(timedelta(hours=5, minutes=30))  # sites, pay days and due dates 
 
 DEFAULT_PREFERENCES: dict[str, Any] = {
     "language": "en", "voice_replies": True, "high_contrast": False, "priority_mode": "deadline",
+    "theme": "light", "accent": "coral", "locale": "en",
+    "auto_speak": True, "hands_free": False, "vad_threshold": "0.3", "voice_speed": "1.0",
 }
 DEFAULT_ASSUMPTIONS: dict[str, Any] = {
     "ot_multiplier": "2.0", "petty_cash_threshold": "2000.00", "road_factor": "1.4",

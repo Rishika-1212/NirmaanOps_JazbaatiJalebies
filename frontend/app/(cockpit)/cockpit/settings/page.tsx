@@ -45,12 +45,12 @@ const SITE_TOPICS = ['sites', 'overview', 'audit'];
 
 function SitesPanel({ canManage }: { canManage: boolean }) {
   const { t } = useT();
-  const query = useApi<SiteSummary[]>('sites', '/sites');
+  const query = useApi<SiteSummary[] | { items: SiteSummary[] }>('sites', '/sites');
   const [adding, setAdding] = useState(false);
   return (
     <Panel title={t('Sites')} height={620} action={canManage && <Button small look="light" onClick={() => setAdding(true)}>{t('Add site')}</Button>}>
       <Loaded query={query}>
-        {(rows) => <DataTable<SiteSummary> caption={t('Sites')} rows={rows} rowKey={(row) => row.id} empty={t('No sites have been added yet.')} columns={[
+        {(data) => <DataTable<SiteSummary> caption={t('Sites')} rows={Array.isArray(data) ? data : data.items} rowKey={(row) => row.id} empty={t('No sites have been added yet.')} columns={[
           { key: 'name', header: t('Name'), render: (row) => <span className="font-medium">{row.name}</span> },
           { key: 'zone', header: t('Zone'), render: (row) => row.zone ?? <NotAvailable /> },
           { key: 'location', header: t('Location'), render: (row) => row.lat === null || row.lng === null ? <NotAvailable /> : <span className="num">{row.lat.toFixed(4)}, {row.lng.toFixed(4)}</span> },

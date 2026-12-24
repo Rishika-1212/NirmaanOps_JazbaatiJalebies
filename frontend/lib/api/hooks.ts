@@ -108,7 +108,7 @@ export function usePreferences() {
     staleTime: 60_000,
   });
   const update = useMutation<Preferences, Error, Partial<Preferences>, { previous: Preferences | undefined }>({
-    mutationFn: (change) => apiRequest<Preferences>('/preferences', { method: 'PATCH', body: change }),
+    mutationFn: (change) => apiRequest<Preferences>('/preferences', { method: 'PATCH', body: change, idempotencyKey: newId() }),
     onMutate: async (change) => {
       await client.cancelQueries({ queryKey: key });
       const previous = client.getQueryData<Preferences>(key);

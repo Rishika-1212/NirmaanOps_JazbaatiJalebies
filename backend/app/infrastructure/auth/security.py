@@ -226,7 +226,7 @@ class PostgresAuthService:
         now = self._now()
         org_id, user_id = uuid4(), uuid4()
         payroll_day = 1 if payroll_cycle == "MONTHLY" else 6
-        preferences = {**DEFAULT_PREFERENCES, "language": voice_lang}
+        preferences = {**DEFAULT_PREFERENCES, "language": voice_lang, "locale": "hi" if voice_lang == "hinglish" else voice_lang}
         assumptions = dict(DEFAULT_ASSUMPTIONS)
         phone_exists = AppError(
             409, "PHONE_EXISTS",
