@@ -7,6 +7,8 @@ export type InvalidKey =
   | "weakPin"
   | "pinMatch"
   | "password"
+  | "weakPassword"
+  | "passwordMatch"
   | "code"
   | "name"
   | "choose";
@@ -89,10 +91,21 @@ export const accountSchema = z
   .object({
     name: z.string().trim().min(2, invalid("name")).max(80, invalid("name")),
     phone,
-    pin: newPin,
-    confirmPin: z.string(),
+    password: z
+      .string()
+      .min(12, invalid("password"))
+      .max(128, invalid("password"))
+      .refine((value) => new Set(value).size >= 5, invalid("weakPassword")),
+    confirmPassword: z.string(),
   })
-  .refine(samePin.check, samePin.options);
+  .refine((value) => value.password === value.confirmPassword, {
+    message: invalid("passwordMatch"),
+    path: ["confirmPassword"],
+  })
+  .refine((value) => !value.password.includes(value.phone.replace(/^\+/, "")), {
+    message: invalid("weakPassword"),
+    path: ["password"],
+  });
 
 export const companySchema = z.object({
   orgName: z.string().trim().min(2, invalid("name")).max(120, invalid("name")),

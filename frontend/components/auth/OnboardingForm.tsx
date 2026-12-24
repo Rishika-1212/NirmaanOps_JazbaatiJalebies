@@ -104,7 +104,7 @@ function Steps({ needsAccount, wantsImport }: { needsAccount: boolean; wantsImpo
           industry_template: company.industry,
           payroll_cycle: company.payroll,
           voice_lang: setup.voiceLang,
-          owner: account && { name: account.name, phone: account.phone, pin: account.pin },
+          owner: account && { name: account.name, phone: account.phone, password: account.password },
         },
         attempt.current.key,
       );
@@ -173,18 +173,23 @@ function Steps({ needsAccount, wantsImport }: { needsAccount: boolean; wantsImpo
         {step === "account" && (
           <StepForm
             schema={accountSchema}
-            defaults={{ name: "", phone: "", pin: "", confirmPin: "", ...answers.account }}
+            defaults={{ name: "", phone: "", password: "", confirmPassword: "", ...answers.account }}
             onNext={(account) => advance({ account })}
             title={t("account.title")}
             body={t("account.body")}
           >
             <FormInput name="name" label={field("name")} autoComplete="name" />
             <PhoneInput />
-            <SecretInput name="pin" kind="pin" label={field("newPin")} autoComplete="new-password" />
             <SecretInput
-              name="confirmPin"
-              kind="pin"
-              label={field("confirmPin")}
+              name="password"
+              kind="password"
+              label={field("newPassword")}
+              autoComplete="new-password"
+            />
+            <SecretInput
+              name="confirmPassword"
+              kind="password"
+              label={field("confirmPassword")}
               autoComplete="new-password"
             />
             {footer(common("next"))}

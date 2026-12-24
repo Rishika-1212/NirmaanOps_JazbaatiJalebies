@@ -229,7 +229,9 @@
     "password": "Password",
     "show": "Dikhayein",
     "hide": "Chhupayein",
-    "name": "Aapka naam"
+    "name": "Aapka naam",
+    "newPassword": "Password chunein (kam se kam 12 characters)",
+    "confirmPassword": "Password dobara daalein"
   },
   "invalid": {
     "phone": "10 digit ka mobile number daalein.",
@@ -239,7 +241,9 @@
     "password": "Password mein kam se kam 12 characters chahiye.",
     "code": "Site code jaisa chhapa hai waisa daalein, 6 se 16 letters ya numbers.",
     "name": "Naam daalein.",
-    "choose": "Aage badhne ke liye ek chunein."
+    "choose": "Aage badhne ke liye ek chunein.",
+    "passwordMatch": "Dono password ek jaise nahi hain.",
+    "weakPassword": "Strong password chunein (kam se kam 5 alag characters, apne phone number ke bina)."
   },
   "login": {
     "title": "Login karein",
@@ -272,7 +276,7 @@
     "progress": "{total} mein se step {step}",
     "account": {
       "title": "Aapka login",
-      "body": "Login ke liye yahi number aur PIN use hoga."
+      "body": "Login ke liye yahi number aur password use hoga."
     },
     "org": {
       "title": "Aapki company",

@@ -28,8 +28,10 @@ import sqlalchemy as sa
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from redis.asyncio import Redis
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from app.application.context import DEFAULT_ASSUMPTIONS, DEFAULT_PREFERENCES
 from app.application.errors import AppError, unauthenticated
 from app.application.ports import IssuedSession
 from app.application.principal import COCKPIT_ROLES, FIELD_ROLES, Principal
@@ -37,6 +39,7 @@ from app.domain.common import plain
 from app.infrastructure.db.schema import (
     auth_sessions,
     enrolments,
+    orgs,
     refresh_tokens,
     users,
 )
@@ -211,7 +214,73 @@ class PostgresAuthService:
             await bind_tenant(conn, org_id)
             yield conn
 
-    # ---- enrolment, login, sessions
+    # ---- onboarding, enrolment, login, sessions
+
+    async def onboard(
+        self, *, org_name: str, industry_template: str, payroll_cycle: str,
+        voice_lang: str, owner_name: str, owner_phone: str, owner_secret: str,
+    ) -> IssuedSession:
+        """Create a new organisation and its first OWNER account, then start a session."""
+        check_secret_policy("OWNER", owner_secret, owner_phone)
+        secret_hash = await hash_secret(owner_secret)
+        now = self._now()
+        org_id, user_id = uuid4(), uuid4()
+        payroll_day = 1 if payroll_cycle == "MONTHLY" else 6
+        preferences = {**DEFAULT_PREFERENCES, "language": voice_lang}
+        assumptions = dict(DEFAULT_ASSUMPTIONS)
+        phone_exists = AppError(
+            409, "PHONE_EXISTS",
+            "An account with this mobile number already exists. Please log in instead.",
+            "error.auth.phone_exists",
+        )
+        try:
+            async with self._engine.begin() as conn:
+                existing = (
+                    await conn.execute(
+                        sa.text("SELECT user_id FROM auth_lookup(:phone)"),
+                        {"phone": owner_phone},
+                    )
+                ).one_or_none()
+                if existing is not None:
+                    raise phone_exists
+                await bind_tenant(conn, org_id)
+                await conn.execute(
+                    orgs.insert().values(
+                        id=org_id, name=org_name, payroll_cycle=payroll_cycle,
+                        payroll_day=payroll_day, assumptions=assumptions, tally_map={},
+                        created_at=now,
+                    )
+                )
+                await conn.execute(
+                    users.insert().values(
+                        id=user_id, org_id=org_id, full_name=owner_name,
+                        phone=owner_phone, role="OWNER", site_scope_ids=[],
+                        status="ACTIVE", secret_hash=secret_hash,
+                        failed_attempts=0, locked_until=None,
+                        preferences=preferences, created_at=now, updated_at=now,
+                    )
+                )
+                await self._audit(
+                    conn, org_id, user_id, "org.onboard", "org", org_id, now,
+                    after={
+                        "name": org_name,
+                        "industry_template": industry_template,
+                        "payroll_cycle": payroll_cycle,
+                        "voice_lang": voice_lang,
+                        "owner_role": "OWNER",
+                    },
+                )
+                user = (
+                    await conn.execute(sa.select(users).where(users.c.id == user_id))
+                ).one()
+                return await self._open_session(conn, user, "ONBOARDING", now)
+        except IntegrityError as exc:
+            sqlstate = getattr(exc.orig, "sqlstate", None) or getattr(
+                getattr(exc.orig, "__cause__", None), "sqlstate", None
+            )
+            if sqlstate == "23505" or "users_phone_key" in str(exc):
+                raise phone_exists from None
+            raise
 
     async def enrol(self, *, enrol_code: str, secret: str) -> IssuedSession:
         invalid = AppError(

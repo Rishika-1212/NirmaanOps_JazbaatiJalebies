@@ -121,7 +121,7 @@ export interface OnboardingInput {
   industry_template: string;
   payroll_cycle: string;
   voice_lang: string;
-  owner?: { name: string; phone: string; pin: string };
+  owner?: { name: string; phone: string; password: string };
 }
 
 export interface RefreshResult {

@@ -229,7 +229,9 @@
     "password": "Password",
     "show": "Show",
     "hide": "Hide",
-    "name": "Your name"
+    "name": "Your name",
+    "newPassword": "Choose a password (12+ characters)",
+    "confirmPassword": "Enter the password again"
   },
   "invalid": {
     "phone": "Enter a 10-digit mobile number.",
@@ -239,7 +241,9 @@
     "password": "The password needs at least 12 characters.",
     "code": "Enter the site code as printed, 6 to 16 letters or numbers.",
     "name": "Enter a name.",
-    "choose": "Choose one to continue."
+    "choose": "Choose one to continue.",
+    "passwordMatch": "The two passwords do not match.",
+    "weakPassword": "Choose a stronger password (at least 5 different characters, without your phone number)."
   },
   "login": {
     "title": "Log in",
@@ -272,7 +276,7 @@
     "progress": "Step {step} of {total}",
     "account": {
       "title": "Your login",
-      "body": "You will use this number and PIN to log in."
+      "body": "You will use this number and password to log in."
     },
     "org": {
       "title": "Your company",
