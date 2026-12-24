@@ -245,7 +245,7 @@ services:
     stop_grace_period: 120s
     command:
       - celery
-      - --app=app.worker:celery_app
+      - --app=app.workers.celery_app:celery_app
       - worker
       - --queues=interactive,documents,rules,exports
       - --concurrency=${WORKER_CONCURRENCY:-4}
@@ -259,7 +259,7 @@ services:
       - ./fixtures/replay:/fixtures/replay:ro
       - media_data:/var/lib/nirmaanops/media
     healthcheck:
-      test: ["CMD-SHELL", "celery --app=app.worker:celery_app inspect ping --destination celery@$$(hostname) --timeout 10"]
+      test: ["CMD-SHELL", "celery --app=app.workers.celery_app:celery_app inspect ping --destination celery@$$(hostname) --timeout 10"]
       interval: 30s
       timeout: 20s
       retries: 3
@@ -278,7 +278,7 @@ services:
       replicas: 1
     command:
       - celery
-      - --app=app.worker:celery_app
+      - --app=app.workers.celery_app:celery_app
       - beat
       - --schedule=/var/lib/nirmaanops/beat/schedule
       - --pidfile=/tmp/celerybeat.pid
