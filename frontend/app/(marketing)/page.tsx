@@ -8,9 +8,24 @@ import { TerraProofBand } from "@/components/marketing/TerraProofBand";
 import { VoiceCompanionShowcase } from "@/components/marketing/VoiceCompanionShowcase";
 import { VoicePreviewProvider } from "@/components/marketing/VoicePreview";
 
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "NirmaanOps",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  inLanguage: ["en", "hi", "mr"],
+  description:
+    "Field updates by voice in Marathi, Hindi and English, connected to crews, cement stock and payroll.",
+};
+
 export default function LandingPage() {
   return (
     <div data-surface="light" className="bg-surface">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <VoicePreviewProvider>
         <SkipLink />
         <SiteHeader />

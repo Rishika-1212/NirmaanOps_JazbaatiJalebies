@@ -26,11 +26,34 @@ const jetbrains = JetBrains_Mono({
   preload: false,
 });
 
+const OG_LOCALE: Record<string, string> = {
+  en: "en_IN",
+  hi: "hi_IN",
+  mr: "mr_IN",
+  "hi-Latn": "hi_IN",
+};
+
 export async function generateMetadata(): Promise<Metadata> {
-  const { messages } = await getRequestMessages();
+  const { locale, messages } = await getRequestMessages();
+  const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost");
   return {
     title: { default: messages.meta.title, template: `%s · ${messages.common.brand}` },
     description: messages.meta.description,
+    metadataBase: siteUrl,
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      url: "/",
+      siteName: messages.common.brand,
+      title: messages.meta.title,
+      description: messages.meta.description,
+      locale: OG_LOCALE[locale] ?? "en_IN",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: messages.meta.title,
+      description: messages.meta.description,
+    },
   };
 }
 
