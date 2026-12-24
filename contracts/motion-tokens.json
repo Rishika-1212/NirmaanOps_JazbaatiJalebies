@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "navPillSpring": { "type": "spring", "stiffness": 460, "damping": 36, "mass": 0.8 },
+  "pageEnter": { "duration": 0.18, "ease": [0.22, 1, 0.36, 1] },
+  "modalEnter": { "duration": 0.16, "scaleFrom": 0.97 },
+  "drawerSpring": { "type": "spring", "stiffness": 380, "damping": 32 },
+  "orbBreathingDuration": 2.8,
+  "cardHoverY": -2,
+  "sliderDebounceMs": 150
+}

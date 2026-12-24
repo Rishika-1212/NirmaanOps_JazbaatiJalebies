@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "surfaces": {
+    "shell_light": "#F0F1F3",
+    "card_white": "#FFFFFF",
+    "grid_dash_light": "#C8CCD2",
+    "panel_obsidian": "#111214",
+    "panel_charcoal": "#1A1C20",
+    "grid_dash_dark": "#2C3036",
+    "card_slate_glass": "#5F6267"
+  },
+  "accents": {
+    "primary_coral": "#F24E5B",
+    "safe_emerald": "#22C55E",
+    "warn_amber": "#F59E0B",
+    "danger_crimson": "#EF4444"
+  },
+  "text": {
+    "ink_dark": "#111214",
+    "ink_muted": "#525760",
+    "ink_light": "#F4F5F7",
+    "ink_light_muted": "#9CA3AF"
+  },
+  "fonts": {
+    "display": "Plus Jakarta Sans",
+    "body": "Inter",
+    "devanagari": "Noto Sans Devanagari",
+    "mono": "JetBrains Mono"
+  }
+}

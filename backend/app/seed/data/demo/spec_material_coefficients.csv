@@ -1,0 +1,4 @@
+key,spec_version_key,material_key,output_unit_code,qty_per_unit
+m20-cement,m20-v1,cement,CUM,8.06400000
+m20-sand,m20-v1,sand,CUM,0.42000000
+m20-agg20,m20-v1,agg20,CUM,0.84000000

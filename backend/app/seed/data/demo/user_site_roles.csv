@@ -1,0 +1,5 @@
+key,user_key,role_code,site_key
+owner,owner,OWNER,
+engineer,engineer,SITE_ENGINEER,
+supervisor-b,supervisor,SUPERVISOR,site-b
+store-b,store,STORE_KEEPER,site-b

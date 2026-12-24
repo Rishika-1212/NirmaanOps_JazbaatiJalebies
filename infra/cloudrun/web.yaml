@@ -1,0 +1,28 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: nirmaanops-web
+  annotations:
+    # Reached only through the load balancer.
+    run.googleapis.com/ingress: internal-and-cloud-load-balancing
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "10"
+        run.googleapis.com/network-interfaces: '[{"network":"${VPC_NETWORK}","subnetwork":"${VPC_SUBNET}"}]'
+        run.googleapis.com/vpc-access-egress: all-traffic
+    spec:
+      serviceAccountName: nirmaanops-web@${PROJECT_ID}.iam.gserviceaccount.com
+      containers:
+        - image: ${REGISTRY}/web:${IMAGE_TAG}
+          ports:
+            - containerPort: 3000
+          env:
+            - name: INTERNAL_API_URL
+              value: ${API_RUN_URL}
+          resources:
+            limits: { cpu: "1", memory: 512Mi }
+          startupProbe:
+            tcpSocket: { port: 3000 }

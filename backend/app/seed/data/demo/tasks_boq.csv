@@ -1,0 +1,5 @@
+key,site_key,spec_version_key,code,description,element_type,unit_code,planned_qty,planned_start,planned_end,status
+b-column,site-b,m20-v1,B-COL-01,Ground floor columns C1 to C8,COLUMN,CUM,3.720,T+1,T+1,PLANNED
+b-footing,site-b,m20-v1,B-FTG-01,Isolated footings F1 to F8,FOOTING,CUM,12.000,T-12,T-6,COMPLETED
+a-slab,site-a,m20-v1,A-SLB-01,First floor slab,SLAB,CUM,28.000,T-1,T+4,IN_PROGRESS
+c-excavation,site-c,,C-EXC-01,Foundation excavation,EXCAVATION,CUM,140.000,T-3,T+3,IN_PROGRESS

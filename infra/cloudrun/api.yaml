@@ -1,0 +1,55 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: nirmaanops-api
+  annotations:
+    run.googleapis.com/ingress: internal-and-cloud-load-balancing
+spec:
+  template:
+    metadata:
+      annotations:
+        # One warm instance: voice replies and WhatsApp webhooks cannot wait for a cold start.
+        autoscaling.knative.dev/minScale: "1"
+        autoscaling.knative.dev/maxScale: "10"
+        run.googleapis.com/network-interfaces: '[{"network":"${VPC_NETWORK}","subnetwork":"${VPC_SUBNET}"}]'
+        run.googleapis.com/vpc-access-egress: private-ranges-only
+    spec:
+      serviceAccountName: nirmaanops-api@${PROJECT_ID}.iam.gserviceaccount.com
+      containerConcurrency: 80
+      # A WebSocket counts as one request, so this is also the longest a socket can stay open.
+      timeoutSeconds: 3600
+      containers:
+        - image: ${REGISTRY}/backend:${IMAGE_TAG}
+          command: ["uvicorn"]
+          args: ["app.main:app", "--host=0.0.0.0", "--port=8000", "--proxy-headers", "--forwarded-allow-ips=*", "--no-access-log"]
+          ports:
+            - containerPort: 8000
+          resources:
+            limits: { cpu: "1", memory: 1Gi }
+          startupProbe:
+            httpGet: { path: /readyz, port: 8000 }
+            periodSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+          env:
+            - { name: APP_ENV, value: production }
+            - { name: LOG_LEVEL, value: INFO }
+            - { name: CORS_ORIGINS, value: "https://${DOMAIN}" }
+            - { name: STORAGE_BACKEND, value: r2 }
+            - { name: R2_ENDPOINT, value: "${R2_ENDPOINT}" }
+            - { name: R2_BUCKET, value: "${R2_BUCKET}" }
+            - { name: AI_MODE, value: live }
+            - { name: GEMINI_MODEL, value: "${GEMINI_MODEL}" }
+            - { name: TTS_PROVIDER, value: browser }
+            - { name: WA_SIMULATOR_ENABLED, value: "false" }
+            - { name: WA_PHONE_NUMBER_ID, value: "${WA_PHONE_NUMBER_ID}" }
+            - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: database-url, key: latest } } }
+            - { name: REDIS_URL, valueFrom: { secretKeyRef: { name: redis-url, key: latest } } }
+            - { name: JWT_SIGNING_KEY, valueFrom: { secretKeyRef: { name: jwt-signing-key, key: latest } } }
+            - { name: R2_ACCESS_KEY_ID, valueFrom: { secretKeyRef: { name: r2-access-key-id, key: latest } } }
+            - { name: R2_SECRET_ACCESS_KEY, valueFrom: { secretKeyRef: { name: r2-secret-access-key, key: latest } } }
+            - { name: GEMINI_API_KEY, valueFrom: { secretKeyRef: { name: gemini-api-key, key: latest } } }
+            - { name: WA_ACCESS_TOKEN, valueFrom: { secretKeyRef: { name: wa-access-token, key: latest } } }
+            - { name: WA_APP_SECRET, valueFrom: { secretKeyRef: { name: wa-app-secret, key: latest } } }
+            - { name: WA_VERIFY_TOKEN, valueFrom: { secretKeyRef: { name: wa-verify-token, key: latest } } }

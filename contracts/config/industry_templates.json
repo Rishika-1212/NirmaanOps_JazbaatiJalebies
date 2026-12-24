@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "templates": {
+    "civil_rcc": {
+      "label": "Civil and RCC buildings",
+      "modules": ["workforce", "inventory", "procurement", "progress", "curing", "equipment", "expenses", "tally"],
+      "default_skills": ["MASON", "BAR_BENDER", "SHUTTERING_CARPENTER", "HELPER", "VIBRATOR_OP"],
+      "default_materials": [
+        { "code": "CEMENT", "name": "Cement", "category": "BINDER", "base_unit": "BAG" },
+        { "code": "SAND", "name": "Sand", "category": "AGGREGATE", "base_unit": "CUM" },
+        { "code": "AGG20", "name": "Coarse aggregate 20 mm", "category": "AGGREGATE", "base_unit": "CUM" },
+        { "code": "STEEL", "name": "TMT reinforcement steel", "category": "STEEL", "base_unit": "KG" }
+      ],
+      "default_task_types": [
+        { "element_type": "FOOTING", "unit": "CUM" },
+        { "element_type": "COLUMN", "unit": "CUM" },
+        { "element_type": "BEAM", "unit": "CUM" },
+        { "element_type": "SLAB", "unit": "CUM" }
+      ],
+      "requires_curing_log": true
+    },
+    "road_earthwork": {
+      "label": "Roads and earthwork",
+      "modules": ["workforce", "inventory", "procurement", "progress", "equipment", "expenses", "tally"],
+      "default_skills": ["EQUIPMENT_OPERATOR", "HELPER", "MASON"],
+      "default_materials": [
+        { "code": "MURUM", "name": "Murum", "category": "FILL", "base_unit": "CUM" },
+        { "code": "GSB", "name": "Granular sub-base", "category": "AGGREGATE", "base_unit": "CUM" },
+        { "code": "WMM", "name": "Wet mix macadam", "category": "AGGREGATE", "base_unit": "CUM" },
+        { "code": "BITUMEN", "name": "Bitumen", "category": "BINDER", "base_unit": "KG" },
+        { "code": "DIESEL", "name": "Diesel", "category": "FUEL", "base_unit": "LTR" }
+      ],
+      "default_task_types": [
+        { "element_type": "EXCAVATION", "unit": "CUM" },
+        { "element_type": "EMBANKMENT", "unit": "CUM" },
+        { "element_type": "SUB_BASE", "unit": "CUM" },
+        { "element_type": "SURFACING", "unit": "SQM" }
+      ],
+      "requires_curing_log": false
+    },
+    "mep_interiors": {
+      "label": "MEP and interiors",
+      "modules": ["workforce", "inventory", "procurement", "progress", "expenses", "tally"],
+      "default_skills": ["ELECTRICIAN", "PLUMBER", "PAINTER", "TILER", "HELPER"],
+      "default_materials": [
+        { "code": "WIRE", "name": "Copper wire", "category": "ELECTRICAL", "base_unit": "RMT" },
+        { "code": "CONDUIT", "name": "PVC conduit", "category": "ELECTRICAL", "base_unit": "RMT" },
+        { "code": "CPVC", "name": "CPVC pipe", "category": "PLUMBING", "base_unit": "RMT" },
+        { "code": "PAINT", "name": "Paint", "category": "FINISH", "base_unit": "LTR" },
+        { "code": "TILE", "name": "Floor tile", "category": "FINISH", "base_unit": "SQM" }
+      ],
+      "default_task_types": [
+        { "element_type": "WIRING", "unit": "RMT" },
+        { "element_type": "PLUMBING", "unit": "RMT" },
+        { "element_type": "PAINTING", "unit": "SQM" },
+        { "element_type": "TILING", "unit": "SQM" }
+      ],
+      "requires_curing_log": false
+    }
+  }
+}

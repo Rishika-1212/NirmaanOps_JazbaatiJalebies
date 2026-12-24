@@ -1,0 +1,6 @@
+key,site_key,task_key,curing_date,method,was_cured,logged_by_key
+b-footing-d5,site-b,b-footing,T-5,PONDING,true,supervisor
+b-footing-d4,site-b,b-footing,T-4,PONDING,true,supervisor
+b-footing-d3,site-b,b-footing,T-3,PONDING,true,supervisor
+b-footing-d2,site-b,b-footing,T-2,PONDING,true,supervisor
+b-footing-d1,site-b,b-footing,T-1,PONDING,true,supervisor

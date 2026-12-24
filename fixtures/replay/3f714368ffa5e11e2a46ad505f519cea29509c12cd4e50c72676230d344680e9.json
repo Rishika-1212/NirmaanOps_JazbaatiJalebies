@@ -1,0 +1,49 @@
+{
+  "name": "pack_40kg",
+  "kind": "TURN",
+  "input_sha256": "3f714368ffa5e11e2a46ad505f519cea29509c12cd4e50c72676230d344680e9",
+  "prompt_version": "turn/1",
+  "schema_version": "ai-extraction/1",
+  "provider": "replay",
+  "candidate": {
+    "transcript": "40 kg ki bori aayi",
+    "speech_clear": true,
+    "intent": "RECORD",
+    "parts": [
+      {
+        "kind": "RECORD_RECEIPT",
+        "clause": "40 kg ki bori aayi",
+        "material": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "count": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "vendor": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "destination": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "task": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "date": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        }
+      }
+    ]
+  }
+}

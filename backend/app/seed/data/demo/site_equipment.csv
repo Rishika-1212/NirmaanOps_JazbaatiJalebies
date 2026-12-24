@@ -1,0 +1,4 @@
+key,name,equipment_type,home_site_key,is_shared,status,daily_rental_alt_cost,operator_worker_key
+vibrator-1,Needle vibrator 1,VIBRATOR,site-a,true,AVAILABLE,600,w089
+mixer-1,Concrete mixer 1,MIXER,site-b,false,AVAILABLE,1500,
+jcb-1,Backhoe loader 1,EXCAVATOR,site-c,true,IN_USE,9500,w098

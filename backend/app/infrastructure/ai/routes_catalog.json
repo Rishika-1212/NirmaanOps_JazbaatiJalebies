@@ -1,0 +1,343 @@
+[
+  {
+    "id": "voice-note",
+    "path": "/field/voice",
+    "roles": [
+      "SUPERVISOR",
+      "STOREKEEPER",
+      "PROJECT_MANAGER"
+    ],
+    "keywords": [
+      "voice",
+      "speak",
+      "bolna",
+      "bolkar",
+      "awaaz",
+      "record",
+      "note",
+      "mic",
+      "बोल",
+      "आवाज",
+      "रिकॉर्ड",
+      "नोंद",
+      "माइक"
+    ],
+    "title": {
+      "mr": "आवाजाने नोंद",
+      "hi": "बोलकर दर्ज करें",
+      "hi-Latn": "Bolkar record karein",
+      "en": "Record by voice"
+    },
+    "answer": {
+      "mr": "माइक दाबा आणि ३० सेकंदांत सांगा. नोंद होण्याआधी ॲप ती वाचून दाखवेल.",
+      "hi": "माइक दबाइए और 30 सेकंद में बोलिए। दर्ज होने से पहले ऐप पढ़कर सुनाएगा।",
+      "hi-Latn": "Mic dabaiye aur 30 second mein boliye. Record hone se pehle app padhkar sunayega.",
+      "en": "Press the mic and speak for up to 30 seconds. The app reads it back before recording."
+    }
+  },
+  {
+    "id": "receive-material",
+    "path": "/field/receive",
+    "roles": [
+      "SUPERVISOR",
+      "STOREKEEPER",
+      "PROJECT_MANAGER"
+    ],
+    "keywords": [
+      "receive",
+      "receipt",
+      "delivery",
+      "challan",
+      "maal aaya",
+      "material aaya",
+      "chalan",
+      "aavak",
+      "माल आया",
+      "चालान",
+      "माल आला",
+      "आवक",
+      "चलन"
+    ],
+    "title": {
+      "mr": "माल आला",
+      "hi": "माल आया",
+      "hi-Latn": "Maal aaya",
+      "en": "Receive material"
+    },
+    "answer": {
+      "mr": "चलनाचा फोटो काढा आणि स्वतः मोजलेली संख्या सांगा. स्टॉकमध्ये तुमची मोजणीच जाते.",
+      "hi": "चालान की फोटो लीजिए और खुद गिनी हुई संख्या बताइए। स्टॉक में आपकी गिनती ही जाती है।",
+      "hi-Latn": "Challan ki photo lijiye aur khud gini hui sankhya bataiye. Stock mein aapki ginti hi jaati hai.",
+      "en": "Photograph the challan and say the number you counted. Your count is what enters stock."
+    }
+  },
+  {
+    "id": "issue-material",
+    "path": "/field/issue",
+    "roles": [
+      "SUPERVISOR",
+      "STOREKEEPER",
+      "PROJECT_MANAGER"
+    ],
+    "keywords": [
+      "issue",
+      "issued",
+      "maal diya",
+      "dena",
+      "given out",
+      "माल दिया",
+      "देना",
+      "माल दिला",
+      "वापर"
+    ],
+    "title": {
+      "mr": "माल दिला",
+      "hi": "माल दिया",
+      "hi-Latn": "Maal diya",
+      "en": "Issue material"
+    },
+    "answer": {
+      "mr": "कोणता माल, किती आणि कुठे दिला ते निवडा.",
+      "hi": "कौन सा माल, कितना और कहाँ दिया, यह चुनिए।",
+      "hi-Latn": "Kaun sa maal, kitna aur kahan diya, yeh chuniye.",
+      "en": "Choose the material, how much, and where it went."
+    }
+  },
+  {
+    "id": "stock",
+    "path": "/field/stock",
+    "roles": [
+      "SUPERVISOR",
+      "STOREKEEPER",
+      "PROJECT_MANAGER",
+      "OWNER"
+    ],
+    "keywords": [
+      "stock",
+      "balance stock",
+      "kitna bacha",
+      "bacha hai",
+      "godown",
+      "store",
+      "inventory",
+      "स्टॉक",
+      "कितना बचा",
+      "गोदाम",
+      "साठा",
+      "शिल्लक"
+    ],
+    "title": {
+      "mr": "स्टॉक",
+      "hi": "स्टॉक",
+      "hi-Latn": "Stock",
+      "en": "Stock"
+    },
+    "answer": {
+      "mr": "इथे प्रत्येक मालाची नोंदवलेली शिल्लक दिसते.",
+      "hi": "यहाँ हर माल का दर्ज स्टॉक दिखता है।",
+      "hi-Latn": "Yahan har maal ka record kiya hua stock dikhta hai.",
+      "en": "This shows the recorded stock of each material."
+    }
+  },
+  {
+    "id": "attendance",
+    "path": "/field/attendance",
+    "roles": [
+      "SUPERVISOR",
+      "PROJECT_MANAGER"
+    ],
+    "keywords": [
+      "attendance",
+      "haazri",
+      "hajri",
+      "hajeri",
+      "present",
+      "labour count",
+      "हाजिरी",
+      "हजेरी",
+      "उपस्थिति"
+    ],
+    "title": {
+      "mr": "हजेरी",
+      "hi": "हाज़िरी",
+      "hi-Latn": "Haazri",
+      "en": "Attendance"
+    },
+    "answer": {
+      "mr": "इथे कामगारांची हजेरी नोंदवा किंवा तपासा.",
+      "hi": "यहाँ मज़दूरों की हाज़िरी लगाइए या देखिए।",
+      "hi-Latn": "Yahan mazdooron ki haazri lagaiye ya dekhiye.",
+      "en": "Record or check worker attendance here."
+    }
+  },
+  {
+    "id": "progress",
+    "path": "/field/progress",
+    "roles": [
+      "SUPERVISOR",
+      "PROJECT_MANAGER"
+    ],
+    "keywords": [
+      "progress",
+      "kaam hua",
+      "work done",
+      "task",
+      "pragati",
+      "काम हुआ",
+      "प्रगति",
+      "प्रगती",
+      "काम झालं"
+    ],
+    "title": {
+      "mr": "कामाची प्रगती",
+      "hi": "काम की प्रगति",
+      "hi-Latn": "Kaam ki pragati",
+      "en": "Work progress"
+    },
+    "answer": {
+      "mr": "काम निवडा आणि आज किती झालं ते नोंदवा.",
+      "hi": "काम चुनिए और आज कितना हुआ, दर्ज कीजिए।",
+      "hi-Latn": "Kaam chuniye aur aaj kitna hua, record kijiye.",
+      "en": "Choose the task and record how much was finished today."
+    }
+  },
+  {
+    "id": "pending-sync",
+    "path": "/field/pending",
+    "roles": [
+      "SUPERVISOR",
+      "STOREKEEPER",
+      "PROJECT_MANAGER"
+    ],
+    "keywords": [
+      "pending",
+      "sync",
+      "offline",
+      "network",
+      "internet",
+      "phone mein",
+      "nahi pahuncha",
+      "सिंक",
+      "ऑफलाइन",
+      "नेटवर्क",
+      "इंटरनेट"
+    ],
+    "title": {
+      "mr": "न पोहोचलेल्या नोंदी",
+      "hi": "जो अभी नहीं पहुँचे",
+      "hi-Latn": "Jo abhi nahi pahunche",
+      "en": "Waiting to sync"
+    },
+    "answer": {
+      "mr": "इथे फोनमध्ये असलेल्या, अजून ऑफिसला न पोहोचलेल्या नोंदी दिसतात.",
+      "hi": "यहाँ फ़ोन में रखी वे एंट्री दिखती हैं जो अभी ऑफ़िस नहीं पहुँचीं।",
+      "hi-Latn": "Yahan phone mein rakhi woh entry dikhti hain jo abhi office nahi pahunchi.",
+      "en": "These entries are on the phone and have not reached the office yet."
+    }
+  },
+  {
+    "id": "approvals",
+    "path": "/cockpit/approvals",
+    "roles": [
+      "PROJECT_MANAGER",
+      "OWNER"
+    ],
+    "keywords": [
+      "approve",
+      "approval",
+      "approvals",
+      "manzoori",
+      "draft",
+      "drafts",
+      "मंजूरी",
+      "अप्रूवल",
+      "मसुदा",
+      "ड्राफ्ट"
+    ],
+    "title": {
+      "mr": "मंजुरी",
+      "hi": "मंज़ूरी",
+      "hi-Latn": "Manzoori",
+      "en": "Approvals"
+    },
+    "answer": {
+      "mr": "तुमच्या निर्णयाची वाट पाहणाऱ्या गोष्टी इथे आहेत.",
+      "hi": "आपके फ़ैसले का इंतज़ार करने वाली चीज़ें यहाँ हैं।",
+      "hi-Latn": "Aapke faisle ka intezaar karne wali cheezein yahan hain.",
+      "en": "Items waiting for your decision are here."
+    }
+  },
+  {
+    "id": "rates-and-bills",
+    "path": "/cockpit/finance",
+    "roles": [
+      "PROJECT_MANAGER",
+      "ACCOUNTANT",
+      "OWNER"
+    ],
+    "keywords": [
+      "rate",
+      "rates",
+      "bill",
+      "bills",
+      "payment",
+      "wage",
+      "wages",
+      "cash",
+      "cost",
+      "majdoori",
+      "paisa",
+      "रेट",
+      "बिल",
+      "पेमेंट",
+      "मजदूरी",
+      "मजुरी",
+      "दर",
+      "पैसे"
+    ],
+    "title": {
+      "mr": "दर आणि बिलं",
+      "hi": "रेट और बिल",
+      "hi-Latn": "Rate aur bill",
+      "en": "Rates and bills"
+    },
+    "answer": {
+      "mr": "दर, बिलं आणि पैशांची माहिती या स्क्रीनवर आहे.",
+      "hi": "रेट, बिल और पैसों की जानकारी इस स्क्रीन पर है।",
+      "hi-Latn": "Rate, bill aur paison ki jaankari is screen par hai.",
+      "en": "Rates, bills and payment details are on this screen."
+    }
+  },
+  {
+    "id": "sites",
+    "path": "/cockpit",
+    "roles": [
+      "PROJECT_MANAGER",
+      "ACCOUNTANT",
+      "OWNER"
+    ],
+    "keywords": [
+      "site",
+      "sites",
+      "dashboard",
+      "cockpit",
+      "overview",
+      "project",
+      "साइट",
+      "डैशबोर्ड",
+      "प्रोजेक्ट"
+    ],
+    "title": {
+      "mr": "सर्व साइट",
+      "hi": "सभी साइट",
+      "hi-Latn": "Sabhi site",
+      "en": "All sites"
+    },
+    "answer": {
+      "mr": "इथे तुमच्या सर्व साइटचा आढावा दिसतो.",
+      "hi": "यहाँ आपकी सभी साइट का हाल दिखता है।",
+      "hi-Latn": "Yahan aapki sabhi site ka haal dikhta hai.",
+      "en": "This shows an overview of all your sites."
+    }
+  }
+]

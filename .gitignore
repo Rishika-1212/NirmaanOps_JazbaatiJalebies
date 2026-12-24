@@ -1,0 +1,78 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+service-account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+celerybeat-schedule*
+celerybeat.pid
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+
+# Runtime data and backups
+/data/
+/media/
+/backups/
+/volumes/
+backend/media/
+*.dump
+*.dump.partial
+
+# Real worker audio, photos and personal data. Only synthetic fixtures belong in Git,
+# under a fixtures/synthetic/ folder.
+*.ogg
+*.opus
+*.oga
+*.m4a
+*.amr
+*.wav
+*.mp3
+*.webm
+!**/fixtures/synthetic/**
+/private/
+/pii/
+**/real_data/
+backend/app/seed/local/
+
+# Build and logs
+dist/
+/build/
+coverage/
+*.log
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+docker-compose.override.yml
+
+# Safety ignores
+*.bak
+backend/.venv/
+frontend/node_modules/
+frontend/.next/
+frontend/tsconfig.tsbuildinfo

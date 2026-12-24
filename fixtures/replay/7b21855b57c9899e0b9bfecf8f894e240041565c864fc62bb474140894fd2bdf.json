@@ -1,0 +1,151 @@
+{
+  "name": "flagship_note",
+  "kind": "TURN",
+  "input_sha256": "7b21855b57c9899e0b9bfecf8f894e240041565c864fc62bb474140894fd2bdf",
+  "prompt_version": "turn/1",
+  "schema_version": "ai-extraction/1",
+  "provider": "replay",
+  "candidate": {
+    "transcript": "Shree Demo Traders se 100 bori cement 50 kg wali aayi, 12 mazdoor aur do mistri aaye, column casting mein 3 column ho gaye, godown mein 140 bori cement 50 kg wali gini",
+    "speech_clear": true,
+    "intent": "RECORD",
+    "parts": [
+      {
+        "kind": "RECORD_RECEIPT",
+        "clause": "Shree Demo Traders se 100 bori cement 50 kg wali aayi",
+        "material": {
+          "value": "cement",
+          "text_seen": "cement",
+          "legible": true
+        },
+        "count": {
+          "value": "100",
+          "text_seen": "100",
+          "legible": true
+        },
+        "vendor": {
+          "value": "Shree Demo Traders",
+          "text_seen": "Shree Demo Traders",
+          "legible": true
+        },
+        "destination": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "task": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "date": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        }
+      },
+      {
+        "kind": "RECORD_ATTENDANCE",
+        "clause": "12 mazdoor aur do mistri aaye",
+        "material": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "count": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "vendor": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "destination": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "task": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "date": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        }
+      },
+      {
+        "kind": "RECORD_PROGRESS",
+        "clause": "column casting mein 3 column ho gaye",
+        "material": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "count": {
+          "value": "3",
+          "text_seen": "3",
+          "legible": true
+        },
+        "vendor": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "destination": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "task": {
+          "value": "column casting",
+          "text_seen": "column casting",
+          "legible": true
+        },
+        "date": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        }
+      },
+      {
+        "kind": "RECORD_COUNT",
+        "clause": "godown mein 140 bori cement 50 kg wali gini",
+        "material": {
+          "value": "cement",
+          "text_seen": "cement",
+          "legible": true
+        },
+        "count": {
+          "value": "140",
+          "text_seen": "140",
+          "legible": true
+        },
+        "vendor": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "destination": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "task": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "date": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        }
+      }
+    ]
+  }
+}

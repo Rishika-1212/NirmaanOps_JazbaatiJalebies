@@ -1,0 +1,14 @@
+{
+  "name": "reply_haan",
+  "kind": "TURN",
+  "input_sha256": "1c544b92e38c0fea864431f606cda92b2bc4ba4e19dcef7765f4b1f5a1801bd6",
+  "prompt_version": "turn/1",
+  "schema_version": "ai-extraction/1",
+  "provider": "replay",
+  "candidate": {
+    "transcript": "haan",
+    "speech_clear": true,
+    "intent": "OTHER",
+    "parts": []
+  }
+}

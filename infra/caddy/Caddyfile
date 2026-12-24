@@ -1,0 +1,71 @@
+# Reverse proxy: /api/*, /ws/*, /healthz and /readyz go to FastAPI, the rest to Next.js.
+# SITE_ADDRESS decides TLS: ":80" is plain HTTP; a domain name gets automatic HTTPS.
+{
+	admin off
+	persist_config off
+}
+
+# Container healthcheck only; this port is not published.
+:2020 {
+	respond 200
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	request_body {
+		max_size {$MAX_UPLOAD_MB:25}MB
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Cross-Origin-Opener-Policy same-origin-allow-popups
+		# Voice notes, site photos and geo-tagged evidence need these on our own origin.
+		Permissions-Policy "microphone=(self), camera=(self), geolocation=(self), payment=(), usb=()"
+		# script-src is left to Next.js, which can issue per-request nonces. This header
+		# is only a default, so a fuller policy sent by the app takes its place.
+		?Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+		-Server
+		-X-Powered-By
+	}
+
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	# Caddy forwards WebSocket upgrades by itself.
+	@api path /api/* /ws/* /healthz /readyz
+	handle @api {
+		reverse_proxy api:8000 {
+			# Ride out a brief API restart instead of returning 502 at once.
+			lb_try_duration 10s
+			lb_try_interval 250ms
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			lb_try_duration 10s
+			lb_try_interval 250ms
+		}
+	}
+
+	log {
+		output stdout
+		# These query parameters carry credentials and must not reach the logs.
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace token REDACTED
+					replace access_token REDACTED
+					replace ticket REDACTED
+					replace code REDACTED
+					replace state REDACTED
+					replace hub.verify_token REDACTED
+				}
+			}
+		}
+	}
+}

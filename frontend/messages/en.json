@@ -1,0 +1,329 @@
+{
+  "meta": {
+    "title": "NirmaanOps: voice-first site operations",
+    "description": "Field updates by voice in Marathi, Hindi and English, connected to crews, cement stock and payroll."
+  },
+  "common": {
+    "brand": "NirmaanOps",
+    "language": "Language",
+    "close": "Close",
+    "preview": "Interactive preview",
+    "skip": "Skip to content",
+    "menu": "Menu",
+    "back": "Back",
+    "next": "Continue"
+  },
+  "header": {
+    "nav": "Main",
+    "platform": "Platform",
+    "voice": "Voice flow",
+    "simulator": "Simulator",
+    "pricing": "Pricing",
+    "login": "Login",
+    "demo": "Book demo",
+    "start": "Start free site"
+  },
+  "hero": {
+    "eyebrow": "01 / Connected site operations · 100-worker scale",
+    "title": "Eliminating the friction of site silos",
+    "body": "Voice-first field updates in Marathi, Hindi, and English wired to crew dispatch, cement stock, and payroll cash flow.",
+    "tryVoice": "Try voice demo",
+    "importSheet": "Import Excel sheet",
+    "filmPlay": "Site film · 0:24",
+    "filmPause": "Pause film",
+    "photoAlt": "Slab formwork, steel bars and a tower crane on a sunny construction site",
+    "crew": "Crew ready",
+    "cement": "Site B cement",
+    "short": "Short 4",
+    "buffer": "Fri buffer",
+    "bufferExact": "{amount} stays in hand after payroll, in this sample."
+  },
+  "terra": {
+    "eyebrow": "System proof · Sums you can check",
+    "title": "Three live workflows. Zero black⁠-⁠box guesswork.",
+    "voice": {
+      "title": "01 / Voice to ledger",
+      "body": "One spoken line becomes a stock entry.",
+      "language": "Spoken language",
+      "samples": {
+        "mr": "२९ गोणी वापरल्या, २६ शिल्लक, स्लॅब बी",
+        "hi": "२९ बोरी लगी, २६ बची, स्लैब बी",
+        "en": "29 bags used, 26 left, Slab B"
+      },
+      "result": "{used} used / {left} left",
+      "confirm": "Fast-track confirm",
+      "draft": "Audited draft",
+      "confirmed": "Confirmed, history kept",
+      "undo": "Undo"
+    },
+    "ripple": {
+      "title": "02 / Ripple simulator",
+      "body": "See the cost of a slip on every site.",
+      "group": "What went wrong",
+      "shocks": {
+        "ra": "RA bill 10 days late",
+        "cement": "Cement short",
+        "rain": "Rain halt"
+      },
+      "optionA": "Option A, payroll cash",
+      "optionB": "Option B, payroll cash",
+      "pnl": "P&L",
+      "swing": "Cash swing",
+      "why": {
+        "ra": "A waits for the bill. B re-times steel and moves one gang, so payroll clears.",
+        "cement": "A leaves 12 workers idle at ₹700. B spends ₹1,800 on a truck to bring 10 bags from Site A.",
+        "rain": "A leaves 30 workers idle at ₹700. B moves 18 to indoor plaster, with ₹2,400 for transport."
+      }
+    },
+    "brass": {
+      "title": "03 / Brass converter",
+      "body": "One word, two units. Pick what the bill means.",
+      "group": "Meaning of one brass",
+      "area": "Area (100 sq ft)",
+      "volume": "Volume (100 cu ft)",
+      "thickness": "Thickness",
+      "one": "One brass holds",
+      "gap": "{ratio}× gap if the two are mixed up",
+      "plaster": "About 25× on 12 mm plaster. We ask before it reaches a bill.",
+      "other": "We ask which one you mean before it reaches a bill."
+    },
+    "parity": {
+      "title": "One system, office to field",
+      "light": "Light marketing site",
+      "dark": "Dark product console",
+      "tokens": "Same tokens · Light and dark"
+    }
+  },
+  "voice": {
+    "eyebrow": "No typing · Voice loop",
+    "title": "Zero training. Just speak on site.",
+    "body": "Field workers talk naturally in Marathi, Hindi, or English. NirmaanOps updates stock, checks who could be left waiting, and replies aloud.",
+    "step1": "01 / Tap and speak",
+    "step2": "02 / Live listening",
+    "step3": "03 / Audio reply and next step",
+    "tryMic": "Try live mic",
+    "phones": "Phone screens, step by step",
+    "screen": {
+      "tap": "Tap to speak",
+      "site": "No typing needed · Site B",
+      "heard": "26 bags left · 30 needed · 12 workers present",
+      "speaking": "Speaking",
+      "stop": "Stop and process",
+      "replying": "Replying in Marathi",
+      "stock": "Site B · Cement",
+      "bags": "bags",
+      "status": "Prep work queued · Truck +24h",
+      "next": "What next?",
+      "confirm": "Confirm",
+      "repeat": "Repeat",
+      "addMore": "Add more",
+      "done": "Done"
+    },
+    "native": {
+      "speak": "बोला",
+      "heard": "२६ गोणी शिल्लक · ३० लागतील · १२ मजूर हजर",
+      "replying": "मराठीत उत्तर सुरू",
+      "next": "पुढे काय करायचे?",
+      "confirm": "होय",
+      "repeat": "पुन्हा",
+      "addMore": "आणखी",
+      "done": "झाले"
+    }
+  },
+  "preview": {
+    "title": "Try speaking a site update",
+    "body": "Say how many bags came in or were used, and how many workers are present. Nothing is saved here.",
+    "privacy": "Your browser turns speech into text and may send the audio to its own speech service.",
+    "start": "Start speaking",
+    "stop": "Stop",
+    "listening": "Listening. Speak now.",
+    "ready": "Tap the mic, or pick a sample below.",
+    "unsupported": "This browser cannot turn speech into text. Pick a sample below to see the result.",
+    "denied": "The mic is blocked. Allow it in your browser settings, or pick a sample below.",
+    "nothing": "Nothing was heard. Move closer to the mic and try again.",
+    "heard": "Heard",
+    "draft": "Draft entry",
+    "workers": "Workers present",
+    "bags": {
+      "in": "Cement bags received",
+      "used": "Cement bags used",
+      "left": "Cement bags left",
+      "unknown": "Cement bags, say received, used or left"
+    },
+    "noMatch": "No bags or workers found in that. Try saying a number, then “bags” or “workers”.",
+    "samples": "Or use a sample",
+    "readAloud": "Read the reply aloud",
+    "sample": {
+      "mr": {
+        "a": "४० गोणी सिमेंट आले, १२ मजूर हजर",
+        "b": "२९ गोणी वापरल्या, २६ गोणी शिल्लक"
+      },
+      "hi": {
+        "a": "४० बोरी सीमेंट आई, १२ मज़दूर हाज़िर",
+        "b": "२९ बोरी लगी, २६ बोरी बची"
+      },
+      "en": {
+        "a": "40 bags received, 12 workers present",
+        "b": "29 bags used, 26 bags left"
+      }
+    }
+  },
+  "grid": {
+    "title": "Connected control built for Indian sites",
+    "voice": {
+      "title": "Voice⁠-⁠first capture",
+      "body": "Marathi, Hindi and English audio logs go to the ledger after a spoken read-back.",
+      "alt": "Supervisor on the phone beside stacked cement bags"
+    },
+    "material": {
+      "title": "Material⁠-⁠gated dispatch",
+      "body": "Checks stock, order arrival and equipment before crews are sent, so nobody is paid to wait.",
+      "alt": "Reinforcement steel and slab formwork on site"
+    },
+    "ripple": {
+      "title": "Live ripple engine",
+      "body": "Shows schedule slip, rupee change and payroll cash across all sites before you decide.",
+      "alt": "Multi-storey concrete frame with two tower cranes"
+    },
+    "closing": "One blueprint-grade system connecting every crew, bag, and rupee."
+  },
+  "roi": {
+    "title": "What are idle days costing you?",
+    "body": "Set your own numbers. This assumes every idle day you enter is avoided, so start low.",
+    "sites": "Active sites",
+    "workers": "Workers per site",
+    "idle": "Idle days per worker, per month",
+    "wage": "Daily wage assumed",
+    "plan": "Plan",
+    "saved": "Idle wages avoided",
+    "cost": "Plan cost, before GST",
+    "net": "Net saving per month",
+    "negative": "At these numbers the plan costs more than it saves."
+  },
+  "pricing": {
+    "title": "Plain pricing, per active site",
+    "starter": "Starter",
+    "growth": "Growth",
+    "starterBody": "Voice capture and the live ledger.",
+    "growthBody": "Everything in Starter, plus material-gated dispatch and the ripple engine.",
+    "period": "per site, per month",
+    "gst": "+ 18% GST extra. {total} in all.",
+    "monsoon": "Work stops for the monsoon? Pause that site’s plan until it restarts."
+  },
+  "closing": {
+    "title": "Start with one site.",
+    "cta": "Start free site"
+  },
+  "footer": {
+    "tagline": "Voice-first operations for construction sites.",
+    "nav": "Footer",
+    "enrol": "Join with a site code",
+    "samples": "Figures in the previews are samples, not customer results."
+  },
+  "field": {
+    "phone": "Mobile number",
+    "phoneHint": "10 digits, or start with + for another country.",
+    "pin": "6-digit PIN",
+    "newPin": "Choose a 6-digit PIN",
+    "confirmPin": "Enter the PIN again",
+    "password": "Password",
+    "show": "Show",
+    "hide": "Hide",
+    "name": "Your name"
+  },
+  "invalid": {
+    "phone": "Enter a 10-digit mobile number.",
+    "pin": "The PIN needs 6 digits.",
+    "weakPin": "That PIN is easy to guess. Choose another.",
+    "pinMatch": "The two PINs do not match.",
+    "password": "The password needs at least 12 characters.",
+    "code": "Enter the site code as printed, 6 to 16 letters or numbers.",
+    "name": "Enter a name.",
+    "choose": "Choose one to continue."
+  },
+  "login": {
+    "title": "Log in",
+    "body": "Use the mobile number your site is registered with.",
+    "method": "Log in with",
+    "usePin": "PIN",
+    "usePassword": "Password",
+    "submit": "Log in",
+    "google": "Continue with Google",
+    "or": "or",
+    "enrol": "Have a site code? Join your site",
+    "newContractor": "New contractor? Set up your company",
+    "restoring": "Opening your site",
+    "ssoFailed": "Google sign-in did not finish. Try again, or use your PIN."
+  },
+  "enrol": {
+    "title": "Join your site",
+    "body": "Scan the QR your supervisor gave you, or type the code printed under it.",
+    "scan": "Scan QR code",
+    "code": "Site code",
+    "submit": "Join site",
+    "haveAccount": "Already joined? Log in",
+    "scanTitle": "Point the camera at the QR",
+    "scanBody": "It is read as soon as it is in view. No photo is kept.",
+    "scanDenied": "The camera could not be opened. Allow it in your browser settings, or type the code.",
+    "scanUnsupported": "This browser cannot read QR codes. Type the code printed under the QR."
+  },
+  "onboarding": {
+    "title": "Set up your company",
+    "progress": "Step {step} of {total}",
+    "account": {
+      "title": "Your login",
+      "body": "You will use this number and PIN to log in."
+    },
+    "org": {
+      "title": "Your company",
+      "name": "Company name",
+      "industry": "What do you mostly build?",
+      "payroll": "When do you pay workers?"
+    },
+    "industry": {
+      "RESIDENTIAL": "Homes and apartments",
+      "COMMERCIAL": "Shops and offices",
+      "INFRASTRUCTURE": "Roads and public works",
+      "INTERIORS": "Interiors and finishing"
+    },
+    "payroll": {
+      "WEEKLY": "Every week",
+      "FORTNIGHTLY": "Every two weeks",
+      "MONTHLY": "Every month"
+    },
+    "setup": {
+      "title": "Voice and records",
+      "voice": "Which language should replies be spoken in?",
+      "english": "English",
+      "importer": "Bring in your Excel sheet?",
+      "importNow": "Yes, take me there next",
+      "importSkip": "Skip for now"
+    },
+    "submit": "Finish setup",
+    "haveAccount": "Already set up? Log in"
+  },
+  "notFound": {
+    "title": "This page is not here",
+    "body": "The link may be old, or the address may have a typing mistake.",
+    "home": "Go to home page"
+  },
+  "errorPage": {
+    "title": "This page could not open",
+    "body": "Check your signal and try again.",
+    "retry": "Try again"
+  },
+  "speak": {
+    "fallback": {
+      "network": "No connection. Check your signal and try again.",
+      "timeout": "That took too long. Try again.",
+      "session_expired": "You have been logged out. Log in again.",
+      "bad_credentials": "Those details do not match. Check them and try again.",
+      "forbidden": "Your role cannot do this. Ask the site owner.",
+      "not_found": "That was not found. Check it and try again.",
+      "conflict": "This is already recorded, or was changed by someone else. Reload and check.",
+      "invalid": "Some details need correcting. Check the form.",
+      "rate_limited": "Too many tries. Wait a minute, then try again.",
+      "server": "Something went wrong on our side. Try again shortly."
+    }
+  }
+}

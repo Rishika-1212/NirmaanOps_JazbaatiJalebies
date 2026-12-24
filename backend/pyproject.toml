@@ -1,0 +1,62 @@
+[project]
+name = "nirmaanops-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "alembic>=1.14",
+  "asyncpg>=0.30",
+  "celery[redis]>=5.4",
+  "fastapi>=0.115",
+  "openpyxl>=3.1",
+  "pydantic>=2.10",
+  "pydantic-settings>=2.7",
+  "redis>=5.0",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "uvicorn[standard]>=0.32",
+]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.27",
+  "mypy>=1.13",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "ruff>=0.8",
+  "watchfiles>=1.0",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S", "RUF"]
+ignore = ["RUF012"]
+
+[tool.ruff.lint.isort]
+# backend/alembic is a folder of migrations, not this package.
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S608"]
+"alembic/versions/*" = ["E501", "S608"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "openpyxl.*", "asyncpg.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+addopts = "--strict-markers"
+markers = [
+  "safety: invariants that must never break (tenant isolation, append-only ledgers, double booking)",
+  "scenario: end-to-end checks on the demo data",
+]

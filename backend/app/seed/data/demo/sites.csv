@@ -1,0 +1,4 @@
+key,project_key,code,name,address,status
+site-a,riverside,A,Site A,"Demo plot 1, fictional address",ACTIVE
+site-b,riverside,B,Site B,"Demo plot 2, fictional address",ACTIVE
+site-c,riverside,C,Site C,"Demo plot 3, fictional address",ACTIVE

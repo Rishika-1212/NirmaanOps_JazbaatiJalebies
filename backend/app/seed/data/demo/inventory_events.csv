@@ -1,0 +1,10 @@
+key,site_key,material_key,event_type,qty_delta_base,event_date,note,logged_by_key
+open-a-cement,site-a,cement,OPENING,120,T,Opening stock,store
+open-a-sand,site-a,sand,OPENING,18,T,Opening stock,store
+open-a-agg20,site-a,agg20,OPENING,30,T,Opening stock,store
+open-a-steel,site-a,steel,OPENING,2400,T,Opening stock,store
+open-b-cement,site-b,cement,OPENING,15,T,Opening stock,store
+open-b-sand,site-b,sand,OPENING,8,T,Opening stock,store
+open-b-agg20,site-b,agg20,OPENING,14,T,Opening stock,store
+open-b-steel,site-b,steel,OPENING,900,T,Opening stock,store
+open-c-cement,site-c,cement,OPENING,25,T,Opening stock,store

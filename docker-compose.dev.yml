@@ -1,0 +1,103 @@
+# Hot-reload overrides. Use through `make dev`, or:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# Source is bind-mounted, so code edits reload without a rebuild. Dependency changes
+# still need one. On Linux, the web container writes a few generated files into frontend/
+# as uid 1000, so that folder must be writable for that user. Data-store ports are published on loopback only.
+
+x-backend-dev: &backend-dev
+  image: nirmaanops-backend:dev
+  build:
+    target: dev
+
+services:
+  migrate:
+    <<: *backend-dev
+    volumes:
+      - ./backend:/app
+      - ./contracts:/contracts:ro
+
+  api:
+    <<: *backend-dev
+    command:
+      - uvicorn
+      - app.main:app
+      - --host=0.0.0.0
+      - --port=8000
+      - --reload
+      - --reload-dir=/app/app
+      - --proxy-headers
+      - --forwarded-allow-ips=*
+      - --no-access-log
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    ports:
+      - "127.0.0.1:${DEV_API_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app
+      - ./contracts:/contracts:ro
+
+  worker:
+    <<: *backend-dev
+    # Celery has no reloader of its own; watchfiles restarts it on Python changes.
+    command:
+      - watchfiles
+      - --filter=python
+      - "celery --app=app.worker:celery_app worker --queues=interactive,documents,rules,exports --concurrency=2 --prefetch-multiplier=1 --loglevel=INFO"
+      - /app/app
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./backend:/app
+      - ./contracts:/contracts:ro
+
+  beat:
+    <<: *backend-dev
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./backend:/app
+      - ./contracts:/contracts:ro
+
+  web:
+    image: nirmaanops-web:dev
+    build:
+      target: dev
+    command: ["npm", "run", "dev", "--", "--hostname", "0.0.0.0", "--port", "3000"]
+    environment:
+      NODE_ENV: development
+      # File events do not cross the VM boundary on Docker Desktop.
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "127.0.0.1:${DEV_WEB_PORT:-3000}:3000"
+    volumes:
+      - ./frontend:/app
+      - ./contracts:/contracts:ro
+      # Keep the image's Linux builds instead of the host's.
+      - web_node_modules:/app/node_modules
+      - web_next_cache:/app/.next
+    healthcheck:
+      timeout: 30s
+      start_period: 120s
+
+  postgres:
+    ports:
+      - "127.0.0.1:${DEV_POSTGRES_PORT:-5432}:5432"
+
+  redis:
+    ports:
+      - "127.0.0.1:${DEV_REDIS_PORT:-6379}:6379"
+
+  minio:
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+
+networks:
+  # Ports cannot be published from an internal network.
+  data:
+    internal: false
+
+volumes:
+  web_node_modules:
+  web_next_cache:

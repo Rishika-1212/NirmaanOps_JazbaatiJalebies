@@ -1,0 +1,34 @@
+{
+  "name": "twist_photo_rule",
+  "kind": "TWIST",
+  "input_sha256": "1ed737202b84fac4bfd815cef3d4876ffc7d93375cfa4ba4543b55c8e3255110",
+  "prompt_version": "twist/1",
+  "schema_version": "ai-extraction/1",
+  "provider": "replay",
+  "candidate": {
+    "source_text": "Cement ki receipt par photo zaroori hai",
+    "primitives": [
+      {
+        "clause": "Cement ki receipt par photo zaroori hai",
+        "subject": {
+          "type": "MATERIAL",
+          "text_seen": "Cement"
+        },
+        "starts_on": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "ends_on": {
+          "value": null,
+          "text_seen": null,
+          "legible": false
+        },
+        "primitive": "REQUIRE_PROOF",
+        "action": "RECEIPT",
+        "proof": "PHOTO"
+      }
+    ],
+    "unmapped": []
+  }
+}

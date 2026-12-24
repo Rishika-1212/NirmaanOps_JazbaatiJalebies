@@ -1,0 +1,5 @@
+key,site_key,task_key,log_date,output_qty,source,logged_by_key
+b-footing-1,site-b,b-footing,T-8,7.000,VOICE,supervisor
+b-footing-2,site-b,b-footing,T-6,5.000,VOICE,supervisor
+a-slab-1,site-a,a-slab,T-1,6.000,WEB,engineer
+c-exc-1,site-c,c-excavation,T-1,45.000,WEB,engineer

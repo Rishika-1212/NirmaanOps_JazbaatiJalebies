@@ -1,0 +1,2 @@
+key,vendor_key,site_key,po_no,ordered_on,expected_on,status,approved_by_key,approved_at
+po-1,cement-co,site-b,PO-DEMO-001,T-2,T+1,APPROVED,owner,T-2

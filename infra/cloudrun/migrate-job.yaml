@@ -1,0 +1,24 @@
+apiVersion: run.googleapis.com/v1
+kind: Job
+metadata:
+  name: nirmaanops-migrate
+spec:
+  template:
+    metadata:
+      annotations:
+        run.googleapis.com/network-interfaces: '[{"network":"${VPC_NETWORK}","subnetwork":"${VPC_SUBNET}"}]'
+        run.googleapis.com/vpc-access-egress: private-ranges-only
+    spec:
+      taskCount: 1
+      template:
+        spec:
+          serviceAccountName: nirmaanops-migrate@${PROJECT_ID}.iam.gserviceaccount.com
+          maxRetries: 0
+          timeoutSeconds: "900"
+          containers:
+            - image: ${REGISTRY}/backend:${IMAGE_TAG}
+              command: ["alembic"]
+              args: ["upgrade", "head"]
+              env:
+                - { name: APP_ENV, value: production }
+                - { name: MIGRATION_DATABASE_URL, valueFrom: { secretKeyRef: { name: migration-database-url, key: latest } } }

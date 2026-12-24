@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "skills": {
+    "MASON": {
+      "label": { "en": "Mason", "hi": "राजमिस्त्री", "mr": "गवंडी" },
+      "synonyms": ["mason", "mistry", "mistri", "rajmistri", "raj mistri", "gawandi", "gavandi", "राजमिस्त्री", "मिस्त्री", "गवंडी"]
+    },
+    "BAR_BENDER": {
+      "label": { "en": "Bar bender", "hi": "सरिया मिस्त्री", "mr": "बार बेंडर" },
+      "synonyms": ["bb", "barbender", "bar bender", "bar_bender", "sariya", "saria", "steel fixer", "सरिया", "सरिया मिस्त्री", "बार बेंडर"]
+    },
+    "SHUTTERING_CARPENTER": {
+      "label": { "en": "Shuttering carpenter", "hi": "शटरिंग बढ़ई", "mr": "शटरिंग सुतार" },
+      "synonyms": ["carpenter", "sutar", "badhai", "shuttering", "shuttering carpenter", "formwork carpenter", "सुतार", "बढ़ई", "शटरिंग बढ़ई", "शटरिंग सुतार"]
+    },
+    "HELPER": {
+      "label": { "en": "Helper", "hi": "मज़दूर", "mr": "मजूर" },
+      "synonyms": ["helper", "beldar", "mazdoor", "majdoor", "majur", "labour", "labor", "coolie", "unskilled", "बेलदार", "मज़दूर", "मजदूर", "मजूर"]
+    },
+    "VIBRATOR_OP": {
+      "label": { "en": "Vibrator operator", "hi": "वाइब्रेटर ऑपरेटर", "mr": "व्हायब्रेटर ऑपरेटर" },
+      "synonyms": ["vib_op", "vib op", "vibrator", "vibrator operator", "needle operator", "वाइब्रेटर ऑपरेटर", "व्हायब्रेटर ऑपरेटर"]
+    },
+    "ELECTRICIAN": {
+      "label": { "en": "Electrician", "hi": "बिजली मिस्त्री", "mr": "इलेक्ट्रिशियन" },
+      "synonyms": ["elec", "electrician", "wireman", "bijli mistri", "बिजली मिस्त्री", "वायरमन", "इलेक्ट्रिशियन"]
+    },
+    "PLUMBER": {
+      "label": { "en": "Plumber", "hi": "प्लंबर", "mr": "प्लंबर" },
+      "synonyms": ["plumb", "plumber", "nal mistri", "प्लंबर", "नल मिस्त्री"]
+    },
+    "EQUIPMENT_OPERATOR": {
+      "label": { "en": "Equipment operator", "hi": "मशीन ऑपरेटर", "mr": "मशीन ऑपरेटर" },
+      "synonyms": ["jcb", "excavator", "poclain", "roller", "grader", "operator", "equipment operator", "jcb operator", "जेसीबी", "मशीन ऑपरेटर"]
+    },
+    "PAINTER": {
+      "label": { "en": "Painter", "hi": "पेंटर", "mr": "रंगारी" },
+      "synonyms": ["painter", "rangari", "putty", "पेंटर", "रंगारी"]
+    },
+    "TILER": {
+      "label": { "en": "Tile mason", "hi": "टाइल मिस्त्री", "mr": "टाइल मिस्त्री" },
+      "synonyms": ["tiler", "tile mason", "tile mistri", "marble mistri", "टाइल मिस्त्री"]
+    },
+    "WELDER": {
+      "label": { "en": "Welder", "hi": "वेल्डर", "mr": "वेल्डर" },
+      "synonyms": ["welder", "welding", "fabricator", "वेल्डर"]
+    }
+  }
+}

@@ -1,0 +1,3 @@
+key,site_key,expense_date,category,amount,petty_cash_flag,note,logged_by_key
+diesel-1,site-c,T-1,DIESEL,3200,false,Backhoe loader,engineer
+water-1,site-b,T-1,WATER,800,true,Tanker for curing,supervisor

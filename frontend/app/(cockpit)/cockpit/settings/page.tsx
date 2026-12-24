@@ -1,0 +1,105 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import { Settings2 } from 'lucide-react';
+import { useState } from 'react';
+import { AssumptionsPanel } from '@/components/cockpit/AssumptionsPanel';
+import { BriefPlayer } from '@/components/cockpit/BriefPlayer';
+import { useCockpit, useErrorText, useT } from '@/components/cockpit/context';
+import { SITE_STATUS } from '@/components/cockpit/labels';
+import { Pill } from '@/components/cockpit/Pill';
+import { Button, DataTable, Labelled, Loaded, NotAvailable, Overlay, PageTitle, Panel, Segmented, Skeleton, TextInput, Warning } from '@/components/cockpit/ui_compat';
+import { useAction, useApi, useMe } from '@/lib/api/hooks';
+import type { SiteSummary, UnitRow } from '@/lib/api/types';
+import { formatNumber } from '@/lib/format';
+
+const loading = () => <Skeleton className="h-[620px] rounded-[20px]" />;
+const PeoplePanel = dynamic(() => import('@/components/cockpit/PeoplePanel').then((m) => m.PeoplePanel), { ssr: false, loading });
+const ImporterPanel = dynamic(() => import('@/components/cockpit/ImporterPanel').then((m) => m.ImporterPanel), { ssr: false, loading });
+
+const TABS = ['people', 'sites', 'import', 'units', 'assumptions', 'brief'] as const;
+const LABEL = { people: 'People', sites: 'Sites', import: 'Import', units: 'Units', assumptions: 'Assumptions', brief: 'Daily brief' } as const;
+
+export default function SettingsPage() {
+  const { t } = useT();
+  const { open } = useCockpit();
+  const role = useMe().data?.role;
+  const canManage = role === 'OWNER' || role === 'PM';
+  const [tab, setTab] = useState<(typeof TABS)[number]>('people');
+  const tabs = TABS.filter((item) => canManage || item !== 'import');
+  return (
+    <>
+      <PageTitle title={t('Settings')} actions={<Button look="dark" onClick={() => open({ kind: 'preferences' })}><Settings2 size={15} />{t('Preferences')}</Button>} />
+      <div className="mb-3 w-fit max-w-full"><Segmented label={t('Settings')} value={tab} onChange={setTab} options={tabs.map((value) => ({ value, label: t(LABEL[value]) }))} /></div>
+      {tab === 'people' && <PeoplePanel canManage={canManage} />}
+      {tab === 'sites' && <SitesPanel canManage={canManage} />}
+      {tab === 'import' && canManage && <ImporterPanel />}
+      {tab === 'units' && <UnitsPanel />}
+      {tab === 'assumptions' && <Panel title={t('Assumptions')} tone="paper" height={620}><div className="max-w-2xl"><AssumptionsPanel /></div></Panel>}
+      {tab === 'brief' && <BriefPlayer height={620} />}
+    </>
+  );
+}
+
+const SITE_TOPICS = ['sites', 'overview', 'audit'];
+
+function SitesPanel({ canManage }: { canManage: boolean }) {
+  const { t } = useT();
+  const query = useApi<SiteSummary[]>('sites', '/sites');
+  const [adding, setAdding] = useState(false);
+  return (
+    <Panel title={t('Sites')} height={620} action={canManage && <Button small look="light" onClick={() => setAdding(true)}>{t('Add site')}</Button>}>
+      <Loaded query={query}>
+        {(rows) => <DataTable<SiteSummary> caption={t('Sites')} rows={rows} rowKey={(row) => row.id} empty={t('No sites have been added yet.')} columns={[
+          { key: 'name', header: t('Name'), render: (row) => <span className="font-medium">{row.name}</span> },
+          { key: 'zone', header: t('Zone'), render: (row) => row.zone ?? <NotAvailable /> },
+          { key: 'location', header: t('Location'), render: (row) => row.lat === null || row.lng === null ? <NotAvailable /> : <span className="num">{row.lat.toFixed(4)}, {row.lng.toFixed(4)}</span> },
+          { key: 'supervisor', header: t('Supervisor'), render: (row) => row.supervisor_name ?? <NotAvailable /> },
+          { key: 'status', header: t('Status'), render: (row) => <Pill of={SITE_STATUS[row.status]} /> },
+        ]} />}
+      </Loaded>
+      {adding && <AddSite onClose={() => setAdding(false)} />}
+    </Panel>
+  );
+}
+
+function AddSite({ onClose }: { onClose: () => void }) {
+  const { t } = useT();
+  const { notify } = useCockpit();
+  const errorText = useErrorText();
+  const add = useAction(SITE_TOPICS);
+  const [form, setForm] = useState({ name: '', zone: '', lat: '', lng: '' });
+  const field = (key: keyof typeof form) => ({ value: form[key], onChange: (event: { target: { value: string } }) => setForm((current) => ({ ...current, [key]: event.target.value })) });
+  const lat = form.lat.trim() === '' ? null : Number(form.lat);
+  const lng = form.lng.trim() === '' ? null : Number(form.lng);
+  const located = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  const placeOk = located || (lat === null && lng === null);
+  return (
+    <Overlay kind="modal" title={t('Add site')} onClose={onClose}
+      footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!form.name.trim() || !placeOk} pending={add.isPending} onClick={() => add.mutate({ path: '/sites', body: { name: form.name.trim(), zone: form.zone.trim() || null, lat, lng } }, { onSuccess: () => { notify('ok', t('Site added.')); onClose(); } })}>{t('Add')}</Button></>}>
+      <div className="space-y-4">
+        <Labelled label={t('Name')}><TextInput maxLength={80} {...field('name')} /></Labelled>
+        <Labelled label={t('Zone')} hint={t('Used on the map list when there are no coordinates.')}><TextInput maxLength={80} {...field('zone')} /></Labelled>
+        <div className="grid grid-cols-2 gap-3"><Labelled label={t('Latitude')}><TextInput inputMode="decimal" className="num" {...field('lat')} /></Labelled><Labelled label={t('Longitude')}><TextInput inputMode="decimal" className="num" {...field('lng')} /></Labelled></div>
+        {!placeOk && <Warning>{t('Enter both coordinates, or leave both empty.')}</Warning>}
+        {add.error && <Warning>{errorText(add.error)}</Warning>}
+      </div>
+    </Overlay>
+  );
+}
+
+function UnitsPanel() {
+  const { t } = useT();
+  const query = useApi<UnitRow[]>('units', '/units');
+  return (
+    <Panel title={t('Units')} height={620}>
+      <Loaded query={query}>
+        {(rows) => <DataTable<UnitRow> caption={t('Units')} rows={rows} rowKey={(row) => row.code} empty={t('No units are defined.')} columns={[
+          { key: 'code', header: t('Code'), render: (row) => <span className="num">{row.code}</span> },
+          { key: 'label', header: t('Name'), render: (row) => row.label },
+          { key: 'factor', header: t('Converts to'), render: (row) => row.factor === null || row.base_unit === null ? '–' : <span className="num">1 {row.code} = {formatNumber(row.factor)} {row.base_unit}</span> },
+        ]} />}
+      </Loaded>
+    </Panel>
+  );
+}

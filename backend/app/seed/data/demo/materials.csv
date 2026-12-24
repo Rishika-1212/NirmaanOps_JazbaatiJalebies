@@ -1,0 +1,5 @@
+key,code,name,category,base_unit_code,reorder_level_base
+cement,CEMENT,Cement,BINDER,BAG,20
+sand,SAND,Sand,AGGREGATE,CUM,5
+agg20,AGG20,Coarse aggregate 20 mm,AGGREGATE,CUM,5
+steel,STEEL,TMT reinforcement steel,STEEL,KG,500

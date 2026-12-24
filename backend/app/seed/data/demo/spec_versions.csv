@@ -1,0 +1,2 @@
+key,project_key,grade_code,version_no,mix_type,min_curing_days,source_reference,status,approved_by_key,approved_at
+m20-v1,riverside,M20,1,NOMINAL,7,Demo values for 1:1.5:3 nominal mix; an engineer must verify them before real use,APPROVED,engineer,T-60

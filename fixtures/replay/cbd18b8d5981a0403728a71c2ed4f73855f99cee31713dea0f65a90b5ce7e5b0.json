@@ -1,0 +1,76 @@
+{
+  "name": "challan_mismatch",
+  "kind": "DOCUMENT",
+  "input_sha256": "cbd18b8d5981a0403728a71c2ed4f73855f99cee31713dea0f65a90b5ce7e5b0",
+  "prompt_version": "document/1",
+  "schema_version": "ai-extraction/1",
+  "provider": "replay",
+  "candidate": {
+    "document_type": "CHALLAN",
+    "vendor_name": {
+      "value": "Shree Demo Traders",
+      "text_seen": "Shree Demo Traders",
+      "legible": true
+    },
+    "vendor_gstin": {
+      "value": "27ABCDE1234F1Z0",
+      "text_seen": "27ABCDE1234F1Z0",
+      "legible": true
+    },
+    "document_number": {
+      "value": "DC-102",
+      "text_seen": "DC-102",
+      "legible": true
+    },
+    "document_date": {
+      "value": "2026-01-05",
+      "text_seen": "05/01/2026",
+      "legible": true
+    },
+    "po_number": {
+      "value": "PO-DEMO-7",
+      "text_seen": "PO-DEMO-7",
+      "legible": true
+    },
+    "vehicle_number": {
+      "value": "MH12AB1234",
+      "text_seen": "MH12AB1234",
+      "legible": true
+    },
+    "lines": [
+      {
+        "description": {
+          "value": "Cement OPC 53, 50 kg bag",
+          "text_seen": "Cement OPC 53, 50 kg bag",
+          "legible": true
+        },
+        "quantity": {
+          "value": "110",
+          "text_seen": "110",
+          "legible": true
+        },
+        "unit": {
+          "value": "Bags",
+          "text_seen": "Bags",
+          "legible": true
+        },
+        "rate": {
+          "value": "400.00",
+          "text_seen": "400.00",
+          "legible": true
+        },
+        "amount": {
+          "value": "44000.00",
+          "text_seen": "44000.00",
+          "legible": true
+        }
+      }
+    ],
+    "total_amount": {
+      "value": "44000.00",
+      "text_seen": "44000.00",
+      "legible": true
+    },
+    "other_text": []
+  }
+}

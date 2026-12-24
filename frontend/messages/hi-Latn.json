@@ -1,0 +1,329 @@
+{
+  "meta": {
+    "title": "NirmaanOps: awaaz se chalne wala site management",
+    "description": "Marathi, Hindi aur English mein awaaz se site ki jaankari. Crew, cement stock aur payroll se judi."
+  },
+  "common": {
+    "brand": "NirmaanOps",
+    "language": "Bhasha",
+    "close": "Band karein",
+    "preview": "Interactive preview",
+    "skip": "Seedha content par jaayein",
+    "menu": "Menu",
+    "back": "Peeche",
+    "next": "Aage badhein"
+  },
+  "header": {
+    "nav": "Main",
+    "platform": "Platform",
+    "voice": "Voice flow",
+    "simulator": "Simulator",
+    "pricing": "Pricing",
+    "login": "Login",
+    "demo": "Demo book karein",
+    "start": "Free site shuru karein"
+  },
+  "hero": {
+    "eyebrow": "01 / Judi hui site operations · 100 mazdoor tak",
+    "title": "Bikhri sites, ab ek dhaage mein",
+    "body": "Marathi, Hindi aur English mein bolkar site update dein. Woh seedha crew dispatch, cement stock aur payroll ke cash se judta hai.",
+    "tryVoice": "Bolkar dekhein",
+    "importSheet": "Excel sheet laayein",
+    "filmPlay": "Site film · 0:24",
+    "filmPause": "Film rokein",
+    "photoAlt": "Dhoop mein construction site par slab shuttering, sariya aur tower crane",
+    "crew": "Crew ready",
+    "cement": "Site B cement",
+    "short": "4 kam",
+    "buffer": "Fri buffer",
+    "bufferExact": "Is sample mein payroll ke baad {amount} haath mein rehte hain."
+  },
+  "terra": {
+    "eyebrow": "Proof · Hisaab jo aap jaanch sakein",
+    "title": "Teen live workflow. Andaaze se kuch nahi.",
+    "voice": {
+      "title": "01 / Awaaz se khaata",
+      "body": "Boli gayi ek line stock entry ban jaati hai.",
+      "language": "Bolne ki bhasha",
+      "samples": {
+        "mr": "२९ गोणी वापरल्या, २६ शिल्लक, स्लॅब बी",
+        "hi": "२९ बोरी लगी, २६ बची, स्लैब बी",
+        "en": "29 bags used, 26 left, Slab B"
+      },
+      "result": "{used} lagi / {left} bachi",
+      "confirm": "Turant pakka karein",
+      "draft": "Audited draft",
+      "confirmed": "Pakka hua, history safe",
+      "undo": "Wapas lein"
+    },
+    "ripple": {
+      "title": "02 / Ripple simulator",
+      "body": "Ek deri ka har site par kharcha dekhein.",
+      "group": "Kya atka",
+      "shocks": {
+        "ra": "RA bill 10 din late",
+        "cement": "Cement kam",
+        "rain": "Baarish se kaam band"
+      },
+      "optionA": "Option A, payroll cash",
+      "optionB": "Option B, payroll cash",
+      "pnl": "P&L",
+      "swing": "Cash swing",
+      "why": {
+        "ra": "A mein bill ka intezaar. B mein steel aage khiskakar ek gang bhejte hain, toh payroll nikal jaata hai.",
+        "cement": "A mein 12 mazdoor ₹700 par khaali. B mein Site A se 10 bori laane ko truck ke ₹1,800.",
+        "rain": "A mein 30 mazdoor ₹700 par khaali. B mein 18 andar ke plaster par, transport ₹2,400."
+      }
+    },
+    "brass": {
+      "title": "03 / Brass converter",
+      "body": "Ek shabd, do maap. Bill mein kaunsa hai, chunein.",
+      "group": "Ek brass ka matlab",
+      "area": "Area (100 sq ft)",
+      "volume": "Volume (100 cu ft)",
+      "thickness": "Motai",
+      "one": "Ek brass mein",
+      "gap": "Dono mein gadbad ho toh {ratio}× farak",
+      "plaster": "12 mm plaster par kareeb 25×. Bill mein jaane se pehle hum poochhte hain.",
+      "other": "Bill mein jaane se pehle hum poochhte hain kaunsa maap hai."
+    },
+    "parity": {
+      "title": "Ek hi system, office se site tak",
+      "light": "Light website",
+      "dark": "Dark product console",
+      "tokens": "Same tokens · Light aur dark"
+    }
+  },
+  "voice": {
+    "eyebrow": "Typing nahi · Awaaz se baat",
+    "title": "Training ki zaroorat nahi. Bas boliye.",
+    "body": "Mazdoor Marathi, Hindi ya English mein aam boli mein bolte hain. NirmaanOps stock update karta hai, kiska kaam rukega dekhta hai aur bolkar jawaab deta hai.",
+    "step1": "01 / Dabayein aur bolein",
+    "step2": "02 / Sun raha hai",
+    "step3": "03 / Bolkar jawaab aur agla kaam",
+    "tryMic": "Live mic try karein",
+    "phones": "Phone screens, step by step",
+    "screen": {
+      "tap": "Bolne ke liye dabayein",
+      "site": "Typing nahi · Site B",
+      "heard": "26 bori bachi · 30 lagengi · 12 mazdoor haazir",
+      "speaking": "Bol rahe hain",
+      "stop": "Rokein aur darj karein",
+      "replying": "Marathi mein jawaab",
+      "stock": "Site B · Cement",
+      "bags": "bori",
+      "status": "Prep work queued · Truck +24h",
+      "next": "Aage kya karna hai?",
+      "confirm": "Pakka karein",
+      "repeat": "Dobara sunein",
+      "addMore": "Aur jodein",
+      "done": "Ho gaya"
+    },
+    "native": {
+      "speak": "बोला",
+      "heard": "२६ गोणी शिल्लक · ३० लागतील · १२ मजूर हजर",
+      "replying": "मराठीत उत्तर सुरू",
+      "next": "पुढे काय करायचे?",
+      "confirm": "होय",
+      "repeat": "पुन्हा",
+      "addMore": "आणखी",
+      "done": "झाले"
+    }
+  },
+  "preview": {
+    "title": "Site update bolkar dekhein",
+    "body": "Kitni bori aayi ya lagi aur kitne mazdoor haazir hain, boliye. Yahan kuch save nahi hota.",
+    "privacy": "Aapka browser awaaz ko text mein badalta hai. Iske liye woh audio apni service ko bhej sakta hai.",
+    "start": "Bolna shuru karein",
+    "stop": "Rokein",
+    "listening": "Sun raha hai. Ab boliye.",
+    "ready": "Mic dabayein ya neeche ka sample chunein.",
+    "unsupported": "Yeh browser awaaz ko text mein nahi badal sakta. Neeche ka sample chunkar dekhein.",
+    "denied": "Mic block hai. Browser settings mein allow karein ya neeche ka sample chunein.",
+    "nothing": "Kuch sunai nahi diya. Mic ke paas aakar phir bolein.",
+    "heard": "Suna gaya",
+    "draft": "Draft entry",
+    "workers": "Haazir mazdoor",
+    "bags": {
+      "in": "Aayi cement bori",
+      "used": "Lagi cement bori",
+      "left": "Bachi cement bori",
+      "unknown": "Cement bori: aayi, lagi ya bachi, bataayein"
+    },
+    "noMatch": "Usmein bori ya mazdoor nahi mile. Pehle ginti, phir “bori” ya “mazdoor” boliye.",
+    "samples": "Ya sample chunein",
+    "readAloud": "Jawaab bolkar sunayein",
+    "sample": {
+      "mr": {
+        "a": "४० गोणी सिमेंट आले, १२ मजूर हजर",
+        "b": "२९ गोणी वापरल्या, २६ गोणी शिल्लक"
+      },
+      "hi": {
+        "a": "४० बोरी सीमेंट आई, १२ मज़दूर हाज़िर",
+        "b": "२९ बोरी लगी, २६ बोरी बची"
+      },
+      "en": {
+        "a": "40 bags received, 12 workers present",
+        "b": "29 bags used, 26 bags left"
+      }
+    }
+  },
+  "grid": {
+    "title": "Indian sites ke liye bana connected control",
+    "voice": {
+      "title": "Awaaz se entry",
+      "body": "Marathi, Hindi aur English entry bolkar check hone ke baad khaate mein jaati hai.",
+      "alt": "Cement ki boriyon ke paas phone par supervisor"
+    },
+    "material": {
+      "title": "Saamaan dekhkar crew bhejein",
+      "body": "Crew bhejne se pehle stock, aane wala maal aur machine check karta hai, taaki koi khaali na baithe.",
+      "alt": "Site par sariya aur slab shuttering"
+    },
+    "ripple": {
+      "title": "Live ripple engine",
+      "body": "Faisle se pehle sabhi sites ki deri, rupaye ka farak aur payroll cash dikhata hai.",
+      "alt": "Do tower crane ke saath multi-storey concrete building"
+    },
+    "closing": "Har crew, bori aur rupaye ko jodne wala ek hi system."
+  },
+  "roi": {
+    "title": "Khaali din aapko kitne ke padte hain?",
+    "body": "Apne numbers bharein. Yahan maana hai ki bhare hue sabhi khaali din bachte hain, isliye kam se shuru karein.",
+    "sites": "Chalu sites",
+    "workers": "Har site par mazdoor",
+    "idle": "Har mazdoor ke mahine mein khaali din",
+    "wage": "Maani gayi roz ki mazdoori",
+    "plan": "Plan",
+    "saved": "Bachi khaali mazdoori",
+    "cost": "Plan ka kharcha, GST se pehle",
+    "net": "Mahine ki net bachat",
+    "negative": "In numbers par bachat se zyada plan ka kharcha hai."
+  },
+  "pricing": {
+    "title": "Seedhi pricing, har chalu site ke liye",
+    "starter": "Starter",
+    "growth": "Growth",
+    "starterBody": "Awaaz se entry aur live khaata.",
+    "growthBody": "Starter ka sab kuch, saath mein material-gated dispatch aur ripple engine.",
+    "period": "per site, har mahina",
+    "gst": "+ 18% GST alag. Kul {total}.",
+    "monsoon": "Baarish mein kaam band? Site phir shuru hone tak uska plan rok dein."
+  },
+  "closing": {
+    "title": "Ek site se shuru karein.",
+    "cta": "Free site shuru karein"
+  },
+  "footer": {
+    "tagline": "Construction sites ke liye awaaz se chalne wala management.",
+    "nav": "Footer",
+    "enrol": "Site code se judein",
+    "samples": "Preview ke numbers sample hain, customer ke results nahi."
+  },
+  "field": {
+    "phone": "Mobile number",
+    "phoneHint": "10 digit, ya doosre desh ke liye + se shuru.",
+    "pin": "6-digit PIN",
+    "newPin": "6-digit PIN chunein",
+    "confirmPin": "PIN dobara daalein",
+    "password": "Password",
+    "show": "Dikhayein",
+    "hide": "Chhupayein",
+    "name": "Aapka naam"
+  },
+  "invalid": {
+    "phone": "10 digit ka mobile number daalein.",
+    "pin": "PIN mein 6 digit chahiye.",
+    "weakPin": "Yeh PIN aasaani se pehchana ja sakta hai. Doosra chunein.",
+    "pinMatch": "Dono PIN ek jaise nahi hain.",
+    "password": "Password mein kam se kam 12 characters chahiye.",
+    "code": "Site code jaisa chhapa hai waisa daalein, 6 se 16 letters ya numbers.",
+    "name": "Naam daalein.",
+    "choose": "Aage badhne ke liye ek chunein."
+  },
+  "login": {
+    "title": "Login karein",
+    "body": "Site par registered mobile number use karein.",
+    "method": "Kisse login",
+    "usePin": "PIN",
+    "usePassword": "Password",
+    "submit": "Login karein",
+    "google": "Google se aage badhein",
+    "or": "ya",
+    "enrol": "Site code hai? Apni site se judein",
+    "newContractor": "Naye contractor? Company set up karein",
+    "restoring": "Aapki site khul rahi hai",
+    "ssoFailed": "Google login poora nahi hua. Phir try karein ya PIN use karein."
+  },
+  "enrol": {
+    "title": "Apni site se judein",
+    "body": "Supervisor ka diya QR scan karein ya uske neeche likha code daalein.",
+    "scan": "QR code scan karein",
+    "code": "Site code",
+    "submit": "Site se judein",
+    "haveAccount": "Pehle se jude hain? Login karein",
+    "scanTitle": "Camera QR par rakhein",
+    "scanBody": "Dikhte hi padh liya jaata hai. Photo nahi rakhi jaati.",
+    "scanDenied": "Camera nahi khula. Browser settings mein allow karein ya code daalein.",
+    "scanUnsupported": "Yeh browser QR nahi padh sakta. QR ke neeche likha code daalein."
+  },
+  "onboarding": {
+    "title": "Apni company set up karein",
+    "progress": "{total} mein se step {step}",
+    "account": {
+      "title": "Aapka login",
+      "body": "Login ke liye yahi number aur PIN use hoga."
+    },
+    "org": {
+      "title": "Aapki company",
+      "name": "Company ka naam",
+      "industry": "Aap zyadatar kya banate hain?",
+      "payroll": "Mazdooron ko payment kab dete hain?"
+    },
+    "industry": {
+      "RESIDENTIAL": "Makaan aur apartment",
+      "COMMERCIAL": "Dukaan aur office",
+      "INFRASTRUCTURE": "Sadak aur public works",
+      "INTERIORS": "Interior aur finishing"
+    },
+    "payroll": {
+      "WEEKLY": "Har hafte",
+      "FORTNIGHTLY": "Har do hafte",
+      "MONTHLY": "Har mahine"
+    },
+    "setup": {
+      "title": "Awaaz aur records",
+      "voice": "Jawaab kis bhasha mein bole jaayein?",
+      "english": "English",
+      "importer": "Apni Excel sheet laani hai?",
+      "importNow": "Haan, aage wahin le chalein",
+      "importSkip": "Abhi nahi"
+    },
+    "submit": "Setup poora karein",
+    "haveAccount": "Pehle se set up hai? Login karein"
+  },
+  "notFound": {
+    "title": "Yeh page yahan nahi hai",
+    "body": "Link purana ho sakta hai ya address mein galti ho sakti hai.",
+    "home": "Home page par jaayein"
+  },
+  "errorPage": {
+    "title": "Yeh page nahi khula",
+    "body": "Network check karein aur phir try karein.",
+    "retry": "Phir try karein"
+  },
+  "speak": {
+    "fallback": {
+      "network": "Network nahi hai. Signal check karke phir try karein.",
+      "timeout": "Bahut time lag gaya. Phir try karein.",
+      "session_expired": "Aap logout ho gaye hain. Phir login karein.",
+      "bad_credentials": "Details match nahi karte. Check karke phir try karein.",
+      "forbidden": "Aapke role mein yeh nahi ho sakta. Site owner se poochhein.",
+      "not_found": "Woh nahi mila. Check karke phir try karein.",
+      "conflict": "Yeh pehle se darj hai ya kisi aur ne badla hai. Page reload karke dekhein.",
+      "invalid": "Kuch details theek karni hain. Form check karein.",
+      "rate_limited": "Bahut baar try hua. Ek minute rukkar phir karein.",
+      "server": "Hamari taraf dikkat aayi. Thodi der mein try karein."
+    }
+  }
+}

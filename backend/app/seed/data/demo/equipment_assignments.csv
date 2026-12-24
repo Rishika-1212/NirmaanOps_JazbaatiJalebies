@@ -1,0 +1,4 @@
+key,equipment_key,site_key,work_date,shift_slot,status,assigned_by_key
+vib-am,vibrator-1,site-a,T+1,AM,PLANNED,engineer
+vib-pm,vibrator-1,site-b,T+1,PM,PLANNED,engineer
+jcb,jcb-1,site-c,T+1,FULL,CONFIRMED,engineer

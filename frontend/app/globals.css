@@ -1,0 +1,343 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------ *
+ * Locked tokens. Hex values are fixed; do not tune them here.
+ * ------------------------------------------------------------------ */
+@theme {
+  /* Surfaces */
+  --color-shell-light: #f0f1f3;
+  --color-shell: #f0f1f3;
+  --color-card-white: #ffffff;
+  --color-grid-dash-light: #c8ccd2;
+  --color-panel-obsidian: #111214;
+  --color-obsidian: #111214;
+  --color-panel-charcoal: #1a1c20;
+  --color-obsidian-2: #1a1c20;
+  --color-grid-dash-dark: #2c3036;
+  --color-card-slate-glass: #5f6267;
+  --color-slate-card: #5f6267;
+
+  /* Accents. On light surfaces these fall below 4.5:1 as small text, so use
+     them for dots, icons, fills and rules, and set the words in ink. */
+  --color-primary-coral: #f24e5b;
+  --color-coral: #f24e5b;
+  --color-safe-emerald: #22c55e;
+  --color-emerald: #22c55e;
+  --color-warn-amber: #f59e0b;
+  --color-amber: #f59e0b;
+  --color-danger-crimson: #ef4444;
+  --color-crimson: #ef4444;
+
+  /* Text */
+  --color-ink-dark: #111214;
+  --color-ink-muted: #525760;
+  --color-ink-light: #f4f5f7;
+  --color-ink-light-muted: #9ca3af;
+
+  /* Label on a coral fill: 5.4:1. White on coral is 3.5:1 and fails AA. */
+  --color-on-coral: var(--color-ink-dark);
+
+  /* Motion, mirrored from lib/motion.ts for CSS-only transitions */
+  --ease-page: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-orb-breathe: orb-breathe 2.8s ease-in-out infinite;
+  --animate-skeleton: skeleton-pulse 1.6s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-breathe: breathe 3.2s ease-in-out infinite;
+  --animate-spin-slow: spin 1.4s linear infinite;
+
+  @keyframes orb-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    50% {
+      transform: scale(1.08);
+      opacity: 1;
+    }
+  }
+
+  @keyframes skeleton-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.5;
+    }
+  }
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.9;
+  }
+}
+
+/* next/font sets the --font-* source variables on <html> in app/layout.tsx.
+   Devanagari follows each Latin face, so mixed MR/EN lines resolve per glyph. */
+@theme inline {
+  --font-display: var(--font-jakarta), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), var(--font-devanagari), ui-monospace, monospace;
+
+  /* Semantic colours: follow the nearest data-surface, else the theme. */
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+}
+
+/* ------------------------------------------------------------------ *
+ * Polarity. `data-surface` pins a region regardless of the app theme, so
+ * landing bands stay fixed and the sticky header can invert by changing
+ * one attribute.
+ * ------------------------------------------------------------------ */
+@layer base {
+  :root,
+  [data-surface="light"] {
+    color-scheme: light;
+    --surface: var(--color-shell-light);
+    --surface-raised: var(--color-card-white);
+    --line: var(--color-grid-dash-light);
+    --ink: var(--color-ink-dark);
+    --ink-soft: var(--color-ink-muted);
+  }
+
+  .dark,
+  [data-surface="dark"] {
+    color-scheme: dark;
+    --surface: var(--color-panel-obsidian);
+    --surface-raised: var(--color-panel-charcoal);
+    --line: var(--color-grid-dash-dark);
+    --ink: var(--color-ink-light);
+    --ink-soft: var(--color-ink-light-muted);
+  }
+
+  /* Muted grey is only 2.4:1 on slate, so secondary text stays full light. */
+  [data-surface="slate"] {
+    color-scheme: dark;
+    --surface: var(--color-card-slate-glass);
+    --surface-raised: var(--color-card-slate-glass);
+    --line: rgb(255 255 255 / 0.18);
+    --ink: var(--color-ink-light);
+    --ink-soft: var(--color-ink-light);
+  }
+
+  [data-surface] {
+    color: var(--ink);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5.5rem;
+  }
+
+  /* Hold the page still behind an open modal or drawer. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  body {
+    background-color: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent, var(--ink));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-scroll-behavior="smooth"] {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Cockpit surfaces. `data-theme` and `data-accent` are set by CockpitShell.
+ * ------------------------------------------------------------------ */
+.cockpit {
+  --shell: #f0f1f3;
+  --bezel: #ffffff;
+  --ink: #16181c;
+  --ink-soft: #4d525a;
+  --line: rgb(17 18 20 / 0.12);
+  --field: #ffffff;
+  --panel: #111214;
+  --kpi: rgb(95 98 103 / 0.94);
+  --accent: #f24e5b;
+  color: var(--ink);
+}
+
+.cockpit[data-theme="dark"] {
+  --shell: #191b1f;
+  --bezel: #24272d;
+  --ink: #f3f4f6;
+  --ink-soft: #b3b8c0;
+  --line: rgb(255 255 255 / 0.13);
+  --field: #1f2227;
+  --panel: #0d0e10;
+  --kpi: rgb(70 73 79 / 0.92);
+}
+
+.cockpit[data-accent="emerald"] {
+  --accent: #15803d;
+}
+.cockpit[data-accent="amber"] {
+  --accent: #b45309;
+}
+.cockpit[data-accent="slate"] {
+  --accent: #4b5563;
+}
+
+/* ------------------------------------------------------------------ *
+ * Overlays: native <dialog>, animated on transform and opacity only.
+ * ------------------------------------------------------------------ */
+dialog.overlay {
+  transition:
+    opacity 0.2s ease,
+    transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+  opacity: 0;
+}
+dialog.overlay[open] {
+  opacity: 1;
+  transform: none;
+}
+dialog.overlay::backdrop {
+  background: rgb(10 11 13 / 0.5);
+}
+dialog.drawer {
+  transform: translateX(32px);
+}
+dialog.modal {
+  transform: translateY(16px);
+}
+@starting-style {
+  dialog.overlay[open] {
+    opacity: 0;
+  }
+  dialog.drawer[open] {
+    transform: translateX(32px);
+  }
+  dialog.modal[open] {
+    transform: translateY(16px);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Utilities
+ * ------------------------------------------------------------------ */
+
+/* Every rupee amount, quantity and count. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mono label above headings and on cards. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Dashed blueprint rules. Combine with border-b, border-x and so on. */
+@utility rule-dashed {
+  --tw-border-style: dashed;
+  border-style: dashed;
+  border-color: var(--line);
+}
+
+/* Faint square grid behind the dark band. */
+@utility bg-crosshair-grid {
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 6rem 6rem;
+  background-position: center top;
+}
+
+/* Frosted card over the hero photo. Tint is dense enough to hold text
+   contrast in browsers that skip backdrop-filter. */
+@utility glass-slate {
+  background-color: color-mix(in srgb, var(--color-card-slate-glass) 88%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+/* Skip layout and paint for bands below the fold. Pass the band's expected
+   height, e.g. cv-auto-[960px], per breakpoint: header links scroll by it. */
+@utility cv-auto-* {
+  content-visibility: auto;
+  contain-intrinsic-size: auto --value([length]);
+}
+
+/* Devanagari: tracking pulls conjuncts and matras apart, and tight leading
+   clips them. Romanised Hindi (hi-Latn) is Latin script and is left alone. */
+:lang(mr),
+:lang(hi):not(:lang(hi-Latn)) {
+  letter-spacing: 0;
+}
+
+/* Mono spaces are far too wide between Devanagari words. */
+:is(.eyebrow, .font-mono):is(:lang(mr), :lang(hi):not(:lang(hi-Latn))) {
+  font-family: var(--font-inter), var(--font-devanagari), sans-serif;
+}
+
+:is(h1, h2, h3):is(:lang(mr), :lang(hi):not(:lang(hi-Latn))) {
+  line-height: 1.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

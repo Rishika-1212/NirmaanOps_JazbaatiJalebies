@@ -1,0 +1,3 @@
+key,material_key,from_unit_code,to_unit_code,factor
+cement-bag-kg,cement,BAG,KG,50
+steel-mt-kg,steel,MT,KG,1000
