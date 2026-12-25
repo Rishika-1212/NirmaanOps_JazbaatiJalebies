@@ -163,6 +163,7 @@ function TopBezel() {
     { key: 'ripple', route: '/cockpit/ripple', label: 'Ripple Sim', href: '/cockpit/ripple', active: pathname.startsWith('/cockpit/ripple') },
     { key: 'cash', route: '/cockpit/cash', label: 'Cash', href: '/cockpit/cash', active: pathname.startsWith('/cockpit/cash') },
     { key: 'voice', route: '/cockpit/voice', label: 'Voice Feed', href: '/cockpit/voice', active: pathname.startsWith('/cockpit/voice') },
+    { key: 'alerts', route: '/cockpit/alerts', label: 'Payday Alerts', href: '/cockpit/alerts', active: pathname.startsWith('/cockpit/alerts') },
   ];
   const tabs = allowedRoutes ? allTabs.filter((tab) => allowedRoutes.has(tab.route)) : [];
   const save = (change: Parameters<typeof update.mutate>[0]): void => update.mutate(change, { onError: (error) => notify('problem', errorText(error)) });

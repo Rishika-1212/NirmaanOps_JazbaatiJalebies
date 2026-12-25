@@ -29,6 +29,7 @@ export type CockpitRoute =
   | '/cockpit/ripple'
   | '/cockpit/cash'
   | '/cockpit/voice'
+  | '/cockpit/alerts'
   | '/cockpit/cases'
   | '/cockpit/ledger'
   | '/cockpit/procurement'
@@ -71,6 +72,7 @@ const ALL_ROUTES: readonly CockpitRoute[] = [
   '/cockpit/ripple',
   '/cockpit/cash',
   '/cockpit/voice',
+  '/cockpit/alerts',
   '/cockpit/cases',
   '/cockpit/ledger',
   '/cockpit/procurement',
@@ -133,6 +135,8 @@ export const ROLE_POLICY: Record<Role, RolePolicy> = {
       '/cockpit/stock',
       '/cockpit/specs',
       '/cockpit/voice',
+  '/cockpit/alerts',
+      '/cockpit/alerts',
       '/cockpit/settings',
     ]),
     editable: new Set<Resource>(['curing', 'stock', 'specs', 'specs_approve', 'voice']),
@@ -164,6 +168,8 @@ export const ROLE_POLICY: Record<Role, RolePolicy> = {
       '/cockpit/workforce',
       '/cockpit/stock',
       '/cockpit/voice',
+  '/cockpit/alerts',
+      '/cockpit/alerts',
       '/cockpit/settings',
     ]),
     editable: new Set<Resource>(['workforce', 'stock', 'voice']),
@@ -176,6 +182,8 @@ export const ROLE_POLICY: Record<Role, RolePolicy> = {
     visibleRoutes: new Set<CockpitRoute>([
       '/cockpit/stock',
       '/cockpit/voice',
+  '/cockpit/alerts',
+      '/cockpit/alerts',
       '/cockpit/settings',
     ]),
     editable: new Set<Resource>(['stock', 'voice']),
