@@ -229,7 +229,8 @@ async def assistant_ask(
     )
 
     lang_name = {"en": "English", "hi": "Hindi", "mr": "Marathi"}.get(locale, "English")
-    settings = request.app.state.settings
+    from app.core.config import get_settings as _get_settings
+    settings = _get_settings()
     api_key = getattr(settings, "gemini_api_key", None)
     model = getattr(settings, "gemini_model", None) or "gemini-3.5-flash-lite"
 
@@ -314,7 +315,8 @@ async def brief_today(
         f"Upcoming bills: {'; '.join(ob_lines) if ob_lines else 'none'}."
     )
     lang_name = {"en": "English", "hi": "Hindi", "mr": "Marathi"}.get(loc, "English")
-    settings = request.app.state.settings
+    from app.core.config import get_settings as _get_settings
+    settings = _get_settings()
     api_key = getattr(settings, "gemini_api_key", None)
     model = getattr(settings, "gemini_model", None) or "gemini-3.5-flash-lite"
 
