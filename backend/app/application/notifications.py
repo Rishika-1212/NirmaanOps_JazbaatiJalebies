@@ -62,3 +62,38 @@ def build_payment_intent_stub(
         "status": "PENDING_SETTLEMENT",
         "mode": "sandbox_stub",
     }
+
+def build_payday_notification_job(
+    *,
+    org_id: UUID,
+    recipient_user_id: UUID,
+    worker_name: str,
+    amount: Decimal,
+    obligation_id: str,
+    provider: Literal["razorpay", "upi_intent", "manual_demo"] = "manual_demo",
+    payment_ref: str | None = None,
+    currency: str = "INR",
+    wa_simulator_enabled: bool = True,
+) -> dict[str, object]:
+    """Builds a deterministic payload for whatsapp.queue + payment audit metadata."""
+    intent = build_payment_intent_stub(
+        provider=provider,
+        obligation_id=UUID(obligation_id),
+        amount=amount,
+        currency=currency,
+    )
+    body = format_payday_alert(
+        worker_name=worker_name,
+        amount=amount,
+        currency=currency,
+        obligation_id=obligation_id,
+        payment_ref=payment_ref,
+    )
+    channel = "whatsapp_simulator" if wa_simulator_enabled else "whatsapp_cloud"
+    return {
+        "org_id": str(org_id),
+        "user_id": str(recipient_user_id),
+        "channel": channel,
+        "body": body,
+        "payment_intent": intent,
+    }
