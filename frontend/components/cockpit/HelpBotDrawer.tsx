@@ -78,33 +78,74 @@ export default function HelpBotDrawer({ voice, onClose }: { voice: boolean; onCl
     const SR = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (SR) {
       setMicProblem(false);
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       const controller = new AbortController();
       attempt.current = controller;
-      const rec = new SR();
+      const rec = new SR() as unknown as {
+        lang: string;
+        continuous: boolean;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
       rec.lang = locale === 'mr' ? 'mr-IN' : locale === 'hi' ? 'hi-IN' : 'en-IN';
-      rec.interimResults = false;
+      rec.continuous = true;
+      rec.interimResults = true;
       rec.maxAlternatives = 1;
-      let heard = false;
-      rec.onresult = (event) => {
-        const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-        if (transcript) {
-          heard = true;
-          mutate({ question: transcript, audio: null });
+
+      let sent = false;
+      let finalBuf = '';
+      let lastInterim = '';
+      let silenceTimer: ReturnType<typeof setTimeout> | null = null;
+
+      const flushAndStop = () => {
+        if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+        const text = (finalBuf || lastInterim).trim();
+        if (!sent && text) {
+          sent = true;
+          mutate({ question: text, audio: null });
         }
+        try { rec.stop(); } catch {}
+      };
+
+      rec.onresult = (event) => {
+        let f = '';
+        let inter = '';
+        for (let i = 0; i < event.results.length; i++) {
+          const r = event.results[i];
+          const chunk = r?.[0]?.transcript ?? '';
+          if (r?.isFinal) f += ' ' + chunk;
+          else inter += ' ' + chunk;
+        }
+        finalBuf = f.trim();
+        lastInterim = inter.trim();
+        if (silenceTimer) clearTimeout(silenceTimer);
+        silenceTimer = setTimeout(flushAndStop, 1500);
       };
       rec.onerror = () => {
-        if (!heard) setMicProblem(true);
+        if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+        if (!sent && !finalBuf && !lastInterim) setMicProblem(true);
       };
       rec.onend = () => {
+        if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+        const text = (finalBuf || lastInterim).trim();
+        if (!sent && text) {
+          sent = true;
+          mutate({ question: text, audio: null });
+        }
         attempt.current = null;
         setRecording(null);
       };
-      controller.signal.addEventListener('abort', () => {
-        try { rec.stop(); } catch {}
-      });
+      controller.signal.addEventListener('abort', flushAndStop);
       try {
         rec.start();
-        setRecording({ stop: () => rec.stop(), result: Promise.resolve(null) } as unknown as RecordingHandle);
+        setRecording({ stop: flushAndStop, result: Promise.resolve(null) } as unknown as RecordingHandle);
       } catch {
         setMicProblem(true);
         attempt.current = null;
