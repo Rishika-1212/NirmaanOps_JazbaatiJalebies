@@ -43,6 +43,18 @@ class HelpAnswer(StrictModel):
     grounded_in: tuple[str, ...] = ()
 
 
+_GREETINGS: Final[frozenset[str]] = frozenset({
+    "hi", "hii", "hello", "hey", "namaste", "namaskar", "hola",
+    "good morning", "good afternoon", "good evening", "kasa ahes", "kaise ho",
+})
+
+_GREETING_REPLY: Final[Mapping[Language, str]] = {
+    Language.MR: "???????! ?? ???? ????????? ??? ??? ????????????? ????? ??????? ????? ???? ??????? ????",
+    Language.HI: "??????! ??? ?????? ??????? ????? ??? ??? ?? ???? ???????-?? ??????? ?? ?????? ????? ???",
+    Language.HI_LATN: "Namaste! Main sirf jankari dhoondhne mein madad kar sakta hoon?kaun-si screen ya figure chahiye?",
+    Language.EN: "Hello! I can help you find screens or check what a figure means. Ask about stock, attendance, sites, bills, or approvals.",
+}
+
 _FALLBACK: Final[Mapping[Language, str]] = {
     Language.MR: "याचं उत्तर माझ्याकडे नाही. खालीलपैकी काही हवं आहे का?",
     Language.HI: "इसका जवाब मेरे पास नहीं है। क्या इनमें से कुछ चाहिए?",
@@ -72,7 +84,10 @@ class HelpBot:
         words = "".join(
             c if c.isalnum() or "\u0900" <= c <= "\u0963" else " " for c in canonical_text(question)
         )
-        padded = f" {' '.join(words.split())} "
+        cleaned = " ".join(words.split())
+        if cleaned in _GREETINGS:
+            return HelpAnswer(text=_GREETING_REPLY[language])
+        padded = f" {cleaned} "
         allowed = [(entry, keys) for entry, keys in self._entries if role in entry.roles]
         ranked = sorted(
             (

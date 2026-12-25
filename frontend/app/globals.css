@@ -341,3 +341,18 @@ dialog.modal {
     transition-duration: 0.01ms !important;
   }
 }
+
+.cockpit[data-theme='dark'] select,
+.cockpit[data-theme="dark"] select {
+  color-scheme: dark;
+}
+.cockpit[data-theme='dark'] select option,
+.cockpit[data-theme="dark"] select option {
+  background-color: #181a1f;
+  color: #f3f4f6;
+}
+.cockpit[data-theme='light'] select option,
+.cockpit[data-theme="light"] select option {
+  background-color: #ffffff;
+  color: #111214;
+}

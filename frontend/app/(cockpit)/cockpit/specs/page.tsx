@@ -6,17 +6,57 @@ import { SPEC_STATUS } from '@/components/cockpit/labels';
 import { Pill } from '@/components/cockpit/Pill';
 import { Button, Empty, Loaded, NotAvailable, PageTitle, Panel, Warning } from '@/components/cockpit/ui_compat';
 import { useAction, useApi, useMe } from '@/lib/api/hooks';
-import type { SpecVersion } from '@/lib/api/types';
+import type { DocumentLine, SpecVersion } from '@/lib/api/types';
 import { formatDateTime } from '@/lib/format';
 
 const TOPICS = ['specs', 'sites', 'workforce', 'audit'];
 
+const VALID_SPEC_STATUS = new Set<SpecVersion['status']>(['DRAFT', 'SUBMITTED', 'APPROVED', 'SUPERSEDED']);
+
+function normalizeSpec(raw: SpecVersion | Record<string, unknown>): SpecVersion {
+  if ('spec_code' in raw && Array.isArray(raw.parameters)) {
+    const status = VALID_SPEC_STATUS.has(raw.status as SpecVersion['status'])
+      ? (raw.status as SpecVersion['status'])
+      : 'DRAFT';
+    return { ...(raw as SpecVersion), status };
+  }
+  const rec = raw as Record<string, unknown>;
+  const rawStatus = String(rec.status ?? 'DRAFT');
+  const status: SpecVersion['status'] = VALID_SPEC_STATUS.has(rawStatus as SpecVersion['status'])
+    ? (rawStatus as SpecVersion['status'])
+    : 'DRAFT';
+  const grade = String(rec.grade ?? 'SPEC');
+  const scopeType = rec.scope_type ? String(rec.scope_type) : null;
+  const versionNo = Number(rec.version ?? 1);
+  const params: DocumentLine[] = [
+    { label: 'Cement (kg/m?)', value: rec.cement_kg_per_m3 != null ? String(rec.cement_kg_per_m3) : null },
+    { label: 'Wastage min (%)', value: rec.wastage_min_pct != null ? String(rec.wastage_min_pct) : null },
+    { label: 'Wastage max (%)', value: rec.wastage_max_pct != null ? String(rec.wastage_max_pct) : null },
+    { label: 'Curing (days)', value: rec.curing_days != null ? String(rec.curing_days) : null },
+  ];
+  return {
+    id: String(rec.id ?? ''),
+    spec_code: grade,
+    title: scopeType ? `${grade} (${scopeType})` : grade,
+    version_no: Number.isFinite(versionNo) ? versionNo : 1,
+    version: Number.isFinite(versionNo) ? versionNo : 1,
+    status,
+    element: scopeType,
+    parameters: params,
+    change_note: null,
+    approved_by: rec.approved_by ? String(rec.approved_by) : null,
+    approved_at: rec.approved_at ? String(rec.approved_at) : null,
+    updated_at: String(rec.updated_at ?? rec.created_at ?? new Date().toISOString()),
+  };
+}
+
 export default function SpecsPage() {
   const { t } = useT();
-  const query = useApi<SpecVersion[]>('specs', '/specs');
+  const query = useApi<SpecVersion[] | { items: Array<SpecVersion | Record<string, unknown>> }>('specs', '/specs');
   const [code, setCode] = useState<string | null>(null);
   const [versionId, setVersionId] = useState<string | null>(null);
-  const all = query.data ?? [];
+  const rawList = Array.isArray(query.data) ? query.data : query.data?.items ?? [];
+  const all = rawList.map(normalizeSpec);
   const codes = [...new Set(all.map((spec) => spec.spec_code))];
   const activeCode = code ?? codes[0] ?? null;
   const versions = all.filter((spec) => spec.spec_code === activeCode).sort((a, b) => b.version_no - a.version_no);

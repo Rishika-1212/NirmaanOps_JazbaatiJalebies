@@ -14,14 +14,15 @@ export default function StockPage() {
   const { t } = useT();
   const [siteId, setSiteId] = useState('');
   const [moving, setMoving] = useState<StockRow | null>(null);
-  const sites = useApi<SiteSummary[]>('sites', '/sites', { staleTime: 60_000 });
+  const sites = useApi<SiteSummary[] | { items: SiteSummary[] }>('sites', '/sites', { staleTime: 60_000 });
+  const siteRows = Array.isArray(sites.data) ? sites.data : sites.data?.items ?? [];
   const query = useApi<StockRow[]>('stock', siteId ? `/stock?site_id=${encodeURIComponent(siteId)}` : '/stock');
   return (
     <>
       <PageTitle title={t('Materials')} actions={
         <Select aria-label={t('Site')} value={siteId} onChange={(event) => setSiteId(event.target.value)} className="w-52!">
           <option value="">{t('All sites')}</option>
-          {(sites.data ?? []).map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
+          {siteRows.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
         </Select>
       }>{t('Book is what the entries add up to. Verified is what someone last counted.')}</PageTitle>
       <Panel title={t('Stock')} height={620}>
@@ -37,7 +38,7 @@ export default function StockPage() {
           ]} />}
         </Loaded>
       </Panel>
-      {moving && <TransferModal row={moving} sites={(sites.data ?? []).filter((site) => site.id !== moving.site_id)} onClose={() => setMoving(null)} />}
+      {moving && <TransferModal row={moving} sites={siteRows.filter((site) => site.id !== moving.site_id)} onClose={() => setMoving(null)} />}
     </>
   );
 }

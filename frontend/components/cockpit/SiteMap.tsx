@@ -89,7 +89,7 @@ export function SiteMap({ sites }: { sites: SitePin[] }) {
                     <span className="relative whitespace-nowrap rounded-lg bg-(--bezel) px-2.5 py-1 text-[13px] leading-tight shadow-md group-hover:underline">
                       <span className="font-medium">{site.name}</span>
                       {site.zone && <span className="block text-xs opacity-80">{site.zone}</span>}
-                      <span className="sr-only">{t(SITE_STATUS[site.status][0])}</span>
+                      <span className="sr-only">{t(SITE_STATUS[site.status]?.[0] ?? 'Unknown')}</span>
                     </span>
                   </Link>
                 </li>

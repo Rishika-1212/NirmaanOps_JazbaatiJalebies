@@ -1,5 +1,5 @@
 import type {
-  Assignment, CaseAction, CaseStatus, CaseSummary, InterlockState, Obligation, RippleOptionKey, Role, SpecVersion, ThreeWayRow, WorkerRow, SiteDetail, CashMovement, SitePin,
+  Assignment, CaseAction, CaseStatus, CaseSummary, InterlockState, Obligation, RippleOptionKey, Role, SpecVersion, ThreeWayRow, WorkerRow, SiteDetail, CashMovement,
 } from '@/lib/api/types';
 import type { Tone } from './ui_compat';
 
@@ -22,8 +22,13 @@ export const SEVERITY: Record<CaseSummary['severity'], Label> = {
 export const CASE_ACTION: Record<CaseAction, string> = {
   APPROVE: 'Approve', HOLD: 'Hold', REJECT: 'Reject', ASK: 'Ask', DISMISS: 'Dismiss',
 };
-export const SITE_STATUS: Record<SitePin['status'], Label> = {
-  OK: ['On track', 'good'], WATCH: ['Watch', 'warn'], ACTION: ['Action needed', 'bad'],
+export const SITE_STATUS: Record<string, Label> = {
+  OK: ['On track', 'good'],
+  WATCH: ['Watch', 'warn'],
+  ACTION: ['Action needed', 'bad'],
+  ACTIVE: ['Active', 'good'],
+  PAUSED: ['Paused', 'warn'],
+  CLOSED: ['Closed', 'plain'],
 };
 export const TASK_STATUS: Record<SiteDetail['tasks'][number]['status'], Label> = {
   PLANNED: ['Planned', 'plain'], ACTIVE: ['Active', 'good'], BLOCKED: ['Blocked', 'bad'], DONE: ['Finished', 'good'],

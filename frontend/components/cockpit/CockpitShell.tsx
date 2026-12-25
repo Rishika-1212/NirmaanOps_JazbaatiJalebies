@@ -131,7 +131,7 @@ function TopBezel() {
   const firstSite = siteRows[0];
   const tabs = [
     { key: 'overview', label: 'Dashboard', href: '/cockpit', active: pathname === '/cockpit' },
-    { key: 'sites', label: 'Sites', href: firstSite ? `/cockpit/sites/${encodeURIComponent(firstSite.id)}` : null, active: pathname.startsWith('/cockpit/sites') },
+    { key: 'sites', label: 'Sites', href: firstSite ? `/cockpit/sites/${encodeURIComponent(firstSite.id)}` : '/cockpit/settings', active: pathname.startsWith('/cockpit/sites') },
     { key: 'workforce', label: 'Workforce', href: '/cockpit/workforce', active: pathname.startsWith('/cockpit/workforce') },
     { key: 'stock', label: 'Materials', href: '/cockpit/stock', active: pathname.startsWith('/cockpit/stock') },
     { key: 'ripple', label: 'Ripple Sim', href: '/cockpit/ripple', active: pathname.startsWith('/cockpit/ripple') },
@@ -165,7 +165,7 @@ function TopBezel() {
       </nav>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {replay.data?.active && <span role="status" className="rounded-full bg-amber px-3 py-1.5 text-[13px] font-medium text-obsidian" title={replay.data.label ?? undefined}>{t('Replay')}</span>}
+        {replay.data?.active && <span role="status" className="cursor-default select-none rounded-full bg-amber px-3 py-1.5 text-[13px] font-medium text-obsidian" title={replay.data.label ?? undefined}>{t('AI: Replay (offline)')}</span>}
         <button type="button" onClick={() => open({ kind: 'invariants' })} className="flex h-9 min-w-40 items-center justify-center gap-2 rounded-full border border-(--line) px-3 text-[13px] hover:bg-current/6">
           <span aria-hidden className={`size-2 rounded-full ${report === undefined ? 'bg-current/40' : allHold ? 'bg-emerald' : 'bg-crimson'}`} />
           {report === undefined
@@ -216,7 +216,7 @@ function Rail() {
   };
 
   return (
-    <aside className="mb-5 flex gap-2 overflow-x-auto [scrollbar-width:none] lg:sticky lg:top-5 lg:mb-0 lg:h-[calc(100dvh-9rem)] lg:flex-col lg:overflow-visible">
+    <aside className="mb-5 flex gap-2 overflow-x-auto [scrollbar-width:none] lg:sticky lg:top-5 lg:z-20 lg:mb-0 lg:h-[calc(100dvh-9rem)] lg:flex-col lg:overflow-visible">
       <IconButton label={t('Find and ask')} onClick={() => open({ kind: 'help', voice: false })} className="size-11! bg-obsidian text-white hover:bg-obsidian-2"><Search size={19} /></IconButton>
       <nav aria-label={t('More screens')} className="flex gap-2 lg:my-auto lg:flex-col">
         {RAIL.filter((item) => seesMoney || !item.money).map(({ href, label, Icon }) => {
@@ -224,7 +224,7 @@ function Rail() {
           return (
             <Link key={href} href={href} aria-label={t(label)} aria-current={active ? 'page' : undefined} className={`group relative grid size-11 shrink-0 place-items-center rounded-full ${active ? 'bg-(--accent) text-white' : 'bg-current/7 hover:bg-current/12'}`}>
               <Icon size={18} />
-              <span aria-hidden className="pointer-events-none absolute left-[52px] z-10 hidden whitespace-nowrap rounded-full bg-obsidian px-3 py-1 text-[13px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 lg:block">{t(label)}</span>
+              <span aria-hidden className="pointer-events-none absolute left-[52px] z-20 hidden whitespace-nowrap rounded-full bg-obsidian px-3 py-1 text-[13px] text-white opacity-0 shadow-lg ring-1 ring-white/15 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 lg:block">{t(label)}</span>
             </Link>
           );
         })}

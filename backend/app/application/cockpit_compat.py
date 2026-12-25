@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
+from uuid import UUID
 
 from app.application import insights, invariants, money
 from app.application.command_router import command, query
-from app.application.context import DEFAULT_PREFERENCES, Ctx, Done
+from app.application.context import DEFAULT_ASSUMPTIONS, DEFAULT_PREFERENCES, Ctx, Done
 from app.application.ports import Row
 from app.application.principal import ALL, MANAGERS, MONEY, SYSTEM
-from app.application.schemas import Strict
+from app.application.schemas import PageParams, Strict
 from app.domain import cash
 from app.domain.common import ZERO
 
@@ -304,3 +305,338 @@ async def invariants_report(ctx: Ctx) -> Row:
         "as_of": raw["checked_at"],
         "items": items,
     }
+
+
+_STANDARD_UNITS: tuple[dict[str, Any], ...] = (
+    {"code": "bag", "label": "Bag", "base_unit": None, "factor": None},
+    {"code": "kg", "label": "Kilogram", "base_unit": None, "factor": None},
+    {"code": "t", "label": "Metric tonne", "base_unit": "kg", "factor": Decimal("1000")},
+    {"code": "cum", "label": "Cubic metre", "base_unit": None, "factor": None},
+    {"code": "m3", "label": "Cubic metre (m?)", "base_unit": None, "factor": None},
+    {"code": "sqft", "label": "Square foot", "base_unit": None, "factor": None},
+    {"code": "sqm", "label": "Square metre", "base_unit": None, "factor": None},
+    {"code": "nos", "label": "Numbers / pieces", "base_unit": None, "factor": None},
+    {"code": "l", "label": "Litre", "base_unit": None, "factor": None},
+)
+
+
+def _to_dec(val: Any) -> Decimal | None:
+    if isinstance(val, bool) or val is None:
+        return None
+    if isinstance(val, Decimal):
+        return val if val.is_finite() else None
+    try:
+        d = Decimal(str(val))
+    except (InvalidOperation, ValueError):
+        return None
+    return d if d.is_finite() else None
+
+
+@query(ALL)
+async def ledger_view(ctx: Ctx, page: PageParams, site_id: UUID | None = None) -> Row:
+    """Adapt stock_ledger page to the cockpit Page<LedgerEvent> shape."""
+    found = await ctx.page("stock_ledger", ctx.scope(site_id), page)
+    if not found.items:
+        return {"as_of": ctx.now, "items": [], "next_cursor": None}
+
+    sites_map = {s["id"]: s["name"] for s in await ctx.tx.find("sites", ctx.scope(column="id"))}
+    materials_map = {m["id"]: m for m in await ctx.tx.find("materials", {})}
+    users_map = {
+        u["id"]: (u.get("full_name") or u.get("name") or "User")
+        for u in await ctx.tx.find("users", {})
+    }
+    row_ids = [r["id"] for r in found.items]
+    reversals = await ctx.tx.find("stock_ledger", {"reversal_of__in": row_ids}) if row_ids else []
+    reversed_by = {str(r["reversal_of"]): str(r["id"]) for r in reversals if r.get("reversal_of")}
+
+    items: list[dict[str, Any]] = []
+    for idx, row in enumerate(found.items, start=1):
+        mat = materials_map.get(row["material_id"])
+        mat_name = mat["name"] if mat else "Material"
+        mat_unit = mat["unit"] if mat else None
+        event_label = str(row["event_type"]).replace("_", " ").capitalize()
+        desc = f"{mat_name}: {row['reason']}" if row.get("reason") else f"{event_label} ? {mat_name}"
+        items.append({
+            "id": str(row["id"]),
+            "sequence": idx,
+            "occurred_at": row["occurred_at"],
+            "event_type": row["event_type"],
+            "description": desc,
+            "site_name": sites_map.get(row["site_id"]),
+            "quantity": row["qty"],
+            "unit": mat_unit,
+            "actor": users_map.get(row["actor_id"], "System"),
+            "source": row["ref_type"] or "cockpit",
+            "reverses_id": str(row["reversal_of"]) if row.get("reversal_of") else None,
+            "reversed_by_id": reversed_by.get(str(row["id"])),
+            "version": 1,
+        })
+    return {"as_of": ctx.now, "items": items, "next_cursor": found.next_cursor}
+
+
+@query(ALL)
+async def units_list(ctx: Ctx) -> list[dict[str, Any]]:
+    """Standard construction units plus any custom units used in org materials."""
+    seen = {u["code"].lower() for u in _STANDARD_UNITS}
+    out = [dict(u) for u in _STANDARD_UNITS]
+    for mat in await ctx.tx.find("materials", {}):
+        for col in ("unit", "pack_unit"):
+            code = mat.get(col)
+            if code and str(code).lower() not in seen:
+                seen.add(str(code).lower())
+                out.append({"code": str(code), "label": str(code), "base_unit": None, "factor": None})
+    return out
+
+
+@query(MANAGERS | {"ACCOUNTANT", SYSTEM})
+async def assumptions_view(ctx: Ctx) -> Row:
+    """Adapt numeric org assumptions to the cockpit AssumptionSet shape."""
+    settings = await ctx.settings()
+    items: list[dict[str, Any]] = []
+    for key, default_raw in DEFAULT_ASSUMPTIONS.items():
+        default_dec = _to_dec(default_raw)
+        if default_dec is None:
+            continue
+        current_dec = _to_dec(settings.get(key))
+        is_saved = current_dec is not None and current_dec != default_dec
+        hi = max(default_dec * Decimal("3"), (current_dec or ZERO) * Decimal("2"), Decimal("10"))
+        if "pct" in key.lower():
+            hi = Decimal("100")
+            step = Decimal("0.5")
+            unit = "%"
+        elif "day" in key.lower():
+            step = Decimal("1")
+            unit = "days"
+        elif "threshold" in key.lower() or "amount" in key.lower() or "inr" in key.lower():
+            step = Decimal("100") if hi >= Decimal("1000") else Decimal("1")
+            unit = "INR"
+        else:
+            step = Decimal("1") if default_dec == int(default_dec) else Decimal("0.1")
+            unit = ""
+        items.append({
+            "key": key,
+            "label": key.replace("_", " ").capitalize(),
+            "unit": unit,
+            "min": ZERO,
+            "max": hi,
+            "step": step,
+            "saved_value": current_dec if is_saved else None,
+            "default_value": default_dec,
+            "origin": "OWNER" if is_saved else "ASSUMED",
+        })
+    return {"as_of": ctx.now, "version": 1, "items": items}
+
+
+@query(ALL)
+async def workforce_view(ctx: Ctx) -> Row:
+    scope = ctx.scope()
+    sites_map = {s["id"]: s["name"] for s in await ctx.tx.find("sites", ctx.scope(column="id"))}
+    workers = await ctx.tx.find("workers", scope, order="name")
+    skill_set: set[str] = set()
+    worker_rows = []
+    for w in workers:
+        w_skills = [str(sk) for sk in (w.get("skills") or [])]
+        skill_set.update(w_skills)
+        worker_rows.append({
+            "id": str(w["id"]),
+            "name": w["name"],
+            "skill": w_skills[0] if w_skills else "GENERAL",
+            "skills": w_skills,
+            "site_id": str(w["site_id"]) if w.get("site_id") else None,
+            "site_name": sites_map.get(w["site_id"]),
+            "zone": w.get("zone"),
+            "status": w.get("status", "ACTIVE"),
+            "daily_rate": w.get("daily_rate") if ctx.principal.can_view_financials else None,
+        })
+    skills = [{"id": s, "label": s.replace("_", " ").title()} for s in sorted(skill_set)]
+    return {"as_of": ctx.now, "skills": skills, "workers": worker_rows, "assignments": []}
+
+
+@query(ALL)
+async def stock_list_view(ctx: Ctx, site_id: UUID | None = None) -> list[dict[str, Any]]:
+    scope = ctx.scope(site_id)
+    sites_map = {s["id"]: s["name"] for s in await ctx.tx.find("sites", ctx.scope(column="id"))}
+    mats = {m["id"]: m for m in await ctx.tx.find("materials", {})}
+    balances = await ctx.tx.find("stock_balances", scope)
+    rows = []
+    for b in balances:
+        m = mats.get(b["material_id"], {})
+        rows.append({
+            "id": str(b["id"]),
+            "site_id": str(b["site_id"]),
+            "site_name": sites_map.get(b["site_id"], "Site"),
+            "material_id": str(b["material_id"]),
+            "material_name": m.get("name", "Material"),
+            "unit": m.get("unit", "unit"),
+            "book": b["book"],
+            "verified": b["verified"],
+            "verified_at": b.get("created_at"),
+            "in_transit": b["in_transit"],
+            "as_of": ctx.now,
+            "version": 1,
+        })
+    return rows
+
+
+@query(ALL)
+async def site_detail_view(ctx: Ctx, site_id: UUID) -> Row:
+    site = await ctx.tx.get("sites", site_id)
+    if site is None:
+        return {}
+    workers = await ctx.tx.find("workers", {"site_id": site_id, "status": "ACTIVE"})
+    latest = await ctx.tx.find(
+        "attendance", {"site_id": site_id, "on_date__lte": ctx.today},
+        order="on_date", desc=True, limit=1,
+    )
+    present_rows = (
+        await ctx.tx.find("attendance", {"site_id": site_id, "on_date": latest[0]["on_date"]})
+        if latest else []
+    )
+    present_ids = {a["worker_id"] for a in present_rows}
+    tasks_raw = await ctx.tx.find("tasks", {"site_id": site_id}, order="planned_start")
+    task_rows = [
+        {
+            "id": str(t["id"]),
+            "title": t["name"],
+            "status": t["status"] if t["status"] in ("PLANNED", "ACTIVE", "BLOCKED", "DONE") else "ACTIVE",
+            "progress_percent": 100 if t["status"] == "DONE" else (50 if t["status"] == "ACTIVE" else 0),
+            "due_date": t["deadline"].isoformat() if t.get("deadline") else (t["planned_start"].isoformat() if t.get("planned_start") else None),
+            "blocked_reason": None,
+        }
+        for t in tasks_raw
+    ]
+    stock_rows = await stock_list_view(ctx, site_id=site_id)
+    cases = await ctx.tx.find("risk_cases", {"site_id": site_id, "status": "OPEN"})
+    return {
+        "id": str(site["id"]),
+        "name": site["name"],
+        "zone": site.get("zone"),
+        "lat": site.get("lat"),
+        "lng": site.get("lng"),
+        "status": _site_status(cases),
+        "supervisor_name": None,
+        "as_of": ctx.now,
+        "attendance": {
+            "present": len(present_ids),
+            "expected": len(workers),
+            "as_of": ctx.now,
+        },
+        "stock": stock_rows,
+        "tasks": task_rows,
+        "curing": [],
+        "evidence": [],
+    }
+
+
+@query(ALL)
+async def cases_view(ctx: Ctx, page: PageParams, state: str = "active") -> Row:
+    where: dict[str, Any] = {**ctx.scope()}
+    if state == "active":
+        where["status"] = "OPEN"
+    found = await ctx.page("risk_cases", where, page)
+    sites_map = {s["id"]: s["name"] for s in await ctx.tx.find("sites", ctx.scope(column="id"))}
+    items = [
+        {
+            "id": str(c["id"]),
+            "ref": str(c["id"])[:8].upper(),
+            "title": c["summary"],
+            "site_name": sites_map.get(c["site_id"]),
+            "kind": c["correlation_key"].split(":")[0] if c.get("correlation_key") else "risk",
+            "status": c["status"],
+            "severity": c["priority"] if c["priority"] in ("LOW", "MEDIUM", "HIGH") else "MEDIUM",
+            "opened_at": c["created_at"],
+            "updated_at": c.get("decided_at") or c["created_at"],
+        }
+        for c in found.items
+    ]
+    return {"as_of": ctx.now, "items": items, "next_cursor": found.next_cursor}
+
+
+@query(MANAGERS | {"ACCOUNTANT", SYSTEM})
+async def procurement_view(ctx: Ctx) -> Row:
+    vendors = await ctx.tx.find("vendors", {}, order="name")
+    mats = await ctx.tx.find("materials", {}, order="name")
+    return {
+        "as_of": ctx.now,
+        "orders": [],
+        "receipts": [],
+        "bills": [],
+        "compare": [],
+        "vendors": [
+            {
+                "id": str(v["id"]),
+                "name": v["name"],
+                "credit_days": v.get("credit_days", 30),
+                "credit_stop": bool(v.get("credit_stop")),
+                "score": 40 if v.get("credit_stop") else 92,
+            }
+            for v in vendors
+        ],
+        "materials": [{"id": str(m["id"]), "name": m["name"], "unit": m["unit"]} for m in mats],
+    }
+
+
+@query(MONEY)
+async def tally_preflight_view(ctx: Ctx) -> Row:
+    inv = await invariants_report(ctx)
+    all_ok = inv["passed"] == inv["total"]
+    return {
+        "as_of": ctx.now,
+        "ready": all_ok,
+        "checks": [
+            {"id": i["id"], "label": i["label"], "ok": i["ok"], "detail": i["detail"]}
+            for i in inv["items"]
+        ],
+    }
+
+
+@query(MONEY)
+async def tally_ledger_map_view(ctx: Ctx) -> Row:
+    return {
+        "as_of": ctx.now,
+        "version": 1,
+        "ledgers": ["Cement Purchases", "Steel Purchases", "Site Labour Wages", "GST Output Payable"],
+        "rows": [
+            {"key": "CEMENT", "source_label": "Cement bills", "tally_ledger": "Cement Purchases"},
+            {"key": "STEEL", "source_label": "Steel bills", "tally_ledger": "Steel Purchases"},
+            {"key": "PAYROLL", "source_label": "Weekly payroll", "tally_ledger": "Site Labour Wages"},
+            {"key": "OUTPUT_GST", "source_label": "GST payable", "tally_ledger": "GST Output Payable"},
+        ],
+    }
+
+
+@query(ALL)
+async def voice_feed_view(ctx: Ctx, window: str = "all") -> Row:
+    sites = await ctx.tx.find("sites", ctx.scope(column="id"))
+    pending = await ctx.tx.count("pending_actions", {"status": "PENDING"})
+    return {
+        "logs_today": _metric(0, "COUNT", ctx.now),
+        "sites_reporting": _metric(len(sites), "COUNT", ctx.now),
+        "auto_matched": _metric(0, "COUNT", ctx.now),
+        "pending_action": _metric(pending, "COUNT", ctx.now),
+        "match_by_site": {
+            "as_of": ctx.now,
+            "rows": [{"id": str(s["id"]), "label": s["name"], "percent": 0} for s in sites],
+        },
+        "rows": [],
+    }
+
+
+@query(MANAGERS | {"ACCOUNTANT", SYSTEM})
+async def audit_view(ctx: Ctx, page: PageParams) -> Row:
+    found = await ctx.page("stock_ledger", ctx.scope(), page)
+    users_map = {u["id"]: (u.get("full_name") or u.get("name") or "User") for u in await ctx.tx.find("users", {})}
+    items = [
+        {
+            "id": str(r["id"]),
+            "at": r["occurred_at"],
+            "actor": users_map.get(r["actor_id"], "System"),
+            "entity_type": "stock_ledger",
+            "entity_label": str(r["event_type"]).replace("_", " ").capitalize(),
+            "action": "RECORDED",
+            "reason": r.get("reason"),
+            "changes": [],
+        }
+        for r in found.items
+    ]
+    return {"as_of": ctx.now, "items": items, "next_cursor": found.next_cursor}

@@ -1,5 +1,9 @@
 'use client';
 
+import { newId } from '@/lib/offline/db';
+
+import { apiRequest } from '@/lib/api/client';
+
 import dynamic from 'next/dynamic';
 import { Settings2 } from 'lucide-react';
 import { useState } from 'react';
@@ -69,20 +73,58 @@ function AddSite({ onClose }: { onClose: () => void }) {
   const errorText = useErrorText();
   const add = useAction(SITE_TOPICS);
   const [form, setForm] = useState({ name: '', zone: '', lat: '', lng: '' });
+  const [preparing, setPreparing] = useState(false);
+  const [projectError, setProjectError] = useState<Error | null>(null);
   const field = (key: keyof typeof form) => ({ value: form[key], onChange: (event: { target: { value: string } }) => setForm((current) => ({ ...current, [key]: event.target.value })) });
   const lat = form.lat.trim() === '' ? null : Number(form.lat);
   const lng = form.lng.trim() === '' ? null : Number(form.lng);
-  const located = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  const located = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
   const placeOk = located || (lat === null && lng === null);
+  const fmtCoord = (value: number): string => value.toFixed(6).replace(/\.?0+$/, '');
+  const submit = async (): Promise<void> => {
+    setProjectError(null);
+    setPreparing(true);
+    try {
+      const list = await apiRequest<Array<{ id: string }> | { items: Array<{ id: string }> }>('/projects');
+      const existing = Array.isArray(list) ? list : list.items ?? [];
+      let projectId = existing[0]?.id;
+      if (!projectId) {
+        const created = await apiRequest<{ id: string }>('/projects', {
+          method: 'POST',
+          body: { name: 'Primary Project', status: 'ACTIVE' },
+          idempotencyKey: newId(),
+        });
+        projectId = created.id;
+      }
+      add.mutate(
+        {
+          path: '/sites',
+          body: {
+            project_id: projectId,
+            name: form.name.trim(),
+            zone: form.zone.trim() || null,
+            lat: lat === null ? null : fmtCoord(lat),
+            lng: lng === null ? null : fmtCoord(lng),
+            status: 'ACTIVE',
+          },
+        },
+        { onSuccess: () => { notify('ok', t('Site added.')); onClose(); } },
+      );
+    } catch (error) {
+      setProjectError(error instanceof Error ? error : new Error(String(error)));
+    } finally {
+      setPreparing(false);
+    }
+  };
   return (
     <Overlay kind="modal" title={t('Add site')} onClose={onClose}
-      footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!form.name.trim() || !placeOk} pending={add.isPending} onClick={() => add.mutate({ path: '/sites', body: { name: form.name.trim(), zone: form.zone.trim() || null, lat, lng } }, { onSuccess: () => { notify('ok', t('Site added.')); onClose(); } })}>{t('Add')}</Button></>}>
+      footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!form.name.trim() || !placeOk} pending={preparing || add.isPending} onClick={() => void submit()}>{t('Add')}</Button></>}>
       <div className="space-y-4">
         <Labelled label={t('Name')}><TextInput maxLength={80} {...field('name')} /></Labelled>
         <Labelled label={t('Zone')} hint={t('Used on the map list when there are no coordinates.')}><TextInput maxLength={80} {...field('zone')} /></Labelled>
         <div className="grid grid-cols-2 gap-3"><Labelled label={t('Latitude')}><TextInput inputMode="decimal" className="num" {...field('lat')} /></Labelled><Labelled label={t('Longitude')}><TextInput inputMode="decimal" className="num" {...field('lng')} /></Labelled></div>
         {!placeOk && <Warning>{t('Enter both coordinates, or leave both empty.')}</Warning>}
-        {add.error && <Warning>{errorText(add.error)}</Warning>}
+        {(projectError || add.error) && <Warning>{errorText((projectError ?? add.error) as Error)}</Warning>}
       </div>
     </Overlay>
   );

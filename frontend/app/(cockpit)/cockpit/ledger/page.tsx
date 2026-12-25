@@ -21,7 +21,8 @@ export default function LedgerPage() {
   const [siteId, setSiteId] = useState('');
   const [target, setTarget] = useState<LedgerEvent | null>(null);
   const reverse = useAction(TOPICS);
-  const sites = useApi<SiteSummary[]>('sites', '/sites', { staleTime: 60_000 });
+  const sites = useApi<SiteSummary[] | { items: SiteSummary[] }>('sites', '/sites', { staleTime: 60_000 });
+  const siteRows = Array.isArray(sites.data) ? sites.data : sites.data?.items ?? [];
   const query = useInfiniteQuery({
     queryKey: ['ledger', siteId, me?.id, me?.role],
     queryFn: ({ pageParam, signal }) => {
@@ -40,7 +41,7 @@ export default function LedgerPage() {
   return (
     <>
       <PageTitle title={t('Ledger')} actions={
-        <Select aria-label={t('Site')} value={siteId} onChange={(event) => setSiteId(event.target.value)} className="w-52!"><option value="">{t('All sites')}</option>{(sites.data ?? []).map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</Select>
+        <Select aria-label={t('Site')} value={siteId} onChange={(event) => setSiteId(event.target.value)} className="w-52!"><option value="">{t('All sites')}</option>{siteRows.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</Select>
       }>{t('Entries are never edited or deleted. A mistake is corrected by a reversing entry.')}</PageTitle>
       <Panel title={t('Events')} height={640}>
         {query.data ? (

@@ -14,15 +14,34 @@ import { Button, DataTable, Labelled, Loaded, Overlay, Panel, Select, StatusPill
 const TOPICS = ['users', 'audit'];
 const ROLES = Object.keys(ROLE) as Role[];
 
+function normalizeUser(raw: UserRow | Record<string, unknown>): UserRow {
+  const rec = raw as Record<string, unknown>;
+  const roleVal = String(rec.role ?? 'SUPERVISOR');
+  const role: Role = ROLES.includes(roleVal as Role) ? (roleVal as Role) : 'SUPERVISOR';
+  const phoneStr = typeof rec.phone === 'string' ? rec.phone : null;
+  const phoneLast4 = rec.phone_last4 != null
+    ? String(rec.phone_last4)
+    : (phoneStr && phoneStr.length >= 4 ? phoneStr.slice(-4) : null);
+  return {
+    id: String(rec.id ?? ''),
+    name: String(rec.name ?? rec.full_name ?? 'User'),
+    role,
+    phone_last4: phoneLast4,
+    site_names: Array.isArray(rec.site_names) ? rec.site_names.map(String) : [],
+    enrolled_at: rec.enrolled_at ? String(rec.enrolled_at) : null,
+    active: typeof rec.active === 'boolean' ? rec.active : (rec.status ? String(rec.status) === 'ACTIVE' : true),
+  };
+}
+
 export function PeoplePanel({ canManage }: { canManage: boolean }) {
   const { t, locale } = useT();
-  const query = useApi<UserRow[]>('users', '/users');
+  const query = useApi<UserRow[] | { items: Array<UserRow | Record<string, unknown>> }>('users', '/users');
   const [adding, setAdding] = useState(false);
   const [enrolling, setEnrolling] = useState<UserRow | null>(null);
   return (
     <Panel title={t('People')} height={620} action={canManage && <Button small look="light" onClick={() => setAdding(true)}><UserPlus size={15} />{t('Add person')}</Button>}>
       <Loaded query={query}>
-        {(rows) => <DataTable<UserRow> caption={t('People')} rows={rows} rowKey={(row) => row.id} empty={t('No people have been added.')} columns={[
+        {(data) => <DataTable<UserRow> caption={t('People')} rows={(Array.isArray(data) ? data : data.items ?? []).map(normalizeUser)} rowKey={(row) => row.id} empty={t('No people have been added.')} columns={[
           { key: 'name', header: t('Name'), render: (row) => <span className="font-medium">{row.name}</span> },
           { key: 'role', header: t('Role'), render: (row) => t(ROLE[row.role]) },
           { key: 'phone', header: t('Phone'), render: (row) => <span className="num">{row.phone_last4 ? `•••• ${row.phone_last4}` : '–'}</span> },
