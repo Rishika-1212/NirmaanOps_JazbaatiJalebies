@@ -215,7 +215,7 @@ async def assistant_ask(
     ]
     ob_rows = obligations.get("items", []) if isinstance(obligations, dict) else []
     ob_summary = [
-        f"{o.get('label')}: INR {o.get('amount_inr')} due {o.get('due_on')}"
+        f"{o.get('title') or o.get('name') or o.get('label') or 'Bill'}: INR {o.get('amount_inr') or o.get('amount') or 0} due {o.get('due_date') or o.get('due_on') or 'soon'}"
         for o in ob_rows[:5]
     ]
     workers_count = len(wf.get("workers", [])) if isinstance(wf, dict) else 0
@@ -231,7 +231,7 @@ async def assistant_ask(
     lang_name = {"en": "English", "hi": "Hindi", "mr": "Marathi"}.get(locale, "English")
     settings = request.app.state.settings
     api_key = getattr(settings, "gemini_api_key", None)
-    model = getattr(settings, "gemini_model", None) or "gemini-2.5-flash"
+    model = getattr(settings, "gemini_model", None) or "gemini-3.5-flash-lite"
 
     answer_text = ""
     if api_key and str(getattr(settings, "ai_mode", "")).lower() == "live":
