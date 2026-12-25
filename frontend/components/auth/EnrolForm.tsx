@@ -11,73 +11,194 @@ import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { FormError, FormInput, SecretInput } from "@/components/auth/fields";
 import { Button } from "@/components/ui/Button";
-import { authApi, destinationFor } from "@/lib/api/client";
-import { enrolSchema } from "@/lib/auth-schemas";
+import { ApiError, authApi, destinationFor } from "@/lib/api/client";
+import { enrolPasswordSchema, enrolSchema } from "@/lib/auth-schemas";
 import { useErrorText } from "@/lib/i18n";
 
 const QrScanner = dynamic(() => import("@/components/auth/QrScanner"), { ssr: false });
 
-export function EnrolForm({ initialCode }: { initialCode: string }) {
+export function EnrolForm({
+  initialCode,
+  initialMode = "pin",
+}: {
+  initialCode: string;
+  initialMode?: "pin" | "password";
+}) {
   const t = useTranslations("enrol");
   const field = useTranslations("field");
   const errorText = useErrorText();
   const router = useRouter();
   const [scanner, setScanner] = useState<"idle" | "open" | "closed">("idle");
+  const [mode, setMode] = useState<"pin" | "password">(initialMode);
 
-  const form = useForm({
+  const pinForm = useForm({
     resolver: zodResolver(enrolSchema),
     defaultValues: { code: initialCode, pin: "", confirmPin: "" },
   });
 
-  // A code opened from a QR link should not linger in history on a shared phone.
-  useEffect(() => {
-    if (initialCode) window.history.replaceState(null, "", "/enrol");
-  }, [initialCode]);
-
-  const enrol = useMutation({
-    mutationFn: ({ code, pin }: { code: string; pin: string }) => authApi.enrol({ code, pin }),
-    onSuccess: (user) => router.replace(destinationFor(user)),
+  const passwordForm = useForm({
+    resolver: zodResolver(enrolPasswordSchema),
+    defaultValues: { code: initialCode, password: "", confirmPassword: "" },
   });
 
-  return (
-    <FormProvider {...form}>
-      <h1 className="text-3xl font-bold">{t("title")}</h1>
-      <p className="mt-2 leading-relaxed text-ink-soft">{t("body")}</p>
+  // Keep the code out of browser history on shared phones.
+  useEffect(() => {
+    if (initialCode || initialMode === "password") {
+      window.history.replaceState(null, "", "/enrol");
+    }
+  }, [initialCode, initialMode]);
 
-      <form
-        noValidate
-        method="post"
-        onSubmit={form.handleSubmit((values) => enrol.mutate(values))}
-        className="mt-7 grid gap-5"
+  const enrol = useMutation({
+    mutationFn: (payload: { code: string; secret: string }) => authApi.enrol(payload),
+    onSuccess: (user) => router.replace(destinationFor(user)),
+    onError: (err, variables) => {
+      // Automatically switch to the mode the backend requires for this account's role.
+      if (err instanceof ApiError) {
+        const key = err.hasSpecificSpeakKey ?? "";
+        if (key === "error.auth.password_short" || key === "error.auth.password_weak") {
+          setMode("password");
+          passwordForm.setValue("code", variables.code, { shouldValidate: false });
+        } else if (key === "error.auth.pin_format" || key === "error.auth.pin_weak") {
+          setMode("pin");
+          pinForm.setValue("code", variables.code, { shouldValidate: false });
+        }
+      }
+    },
+  });
+
+  const switchMode = (next: "pin" | "password") => {
+    if (next === mode) return;
+    const currentCode = mode === "pin" ? pinForm.getValues("code") : passwordForm.getValues("code");
+    if (next === "pin") pinForm.setValue("code", currentCode, { shouldValidate: false });
+    else passwordForm.setValue("code", currentCode, { shouldValidate: false });
+    enrol.reset();
+    setMode(next);
+  };
+
+  const activeError = enrol.error ? errorText(enrol.error) : null;
+
+  return (
+    <>
+      <h1 className="text-3xl font-bold">{t("title")}</h1>
+      <p className="mt-2 leading-relaxed text-ink-soft">
+        {mode === "password"
+          ? "Office roles (Owner, PM, Engineer, Accountant) set a password of at least 12 characters."
+          : t("body")}
+      </p>
+
+      <div
+        role="tablist"
+        aria-label="Credential type"
+        className="mt-5 grid grid-cols-2 rounded-full border border-line bg-surface p-1 text-sm"
       >
-        <Button
-          variant="dashed"
-          size="lg"
-          icon={<ScanLine aria-hidden="true" size={20} />}
-          onClick={() => setScanner("open")}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "pin"}
+          onClick={() => switchMode("pin")}
+          className={`min-h-10 rounded-full font-medium transition ${
+            mode === "pin" ? "bg-ink text-surface" : "text-ink-soft hover:text-ink"
+          }`}
         >
-          {t("scan")}
-        </Button>
-        <FormInput
-          name="code"
-          label={t("code")}
-          autoComplete="one-time-code"
-          autoCapitalize="characters"
-          spellCheck={false}
-          className="num uppercase"
-        />
-        <SecretInput name="pin" kind="pin" label={field("newPin")} autoComplete="new-password" />
-        <SecretInput
-          name="confirmPin"
-          kind="pin"
-          label={field("confirmPin")}
-          autoComplete="new-password"
-        />
-        <FormError message={enrol.error ? errorText(enrol.error) : null} />
-        <Button type="submit" size="lg" corner busy={enrol.isPending || enrol.isSuccess}>
-          {t("submit")}
-        </Button>
-      </form>
+          6-digit PIN (Field)
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "password"}
+          onClick={() => switchMode("password")}
+          className={`min-h-10 rounded-full font-medium transition ${
+            mode === "password" ? "bg-ink text-surface" : "text-ink-soft hover:text-ink"
+          }`}
+        >
+          Password 12+ (Office)
+        </button>
+      </div>
+
+      {mode === "pin" ? (
+        <FormProvider {...pinForm}>
+          <form
+            noValidate
+            method="post"
+            onSubmit={pinForm.handleSubmit((values) =>
+              enrol.mutate({ code: values.code, secret: values.pin }),
+            )}
+            className="mt-6 grid gap-5"
+          >
+            <Button
+              variant="dashed"
+              size="lg"
+              icon={<ScanLine aria-hidden="true" size={20} />}
+              onClick={() => setScanner("open")}
+            >
+              {t("scan")}
+            </Button>
+            <FormInput
+              name="code"
+              label={t("code")}
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="num"
+            />
+            <SecretInput name="pin" kind="pin" label={field("newPin")} autoComplete="new-password" />
+            <SecretInput
+              name="confirmPin"
+              kind="pin"
+              label={field("confirmPin")}
+              autoComplete="new-password"
+            />
+            <FormError message={activeError} />
+            <Button type="submit" size="lg" corner busy={enrol.isPending || enrol.isSuccess}>
+              {t("submit")}
+            </Button>
+          </form>
+        </FormProvider>
+      ) : (
+        <FormProvider {...passwordForm}>
+          <form
+            noValidate
+            method="post"
+            onSubmit={passwordForm.handleSubmit((values) =>
+              enrol.mutate({ code: values.code, secret: values.password }),
+            )}
+            className="mt-6 grid gap-5"
+          >
+            <Button
+              variant="dashed"
+              size="lg"
+              icon={<ScanLine aria-hidden="true" size={20} />}
+              onClick={() => setScanner("open")}
+            >
+              {t("scan")}
+            </Button>
+            <FormInput
+              name="code"
+              label={t("code")}
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="num"
+            />
+            <SecretInput
+              name="password"
+              kind="password"
+              label={field("newPassword")}
+              autoComplete="new-password"
+            />
+            <SecretInput
+              name="confirmPassword"
+              kind="password"
+              label={field("confirmPassword")}
+              autoComplete="new-password"
+            />
+            <FormError message={activeError} />
+            <Button type="submit" size="lg" corner busy={enrol.isPending || enrol.isSuccess}>
+              {t("submit")}
+            </Button>
+          </form>
+        </FormProvider>
+      )}
 
       <Link
         href="/login"
@@ -91,11 +212,12 @@ export function EnrolForm({ initialCode }: { initialCode: string }) {
           open={scanner === "open"}
           onClose={() => setScanner("closed")}
           onCode={(code) => {
-            form.setValue("code", code, { shouldValidate: true });
+            pinForm.setValue("code", code, { shouldValidate: true });
+            passwordForm.setValue("code", code, { shouldValidate: true });
             setScanner("closed");
           }}
         />
       )}
-    </FormProvider>
+    </>
   );
 }

@@ -8,9 +8,9 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from app.api.deps import NO_STORE, App, CurrentPrincipal, Paging, read, write
+from app.api.deps import NO_STORE, App, CurrentPrincipal, IdempotencyKey, Paging, envelope_for, read, respond, write
 from app.application import cockpit_compat
-from app.application.schemas import Strict
+from app.application.schemas import PageParams, Strict
 
 router = APIRouter(tags=["cockpit"])
 
@@ -18,7 +18,7 @@ _NUMERIC_KEYS = frozenset({
     "value", "lat", "lng", "shortfall_inr",
     "projected_inr", "inflow_inr", "outflow_inr", "amount_inr",
     "quantity", "factor", "min", "max", "step", "saved_value", "default_value",
-    "book", "verified", "in_transit", "daily_rate", "progress_percent",
+    "book", "verified", "in_transit", "daily_rate", "progress_percent", "hours_7d",
 })
 
 
@@ -118,6 +118,38 @@ async def cases(app: App, principal: CurrentPrincipal, page: Paging, state: str 
     return JSONResponse(_to_json_numbers(data), headers=NO_STORE)
 
 
+class _CaseDecisionBody(Strict):
+    action: str
+    reason: str
+    expected_version: int | None = None
+
+
+@router.get("/cases/{case_id}")
+async def case_detail(case_id: UUID, app: App, principal: CurrentPrincipal) -> JSONResponse:
+    data = await app.query(principal, cockpit_compat.case_detail_view, case_id=case_id)
+    return JSONResponse(_to_json_numbers(data), headers=NO_STORE)
+
+
+@router.post("/cases/{case_id}/decision")
+async def case_decision(
+    case_id: UUID,
+    body: _CaseDecisionBody,
+    app: App,
+    principal: CurrentPrincipal,
+    key: IdempotencyKey,
+) -> JSONResponse:
+    action = body.action.strip().upper()
+    outcome = "RESOLVED" if action == "APPROVE" else "DISMISSED"
+    envelope = envelope_for(
+        app,
+        principal,
+        key,
+        "risk_case.decide",
+        {"case_id": str(case_id), "outcome": outcome, "note": body.reason.strip()},
+    )
+    return respond(await app.execute(envelope, principal))
+
+
 @router.get("/procurement")
 async def procurement(app: App, principal: CurrentPrincipal) -> JSONResponse:
     data = await app.query(principal, cockpit_compat.procurement_view)
@@ -208,7 +240,7 @@ async def assistant_ask(
     wf = await app.query(principal, cockpit_compat.workforce_view)
     obligations = await app.query(principal, cockpit_compat.obligations_view, window="all")
     try:
-        cases_data = await app.query(principal, cockpit_compat.cases_view, page=None, state="active")
+        cases_data = await app.query(principal, cockpit_compat.cases_view, page=PageParams(limit=20), state="active")
     except Exception:
         cases_data = None
     open_cases = []
@@ -247,12 +279,18 @@ async def assistant_ask(
         case_title = target.get("title") or target.get("summary") or target.get("headline") or "the pending case"
         if case_id:
             try:
-                from uuid import UUID
-                from app.application import risk as _risk_app
-                await app.command(principal, _risk_app.decide_case, case_id=UUID(case_id), outcome=outcome, note=f"Voice command: {question}")
+                from uuid import uuid4 as _uuid4
+                env = envelope_for(
+                    app,
+                    principal,
+                    f"voice-{_uuid4()}",
+                    "risk_case.decide",
+                    {"case_id": case_id, "outcome": "RESOLVED" if outcome == "APPROVE" else "DISMISSED", "note": f"Voice command: {question}"},
+                )
+                await app.execute(env, principal)
                 msg = f"Done. I have recorded {outcome.lower()} for {case_title}."
                 return JSONResponse({"question": question, "answer": msg, "route": "/cockpit/cases", "highlight_key": case_id})
-            except Exception as _exc:
+            except Exception:
                 pass
 
     context_text = (

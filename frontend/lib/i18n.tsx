@@ -99,6 +99,17 @@ export function useErrorText(): (error: unknown) => string {
       const known =
         error instanceof ApiError ? error : new ApiError({ status: 500, fallback: "server" });
       const { key, params } = known.toSpeak((candidate) => t.has(candidate as Key));
+      // If the specific backend speak_key has no translation yet, show the safe server message
+      // for expected 4xx validation/auth errors rather than hiding it behind a generic line.
+      if (
+        key.startsWith("speak.fallback.") &&
+        known.status >= 400 &&
+        known.status < 500 &&
+        known.message &&
+        !known.message.startsWith("API ")
+      ) {
+        return known.message;
+      }
       // speak_key arrives at runtime, so its message type cannot be known here.
       return (t as (key: string, values: typeof params) => string)(key, params);
     },

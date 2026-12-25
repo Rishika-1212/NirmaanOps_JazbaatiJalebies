@@ -111,10 +111,10 @@ export type SpeakParams = z.infer<typeof speakParamsSchema>;
 
 export type LoginInput = { phone: string } & ({ pin: string } | { password: string });
 
-export interface EnrolInput {
-  code: string;
-  pin: string;
-}
+export type EnrolInput =
+  | { code: string; pin: string; secret?: never }
+  | { code: string; password: string; secret?: never }
+  | { code: string; secret: string };
 
 export interface OnboardingInput {
   org_name: string;
@@ -234,6 +234,10 @@ export class ApiError extends Error {
 
   toSpeak(has: (key: string) => boolean): SpeakMessage {
     return mapSpeakKey(this.speakKey, this.speakParams, this.fallback, has);
+  }
+
+  get hasSpecificSpeakKey(): string | null {
+    return this.speakKey;
   }
 }
 
@@ -581,7 +585,7 @@ export const authApi = {
   enrol: (input: EnrolInput): Promise<SessionUser> =>
     startSession(API_PATHS.enrol, {
       enrol_code: input.code,
-      secret: input.pin,
+      secret: "secret" in input && input.secret !== undefined ? input.secret : "pin" in input ? input.pin : input.password,
     }),
 
   async logout(): Promise<void> {

@@ -10,6 +10,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function EnrolPage({ searchParams }: { searchParams: SearchParams }) {
-  const { code } = await searchParams;
-  return <EnrolForm initialCode={typeof code === "string" ? code : ""} />;
+  const { code, role } = await searchParams;
+  const initialMode =
+    typeof role === "string" && role.toUpperCase() === "COCKPIT" ? "password" : "pin";
+  return <EnrolForm initialCode={typeof code === "string" ? code : ""} initialMode={initialMode} />;
 }

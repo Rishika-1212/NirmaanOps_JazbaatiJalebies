@@ -24,7 +24,10 @@ export default function CasesPage() {
         <Loaded query={query}>
           {(page) => (
             <>
-              <DataTable<CaseSummary> caption={t('Case list')} rows={page.items} rowKey={(row) => row.id} empty={t('No cases here.')} columns={[
+              <p className="mb-3 rounded-xl bg-amber-500/12 px-3 py-2 text-xs text-white/85">
+                {t('Owner 2-Step Approval Guard: open any case to review variance math, evidence, and site scope before confirming APPROVE or REJECT with an audit reason.')}
+              </p>
+              <DataTable<CaseSummary> caption={t('Case list')} rows={page.items ?? []} rowKey={(row) => row.id} empty={t('No cases here.')} columns={[
                 { key: 'case', header: t('Case'), render: (row) => <Link href={`/cockpit/cases/${encodeURIComponent(row.id)}`} className="block max-w-md whitespace-normal underline-offset-4 hover:underline"><span className="font-medium">{row.title}</span><span className="num block text-xs opacity-80">{row.ref}</span></Link> },
                 { key: 'site', header: t('Site'), render: (row) => row.site_name ?? <NotAvailable /> },
                 { key: 'kind', header: t('Type'), render: (row) => humanise(row.kind) },

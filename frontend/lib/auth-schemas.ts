@@ -50,17 +50,28 @@ export const passwordLoginSchema = z.object({
 });
 
 const SITE_CODE = /^[A-Z0-9][A-Z0-9-]{4,14}[A-Z0-9]$/;
+const NME1_TOKEN = /^nme1\.[0-9a-fA-F-]{36}\.[0-9a-fA-F-]{36}\.[A-Za-z0-9_-]{16,128}$/;
 
-/** Reads a typed code, or the `code` parameter of a scanned enrolment link. */
+/** Reads a typed code, a full `nme1.*` enrolment token, or the `code` parameter of a link. */
 export function readSiteCode(raw: string): string | null {
   let candidate = raw.trim();
   try {
-    candidate = new URL(candidate).searchParams.get("code") ?? "";
+    const parsed = new URL(candidate);
+    candidate = parsed.searchParams.get("code") ?? candidate;
   } catch {
-    // Not a link, so it is the code itself.
+    if (candidate.startsWith("/enrol?") || candidate.includes("code=")) {
+      const qs = candidate.includes("?") ? candidate.slice(candidate.indexOf("?") + 1) : candidate;
+      candidate = new URLSearchParams(qs).get("code") ?? candidate;
+    }
   }
-  const code = candidate.toUpperCase().replace(/\s/g, "");
-  return SITE_CODE.test(code) ? code : null;
+  const exact = candidate.replace(/\s+/g, "");
+  // Preserve exact case for HMAC-signed `nme1.*` enrolment payloads.
+  if (exact.toLowerCase().startsWith("nme1.")) {
+    const normalised = `nme1.${exact.slice(5)}`;
+    return NME1_TOKEN.test(normalised) ? normalised : null;
+  }
+  const upper = exact.toUpperCase();
+  return SITE_CODE.test(upper) ? upper : null;
 }
 
 const samePin = {
@@ -82,6 +93,28 @@ export const enrolSchema = z
     confirmPin: z.string(),
   })
   .refine(samePin.check, samePin.options);
+
+export const enrolPasswordSchema = z
+  .object({
+    code: z.string().transform((value, context) => {
+      const code = readSiteCode(value);
+      if (code === null) {
+        context.addIssue({ code: "custom", message: invalid("code") });
+        return z.NEVER;
+      }
+      return code;
+    }),
+    password: z
+      .string()
+      .min(12, invalid("password"))
+      .max(128, invalid("password"))
+      .refine((value) => new Set(value).size >= 5, invalid("weakPassword")),
+    confirmPassword: z.string(),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    message: invalid("passwordMatch"),
+    path: ["confirmPassword"],
+  });
 
 export const INDUSTRIES = ["RESIDENTIAL", "COMMERCIAL", "INFRASTRUCTURE", "INTERIORS"] as const;
 export const PAYROLL_CYCLES = ["WEEKLY", "FORTNIGHTLY", "MONTHLY"] as const;

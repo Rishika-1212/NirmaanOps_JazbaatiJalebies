@@ -312,7 +312,7 @@ _STANDARD_UNITS: tuple[dict[str, Any], ...] = (
     {"code": "kg", "label": "Kilogram", "base_unit": None, "factor": None},
     {"code": "t", "label": "Metric tonne", "base_unit": "kg", "factor": Decimal("1000")},
     {"code": "cum", "label": "Cubic metre", "base_unit": None, "factor": None},
-    {"code": "m3", "label": "Cubic metre (m?)", "base_unit": None, "factor": None},
+    {"code": "m3", "label": "Cubic metre (m³)", "base_unit": None, "factor": None},
     {"code": "sqft", "label": "Square foot", "base_unit": None, "factor": None},
     {"code": "sqm", "label": "Square metre", "base_unit": None, "factor": None},
     {"code": "nos", "label": "Numbers / pieces", "base_unit": None, "factor": None},
@@ -355,7 +355,7 @@ async def ledger_view(ctx: Ctx, page: PageParams, site_id: UUID | None = None) -
         mat_name = mat["name"] if mat else "Material"
         mat_unit = mat["unit"] if mat else None
         event_label = str(row["event_type"]).replace("_", " ").capitalize()
-        desc = f"{mat_name}: {row['reason']}" if row.get("reason") else f"{event_label} ? {mat_name}"
+        desc = f"{mat_name}: {row['reason']}" if row.get("reason") else f"{event_label} · {mat_name}"
         items.append({
             "id": str(row["id"]),
             "sequence": idx,
@@ -432,24 +432,109 @@ async def workforce_view(ctx: Ctx) -> Row:
     scope = ctx.scope()
     sites_map = {s["id"]: s["name"] for s in await ctx.tx.find("sites", ctx.scope(column="id"))}
     workers = await ctx.tx.find("workers", scope, order="name")
+    tasks_map = {t["id"]: t for t in await ctx.tx.find("tasks", scope)}
+
+    # Compute real 7-day hours, consecutive working days, and fatigue per worker.
+    week_start = ctx.today - timedelta(days=6)
+    att_rows = await ctx.tx.find(
+        "attendance",
+        {**scope, "on_date__gte": week_start, "on_date__lte": ctx.today},
+    )
+    hours_by_worker: dict[Any, Decimal] = {}
+    days_by_worker: dict[Any, set[Any]] = {}
+    for a in att_rows:
+        wid = a["worker_id"]
+        h = _to_dec(a.get("hours")) or ZERO
+        ot = _to_dec(a.get("ot_hours")) or ZERO
+        hours_by_worker[wid] = hours_by_worker.get(wid, ZERO) + h + ot
+        if a.get("on_date") is not None:
+            days_by_worker.setdefault(wid, set()).add(a["on_date"])
+
     skill_set: set[str] = set()
     worker_rows = []
+    worker_name_map: dict[Any, str] = {}
     for w in workers:
-        w_skills = [str(sk) for sk in (w.get("skills") or [])]
+        wid = w["id"]
+        worker_name_map[wid] = w["name"]
+        w_skills = [str(sk).strip().lower() for sk in (w.get("skills") or []) if str(sk).strip()]
         skill_set.update(w_skills)
+        worked_days = days_by_worker.get(wid, set())
+        consec = 0
+        cursor = ctx.today
+        while cursor in worked_days:
+            consec += 1
+            cursor -= timedelta(days=1)
+        hrs_7d = hours_by_worker.get(wid, ZERO)
+        if hrs_7d >= Decimal("60") or consec >= 7:
+            fatigue_state = "REST_DUE"
+        elif hrs_7d >= Decimal("48") or consec >= 5:
+            fatigue_state = "WATCH"
+        else:
+            fatigue_state = "OK"
+        primary = w_skills[0] if w_skills else "general"
         worker_rows.append({
-            "id": str(w["id"]),
+            "id": str(wid),
             "name": w["name"],
-            "skill": w_skills[0] if w_skills else "GENERAL",
-            "skills": w_skills,
+            "trade": primary.replace("_", " ").title(),
+            "skill": primary,
+            "skills": {sk: 5 for sk in w_skills},
             "site_id": str(w["site_id"]) if w.get("site_id") else None,
             "site_name": sites_map.get(w["site_id"]),
             "zone": w.get("zone"),
             "status": w.get("status", "ACTIVE"),
+            "fatigue": fatigue_state,
+            "hours_7d": hrs_7d,
+            "consecutive_days": consec,
             "daily_rate": w.get("daily_rate") if ctx.principal.can_view_financials else None,
         })
+
+    # Real active assignments with interlock summary.
+    raw_assignments = await ctx.tx.find(
+        "assignments",
+        {**scope, "status": "ACTIVE"},
+        order="on_date",
+        desc=True,
+        limit=100,
+    )
+    assignment_rows = []
+    for a in raw_assignments:
+        task = tasks_map.get(a.get("task_id"))
+        expl = a.get("explanation") or {}
+        blockers = expl.get("blockers") if isinstance(expl, dict) else None
+        interlocks = (
+            [
+                {
+                    "key": f"b-{i}",
+                    "label": str(b.get("type", "Check")).replace("_", " ").title(),
+                    "state": "HELD",
+                    "reason": str(b.get("message") or ""),
+                }
+                for i, b in enumerate(blockers)
+                if isinstance(b, dict)
+            ]
+            if isinstance(blockers, list) and blockers
+            else [
+                {"key": "skill", "label": "Skill match", "state": "PASS", "reason": None},
+                {"key": "slot", "label": f"Shift {a.get('shift', 'FULL')}", "state": "PASS", "reason": None},
+            ]
+        )
+        assignment_rows.append({
+            "id": str(a["id"]),
+            "worker_id": str(a["worker_id"]),
+            "worker_name": worker_name_map.get(a["worker_id"], "Worker"),
+            "task_title": task["name"] if task else "Task",
+            "site_name": sites_map.get(a.get("site_id")) or "Site",
+            "on_date": a["on_date"].isoformat() if a.get("on_date") else None,
+            "shift": a.get("shift", "FULL"),
+            "interlocks": interlocks,
+            "labour_cost_inr": None,
+            "labour_cost_trace_id": None,
+            "net_payable_inr": None,
+            "net_payable_trace_id": None,
+        })
+
     skills = [{"id": s, "label": s.replace("_", " ").title()} for s in sorted(skill_set)]
-    return {"as_of": ctx.now, "skills": skills, "workers": worker_rows, "assignments": []}
+    return {"as_of": ctx.now, "skills": skills, "workers": worker_rows, "assignments": assignment_rows}
 
 
 @query(ALL)
@@ -507,6 +592,36 @@ async def site_detail_view(ctx: Ctx, site_id: UUID) -> Row:
     ]
     stock_rows = await stock_list_view(ctx, site_id=site_id)
     cases = await ctx.tx.find("risk_cases", {"site_id": site_id, "status": "OPEN"})
+    tasks_by_id = {t["id"]: t for t in tasks_raw}
+
+    curing_raw = await ctx.tx.find("curing_records", {"site_id": site_id}, order="pour_date", desc=True)
+    curing_rows = []
+    for rec in curing_raw:
+        pour = rec.get("pour_date")
+        req_days = int(rec.get("curing_days") or 7) + int(rec.get("approved_ext_days") or 0) + int(rec.get("rain_days") or 0)
+        elapsed = max(0, (ctx.today - pour).days) if pour else 0
+        task_obj = tasks_by_id.get(rec.get("task_id"))
+        curing_rows.append({
+            "id": str(rec["id"]),
+            "element": task_obj["name"] if task_obj else "Concrete pour",
+            "started_at": pour.isoformat() if pour else ctx.now.isoformat(),
+            "required_days": max(1, req_days),
+            "elapsed_days": elapsed,
+            "complete": elapsed >= req_days,
+            "engineer_approved_at": None,
+        })
+
+    ev_links = await ctx.tx.find("evidence_links", {"site_id": site_id}, order="created_at", desc=True, limit=24)
+    evidence_rows = [
+        {
+            "id": str(ev["id"]),
+            "image_url": f"/api/v1/media/{ev['media_id']}/url",
+            "caption": str(ev.get("entity_type") or "Site evidence").replace("_", " ").title(),
+            "captured_at": ev["created_at"],
+        }
+        for ev in ev_links
+    ]
+
     return {
         "id": str(site["id"]),
         "name": site["name"],
@@ -523,9 +638,17 @@ async def site_detail_view(ctx: Ctx, site_id: UUID) -> Row:
         },
         "stock": stock_rows,
         "tasks": task_rows,
-        "curing": [],
-        "evidence": [],
+        "curing": curing_rows,
+        "evidence": evidence_rows,
     }
+
+
+def _map_case_status(raw_status: str) -> str:
+    if raw_status == "RESOLVED":
+        return "APPROVED"
+    if raw_status in ("OPEN", "HELD", "ASKED", "APPROVED", "REJECTED", "DISMISSED"):
+        return raw_status
+    return "OPEN"
 
 
 @query(ALL)
@@ -533,6 +656,8 @@ async def cases_view(ctx: Ctx, page: PageParams, state: str = "active") -> Row:
     where: dict[str, Any] = {**ctx.scope()}
     if state == "active":
         where["status"] = "OPEN"
+    elif state == "decided":
+        where["status__ne"] = "OPEN"
     found = await ctx.page("risk_cases", where, page)
     sites_map = {s["id"]: s["name"] for s in await ctx.tx.find("sites", ctx.scope(column="id"))}
     items = [
@@ -542,7 +667,7 @@ async def cases_view(ctx: Ctx, page: PageParams, state: str = "active") -> Row:
             "title": c["summary"],
             "site_name": sites_map.get(c["site_id"]),
             "kind": c["correlation_key"].split(":")[0] if c.get("correlation_key") else "risk",
-            "status": c["status"],
+            "status": _map_case_status(str(c["status"])),
             "severity": c["priority"] if c["priority"] in ("LOW", "MEDIUM", "HIGH") else "MEDIUM",
             "opened_at": c["created_at"],
             "updated_at": c.get("decided_at") or c["created_at"],
@@ -550,6 +675,60 @@ async def cases_view(ctx: Ctx, page: PageParams, state: str = "active") -> Row:
         for c in found.items
     ]
     return {"as_of": ctx.now, "items": items, "next_cursor": found.next_cursor}
+
+
+@query(ALL)
+async def case_detail_view(ctx: Ctx, case_id: UUID) -> Row:
+    case = await ctx.ref("risk_cases", case_id)
+    signals_raw = await ctx.tx.find("risk_signals", {"case_id": case_id})
+    site_name = None
+    if case.get("site_id"):
+        site = await ctx.tx.get("sites", case["site_id"])
+        site_name = site["name"] if site else None
+    users_map = {
+        u["id"]: (u.get("full_name") or u.get("name") or "User")
+        for u in await ctx.tx.find("users", {})
+    }
+    signals_out = []
+    for s in signals_raw:
+        facts = s.get("facts") if isinstance(s.get("facts"), dict) else {}
+        obs_val = _to_dec(facts.get("observed") or facts.get("actual") or facts.get("value"))
+        exp_val = _to_dec(facts.get("expected") or facts.get("baseline") or facts.get("contracted"))
+        unit = str(facts.get("unit") or "COUNT")
+        signals_out.append({
+            "id": str(s["id"]),
+            "label": str(s.get("type") or "Signal").replace("_", " ").title(),
+            "observed": _metric(obs_val, unit, s.get("created_at")),
+            "expected": _metric(exp_val, unit, s.get("created_at")),
+            "explanation": s.get("message"),
+        })
+    history = []
+    if case.get("decided_at"):
+        history.append({
+            "id": f"decision-{case['id']}",
+            "at": case["decided_at"],
+            "actor": users_map.get(case.get("decided_by"), "Reviewer"),
+            "action": str(case["status"]),
+            "reason": case.get("decision_note"),
+        })
+    is_open = case["status"] == "OPEN"
+    return {
+        "id": str(case["id"]),
+        "ref": str(case["id"])[:8].upper(),
+        "title": case["summary"],
+        "summary": case["summary"],
+        "site_name": site_name,
+        "kind": case["correlation_key"].split(":")[0] if case.get("correlation_key") else "risk",
+        "status": _map_case_status(str(case["status"])),
+        "severity": case["priority"] if case["priority"] in ("LOW", "MEDIUM", "HIGH") else "MEDIUM",
+        "opened_at": case["created_at"],
+        "updated_at": case.get("decided_at") or case["created_at"],
+        "version": 1,
+        "signals": signals_out,
+        "evidence": [],
+        "allowed_actions": ["APPROVE", "REJECT", "DISMISS"] if is_open else [],
+        "history": history,
+    }
 
 
 @query(MANAGERS | {"ACCOUNTANT", SYSTEM})

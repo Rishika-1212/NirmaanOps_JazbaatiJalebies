@@ -374,8 +374,8 @@ dialog.modal {
   position: sticky;
   left: 0;
   z-index: 10;
-  background-color: #141414;
-  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.35);
+  background-color: var(--panel, #111214);
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.35);
 }
 .sticky-first-col table th:first-child {
   z-index: 20;

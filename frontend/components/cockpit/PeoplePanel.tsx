@@ -1,10 +1,10 @@
 'use client';
 
 import { apiRequest } from '@/lib/api/client';
-import { QrCode, UserPlus } from 'lucide-react';
+import { Check, Copy, QrCode, UserPlus } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
-import { safeHref } from '@/lib/api/client';
+import { ApiError, safeHref } from '@/lib/api/client';
 import { useAction, useApi } from '@/lib/api/hooks';
 import type { Enrolment, Role, UserRow } from '@/lib/api/types';
 import { formatDateTime } from '@/lib/format';
@@ -15,10 +15,14 @@ import { Button, DataTable, Labelled, Loaded, Overlay, Panel, Select, StatusPill
 const TOPICS = ['users', 'audit'];
 const ROLES = Object.keys(ROLE) as Role[];
 
+const BACKEND_ROLE: Record<string, string> = { PM: 'PROJECT_MANAGER', SITE_ENGINEER: 'ENGINEER', STORE_KEEPER: 'STOREKEEPER' };
+const apiRole = (r: Role): string => BACKEND_ROLE[r] ?? r;
+
 function normalizeUser(raw: UserRow | Record<string, unknown>): UserRow {
   const rec = raw as Record<string, unknown>;
-  const roleVal = String(rec.role ?? 'SUPERVISOR');
-  const role: Role = ROLES.includes(roleVal as Role) ? (roleVal as Role) : 'SUPERVISOR';
+  const rawRole = String(rec.role ?? 'SUPERVISOR').toUpperCase();
+  const mapped = rawRole === 'PROJECT_MANAGER' ? 'PM' : rawRole === 'SITE_ENGINEER' ? 'ENGINEER' : rawRole === 'STORE_KEEPER' ? 'STOREKEEPER' : rawRole;
+  const role: Role = ROLES.includes(mapped as Role) ? (mapped as Role) : 'SUPERVISOR';
   const phoneStr = typeof rec.phone === 'string' ? rec.phone : null;
   const phoneLast4 = rec.phone_last4 != null
     ? String(rec.phone_last4)
@@ -90,7 +94,7 @@ function AddPerson({ onClose }: { onClose: () => void }) {
   })();
   return (
     <Overlay kind="modal" title={t('Add person')} onClose={onClose}
-      footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!name.trim() || digits.length !== 10} pending={add.isPending} onClick={() => add.mutate({ path: '/users', body: { full_name: name.trim(), phone: `+91${digits}`, role, ...(needsSite && siteId ? { site_scope_ids: [siteId] } : {}) } }, { onSuccess: () => { notify('ok', t('Person added.')); onClose(); } })}>{t('Add')}</Button></>}>
+      footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!name.trim() || digits.length !== 10} pending={add.isPending} onClick={() => add.mutate({ path: '/users', body: { full_name: name.trim(), phone: `+91${digits}`, role: apiRole(role), ...(needsSite && siteId ? { site_scope_ids: [siteId] } : {}) } }, { onSuccess: () => { notify('ok', t('Person added.')); onClose(); } })}>{t('Add')}</Button></>}>
       <div className="space-y-4">
         <Labelled label={t('Name')}><TextInput value={name} maxLength={80} autoComplete="off" onChange={(event) => setName(event.target.value)} /></Labelled>
         <Labelled label={t('Mobile number')}><TextInput type="tel" value={phone} maxLength={16} autoComplete="off" onChange={(event) => setPhone(event.target.value)} className="num" /></Labelled>
@@ -115,21 +119,70 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
   const errorText = useErrorText();
   const create = useAction<Enrolment>(NONE);
   const [expired, setExpired] = useState(false);
-  const rawPayload = (create.data as { enrol_url?: string; enrolment?: { qr_payload?: string } } | undefined);
+  const [copied, setCopied] = useState(false);
+  const rawPayload = create.data as { enrol_url?: string; enrolment?: { qr_payload?: string; expires_at?: string } } | undefined;
   const enrolCode = rawPayload?.enrolment?.qr_payload ?? null;
-  const link = safeHref(rawPayload?.enrol_url ?? (enrolCode ? `/enrol?code=${encodeURIComponent(enrolCode)}` : undefined));
-  const expiresAt = create.data?.expires_at;
+  const isFieldRole = user.role === 'SUPERVISOR' || user.role === 'STOREKEEPER';
+  const roleHint = isFieldRole ? 'FIELD' : 'COCKPIT';
+  const link = safeHref(
+    rawPayload?.enrol_url ??
+      (enrolCode ? `/enrol?code=${encodeURIComponent(enrolCode)}&role=${roleHint}` : undefined),
+  );
+  const expiresAt = create.data?.expires_at ?? rawPayload?.enrolment?.expires_at;
+  const alreadyEnrolled = Boolean(user.enrolled_at);
+
   useEffect(() => {
     if (!expiresAt) return;
     setExpired(false);
     const timer = setTimeout(() => setExpired(true), Math.max(0, Date.parse(expiresAt) - Date.now()));
     return () => clearTimeout(timer);
   }, [expiresAt]);
+
+  const copyCode = async () => {
+    if (!enrolCode) return;
+    try {
+      await navigator.clipboard.writeText(enrolCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const errorMessage = (() => {
+    const err = create.error;
+    if (!err) return null;
+    if (err instanceof ApiError && err.status === 409) {
+      return err.code === 'CANNOT_RESET_SELF'
+        ? t('Another Owner must reset your own access.')
+        : err.message || t('This account is already enrolled. Another Owner can reset access if a new PIN is needed.');
+    }
+    return (err as { message?: string })?.message || errorText(err);
+  })();
+
   return (
-    <Overlay kind="modal" title={t('Enrol phone for {name}', { name: user.name })} onClose={onClose}
-      footer={<Button look="primary" pending={create.isPending} onClick={() => create.mutate({ path: `/users/${encodeURIComponent(user.id)}/enrolment` })}>{create.data ? t('Make a new code') : t('Show code')}</Button>}>
+    <Overlay
+      kind="modal"
+      title={t(alreadyEnrolled ? 'Reset access for {name}' : 'Enrol phone for {name}', { name: user.name })}
+      onClose={onClose}
+      footer={
+        <Button
+          look="primary"
+          pending={create.isPending}
+          onClick={() => create.mutate({ path: `/users/${encodeURIComponent(user.id)}/enrolment` })}
+        >
+          {create.data ? t('Make a new code') : alreadyEnrolled ? t('Reset PIN & show code') : t('Show code')}
+        </Button>
+      }
+    >
       <div className="grid min-h-72 place-content-center justify-items-center gap-4 text-center text-sm">
-        {!create.data && <p className="max-w-sm">{t('Show this code only to {name}. Whoever scans it is signed in as them.', { name: user.name })}</p>}
+        {!create.data && (
+          <p className="max-w-sm">
+            {alreadyEnrolled
+              ? t('PINs are one-way hashed and cannot be viewed. Issuing a new code signs {name} out everywhere so they can set a new 6-digit PIN.', { name: user.name })
+              : t('Show this code only to {name}. Whoever scans it is signed in as them.', { name: user.name })}
+          </p>
+        )}
         {link && !expired && (
           <>
             <span className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
@@ -137,8 +190,18 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
             </span>
             {enrolCode && (
               <div className="w-full max-w-sm rounded-xl bg-stone-100 px-3 py-2 text-xs text-stone-800">
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500">Enrolment code</span>
-                <code className="mt-0.5 block break-all font-mono text-sm font-semibold text-[#E85D4A]">{enrolCode}</code>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">Enrolment code</span>
+                  <button
+                    type="button"
+                    onClick={() => void copyCode()}
+                    className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700 shadow-xs hover:bg-stone-50"
+                  >
+                    {copied ? <Check size={12} className="text-emerald" /> : <Copy size={12} />}
+                    {copied ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <code className="mt-1 block break-all font-mono text-xs font-semibold text-[#E85D4A]">{enrolCode}</code>
               </div>
             )}
             <a
@@ -147,17 +210,19 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
               rel="noreferrer"
               className="inline-flex items-center rounded-full bg-[#E85D4A] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#D94E3B]"
             >
-              Open enrolment link to set 6-digit PIN
+              {isFieldRole
+                ? 'Open enrolment link to set 6-digit PIN'
+                : 'Open enrolment link to set 12+ char password'}
             </a>
-            <p className="text-xs text-stone-500">{t('Scan with the phone camera. Valid until {time}.', { time: formatDateTime(expiresAt, locale) ?? '' })}</p>
+            {expiresAt && (
+              <p className="text-xs text-stone-500">
+                {t('Scan with the phone camera. Valid until {time}.', { time: formatDateTime(expiresAt, locale) ?? '' })}
+              </p>
+            )}
           </>
         )}
         {expired && <p role="status">{t('This code has expired.')}</p>}
-        {create.error && (
-          <Warning>
-            {(create.error as { message?: string })?.message || errorText(create.error)}
-          </Warning>
-        )}
+        {errorMessage && <Warning>{errorMessage}</Warning>}
       </div>
     </Overlay>
   );

@@ -177,8 +177,8 @@ export function NotAvailable() {
 }
 
 export function Quantity({ value, unit }: { value: number | null | undefined; unit?: string | null }) {
-  if (value === null || value === undefined) return <NotAvailable />;
-  return <span className="num whitespace-nowrap">{formatNumber(value)}{unit ? <span className="font-sans opacity-85"> {unit}</span> : null}</span>;
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return <NotAvailable />;
+  return <span className="num whitespace-nowrap">{formatNumber(Number(value))}{unit ? <span className="font-sans opacity-85"> {unit}</span> : null}</span>;
 }
 
 export function MetricValue({ metric, compact = true }: { metric: Metric | null | undefined; compact?: boolean }) {
@@ -271,16 +271,38 @@ export interface Column<T> {
   render: (row: T) => ReactNode;
   numeric?: boolean;
 }
-export function DataTable<T>({ caption, columns, rows, rowKey, empty }: { caption: string; columns: ReadonlyArray<Column<T>>; rows: readonly T[]; rowKey: (row: T) => string; empty: string }) {
+export function DataTable<T>({
+  caption,
+  columns,
+  rows,
+  rowKey,
+  empty,
+  stickyFirstCol = false,
+}: {
+  caption: string;
+  columns: ReadonlyArray<Column<T>>;
+  rows: readonly T[];
+  rowKey: (row: T) => string;
+  empty: string;
+  stickyFirstCol?: boolean;
+}) {
   if (rows.length === 0) return <Empty>{empty}</Empty>;
   return (
-    <div className="w-full overflow-x-auto">
+    <div className={cx('w-full overflow-x-auto scroll-smooth', stickyFirstCol && 'sticky-first-col')}>
     <table className="w-full min-w-max border-collapse text-left text-sm">
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr>
-          {columns.map((column) => (
-            <th key={column.key} scope="col" className={cx('sticky top-0 z-1 whitespace-nowrap bg-(--surface,transparent) px-2 pb-2 text-xs font-medium uppercase tracking-wide first:pl-0', column.numeric && 'text-right')}>
+          {columns.map((column, idx) => (
+            <th
+              key={column.key}
+              scope="col"
+              className={cx(
+                'sticky top-0 whitespace-nowrap bg-(--surface,transparent) px-2 pb-2 text-xs font-medium uppercase tracking-wide first:pl-2',
+                stickyFirstCol && idx === 0 ? 'left-0 z-20 pr-4' : 'z-10',
+                column.numeric && 'text-right',
+              )}
+            >
               <span className="opacity-80">{column.header}</span>
             </th>
           ))}
@@ -289,7 +311,18 @@ export function DataTable<T>({ caption, columns, rows, rowKey, empty }: { captio
       <tbody>
         {rows.map((row) => (
           <tr key={rowKey(row)} className="border-t border-current/12">
-            {columns.map((column) => <td key={column.key} className={cx('px-2 py-2 align-middle first:pl-0', column.numeric && 'text-right')}>{column.render(row)}</td>)}
+            {columns.map((column, idx) => (
+              <td
+                key={column.key}
+                className={cx(
+                  'px-2 py-2 align-middle first:pl-2',
+                  stickyFirstCol && idx === 0 && 'sticky left-0 z-10 bg-(--surface,transparent) pr-4',
+                  column.numeric && 'text-right',
+                )}
+              >
+                {column.render(row)}
+              </td>
+            ))}
           </tr>
         ))}
       </tbody>

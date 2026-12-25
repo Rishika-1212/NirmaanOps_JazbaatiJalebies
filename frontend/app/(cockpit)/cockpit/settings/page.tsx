@@ -27,8 +27,8 @@ const LABEL = { people: 'People', sites: 'Sites', import: 'Import', units: 'Unit
 export default function SettingsPage() {
   const { t } = useT();
   const { open } = useCockpit();
-  const role = useMe().data?.role;
-  const canManage = role === 'OWNER' || role === 'PM';
+  const role = String(useMe().data?.role ?? '').toUpperCase();
+  const canManage = role === 'OWNER' || role === 'PM' || role === 'PROJECT_MANAGER';
   const [tab, setTab] = useState<(typeof TABS)[number]>('people');
   const tabs = TABS.filter((item) => canManage || item !== 'import');
   return (

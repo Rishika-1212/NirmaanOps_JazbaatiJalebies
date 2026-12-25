@@ -42,6 +42,7 @@ export function formatInr(value: number, compact = false): string {
 }
 
 export function formatNumber(value: number): string {
+  if (!Number.isFinite(value)) return '–';
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(value);
 }
 
