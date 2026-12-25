@@ -44,8 +44,6 @@ export function CockpitProvider({ children }: { children: ReactNode }) {
       defaultOptions: {
         queries: {
           staleTime: 3_000,
-          // A failed query is retried by its timer or its button. Without this,
-          // every component that mounts to show the error would ask again.
           retryOnMount: false,
           retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
         },
@@ -82,14 +80,14 @@ export function CockpitProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** `t('Approve')`: the English text is the key and the fallback. */
+
 export function useT(): { t: (text: string, values?: TranslateValues) => string; locale: Locale } {
   const { locale } = usePreferences().preferences;
   const t = useCallback((text: string, values?: TranslateValues) => translate(text, locale, values), [locale]);
   return { t, locale };
 }
 
-/** One wording for every failed request, so no screen invents its own. */
+
 export function useErrorText(): (error: unknown) => string {
   const { t } = useT();
   return useCallback((error: unknown) => {

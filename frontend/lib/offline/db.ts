@@ -1,15 +1,3 @@
-/**
- * Drafts kept on the phone until the server has them.
- *
- * - RAW: photo and/or audio the server still has to interpret.
- * - STRUCTURED: fields the user has heard read back and confirmed.
- *
- * Rates, wages and cash never reach this database. Structured fields are copied
- * through an allowlist, free text has currency amounts removed, and server
- * error text is reduced to a code. Drafts belong to one user, because site
- * phones are shared, and are erased seven days after capture.
- */
-
 export const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const DB_NAME = 'nirmaanops-field';
@@ -18,7 +6,7 @@ const CHANNEL_NAME = 'nirmaanops-drafts';
 
 export type DraftKind = 'RAW' | 'STRUCTURED';
 
-/** The four states SyncStrip shows; there is no optimistic "done". */
+
 export type DraftStatus =
   | 'SAVED_ON_PHONE'
   | 'WAITING_TO_SYNC'
@@ -54,7 +42,7 @@ export interface StructuredFields {
 }
 
 export interface DraftProblem {
-  /** Machine-readable code only; server prose is never stored. */
+  
   code: string;
   http_status: number | null;
   at: number;
@@ -65,11 +53,11 @@ export interface DraftAttachment {
   role: AttachmentRole;
   content_type: string;
   size_bytes: number;
-  /** Lowercase hex SHA-256 of the bytes. */
+  
   sha256: string;
   captured_at: number;
   duration_ms: number | null;
-  /** Set once the object store has accepted the bytes. */
+  
   object_key: string | null;
 }
 
@@ -86,7 +74,7 @@ interface DraftBase {
   attempt_count: number;
   next_attempt_at: number;
   problem: DraftProblem | null;
-  /** The server's id for this draft, once it has acknowledged it. */
+  
   server_ref: string | null;
   committed_at: number | null;
   attachments: DraftAttachment[];
@@ -148,9 +136,9 @@ export class OfflineStoreError extends Error {
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Privacy                                                                    */
-/* -------------------------------------------------------------------------- */
+
+
+
 
 const TEXT_FIELDS = [
   'event_type',
@@ -189,12 +177,12 @@ const CURRENCY_AFTER = new RegExp(
   'giu',
 );
 
-/** Replaces currency amounts with an ellipsis; plain quantities are untouched. */
+
 export function redactMoney(text: string): string {
   return text.replace(CURRENCY_BEFORE, '…').replace(CURRENCY_AFTER, '…');
 }
 
-/** Copies known, non-financial fields only. Anything else is left behind. */
+
 export function sanitizeFields(input: StructuredFields): StructuredFields {
   const output: StructuredFields = { event_type: '' };
   for (const key of TEXT_FIELDS) {
@@ -214,9 +202,9 @@ export function sanitizeFields(input: StructuredFields): StructuredFields {
   return output;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Identifiers and hashing                                                    */
-/* -------------------------------------------------------------------------- */
+
+
+
 
 export function newId(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -238,13 +226,13 @@ export async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/* -------------------------------------------------------------------------- */
-/* Connection                                                                 */
-/* -------------------------------------------------------------------------- */
+
+
+
 
 type StoreName = 'drafts' | 'blobs' | 'meta';
 
-/** ArrayBuffer rather than Blob: WebKit has lost Blobs stored in IndexedDB. */
+
 interface StoredBytes {
   id: string;
   draft_id: string;
@@ -311,19 +299,17 @@ async function beginTransaction(
   names: StoreName[],
   mode: IDBTransactionMode,
 ): Promise<IDBTransaction> {
-  // "Saved on phone" must survive a flat battery, not just a closed tab.
   const options: IDBTransactionOptions = mode === 'readwrite' ? { durability: 'strict' } : {};
   try {
     return (await openDb()).transaction(names, mode, options);
   } catch (error) {
     if (error instanceof OfflineStoreError) throw error;
-    // iOS drops connections while the app is in the background; reopen once.
     connection = null;
     return (await openDb()).transaction(names, mode, options);
   }
 }
 
-/** Resolves only after the transaction has completed, not merely been queued. */
+
 async function withTransaction<T>(
   names: StoreName[],
   mode: IDBTransactionMode,
@@ -344,7 +330,6 @@ async function withTransaction<T>(
       try {
         tx.abort();
       } catch {
-        // Already finished or aborted.
       }
       throw error;
     }
@@ -353,9 +338,9 @@ async function withTransaction<T>(
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Change notifications                                                       */
-/* -------------------------------------------------------------------------- */
+
+
+
 
 const listeners = new Set<() => void>();
 let channel: BroadcastChannel | null = null;
@@ -369,7 +354,7 @@ function notifyChanged(): void {
   channel?.postMessage('changed');
 }
 
-/** Fires after any draft changes, in this tab or another one. */
+
 export function subscribeDrafts(listener: () => void): () => void {
   listeners.add(listener);
   if (!channel && typeof BroadcastChannel !== 'undefined') {
@@ -385,11 +370,11 @@ export function subscribeDrafts(listener: () => void): () => void {
   };
 }
 
-/* -------------------------------------------------------------------------- */
-/* Drafts                                                                     */
-/* -------------------------------------------------------------------------- */
 
-/** Once this resolves, "Saved on phone" is true. */
+
+
+
+
 export async function createDraft(input: NewDraft): Promise<Draft> {
   if (!input.owner_id) {
     throw new OfflineStoreError('invalid_draft', 'A draft needs an owner_id.');
@@ -401,7 +386,6 @@ export async function createDraft(input: NewDraft): Promise<Draft> {
 
   const now = Date.now();
   const id = newId();
-  // Hash first: a transaction would close itself while waiting for the digest.
   const files: StoredBytes[] = [];
   const attachments: DraftAttachment[] = [];
   for (const item of inputs) {
@@ -464,7 +448,7 @@ export async function getDraft(id: string): Promise<Draft | null> {
   return draft && draft.expires_at > Date.now() ? draft : null;
 }
 
-/** One user's live drafts, oldest first. */
+
 export async function listDrafts(ownerId: string): Promise<Draft[]> {
   const drafts = await withTransaction(['drafts'], 'readonly', (tx) =>
     settle<Draft[]>(tx.objectStore('drafts').index('by_owner').getAll(ownerId)),
@@ -475,10 +459,7 @@ export async function listDrafts(ownerId: string): Promise<Draft[]> {
     .sort((a, b) => a.created_at - b.created_at);
 }
 
-/**
- * Atomic read-modify-write. `change` must be synchronous. Resolves to `null`
- * if the draft has gone, for example because the user deleted it mid-sync.
- */
+
 export async function updateDraft(
   id: string,
   change: (draft: Draft) => Draft,
@@ -497,10 +478,7 @@ export async function updateDraft(
   return updated;
 }
 
-/**
- * Hands a draft to the sync engine. A structured draft must have been read back
- * and then confirmed, in that order.
- */
+
 export async function queueDraft(id: string): Promise<Draft> {
   const queued = await updateDraft(id, (draft) => {
     if (draft.status === 'RECORDED_CENTRALLY' || draft.status === 'WAITING_TO_SYNC') return draft;
@@ -524,11 +502,7 @@ export async function queueDraft(id: string): Promise<Draft> {
   return queued;
 }
 
-/**
- * Corrects a structured draft and clears its confirmation, so it has to be read
- * back again. It gets a new idempotency key because the content has changed.
- * Drafts already handed to sync are refused: the server may have them.
- */
+
 export async function reviseDraft(
   id: string,
   fields: StructuredFields,
@@ -560,7 +534,7 @@ export async function reviseDraft(
   return revised;
 }
 
-/** Records the read-back finishing, then the user's Yes. */
+
 export async function confirmDraft(
   id: string,
   times: { readback_done_at: number; confirmed_at: number },
@@ -588,7 +562,7 @@ async function deleteBytes(tx: IDBTransaction, draftId: string): Promise<void> {
   for (const key of keys) blobs.delete(key);
 }
 
-/** Marks the draft as recorded and frees its photo and audio in one step. */
+
 export async function markCommitted(id: string, serverRef: string | null): Promise<Draft | null> {
   const committed = await withTransaction(['drafts', 'blobs'], 'readwrite', async (tx) => {
     const store = tx.objectStore('drafts');
@@ -621,10 +595,7 @@ export async function deleteDraft(id: string): Promise<void> {
 
 const expiredKey = (ownerId: string): string => `expired-unsent:${ownerId}`;
 
-/**
- * Erases every draft past its seven days, for all users of the phone. Drafts
- * that were never sent are counted so their owner can be told.
- */
+
 export async function purgeExpired(now = Date.now()): Promise<number> {
   const removed = await withTransaction(['drafts', 'blobs', 'meta'], 'readwrite', async (tx) => {
     const drafts = await settle<Draft[]>(tx.objectStore('drafts').getAll());
@@ -649,7 +620,7 @@ export async function purgeExpired(now = Date.now()): Promise<number> {
   return removed;
 }
 
-/** How many of this user's drafts expired before they could be sent. */
+
 export async function countExpiredUnsent(ownerId: string): Promise<number> {
   const value = await withTransaction(['meta'], 'readonly', (tx) =>
     settle<unknown>(tx.objectStore('meta').get(expiredKey(ownerId))),
@@ -664,9 +635,9 @@ export async function acknowledgeExpired(ownerId: string): Promise<void> {
   notifyChanged();
 }
 
-/* -------------------------------------------------------------------------- */
-/* Lease: the lock used where the Web Locks API is missing                    */
-/* -------------------------------------------------------------------------- */
+
+
+
 
 interface Lease {
   holder: string;
@@ -675,7 +646,7 @@ interface Lease {
 
 const LEASE_KEY = 'sync-lease';
 
-/** Takes or renews the lease. Resolves to `false` if another tab holds it. */
+
 export function acquireLease(holder: string, ttlMs: number): Promise<boolean> {
   return withTransaction(['meta'], 'readwrite', async (tx) => {
     const meta = tx.objectStore('meta');
@@ -696,9 +667,9 @@ export function releaseLease(holder: string): Promise<void> {
   });
 }
 
-/* -------------------------------------------------------------------------- */
-/* Field context: who is signed in and what the keypad offers, for offline use */
-/* -------------------------------------------------------------------------- */
+
+
+
 
 export interface StoredFieldContext {
   user_id: string;
@@ -726,7 +697,7 @@ function pickLabels(labels: Record<DraftLocale, string>): Record<DraftLocale, st
   return { mr: redactMoney(labels.mr), hi: redactMoney(labels.hi), en: redactMoney(labels.en) };
 }
 
-/** Field by field, so a rate the server adds later cannot be stored by accident. */
+
 export async function saveFieldContext(context: StoredFieldContext): Promise<void> {
   const record: StoredContextRecord = {
     saved_at: Date.now(),
@@ -758,7 +729,7 @@ export async function readFieldContext(): Promise<StoredFieldContext | null> {
   return record.context;
 }
 
-/** Called on sign-out so the next person on a shared phone starts clean. */
+
 export async function clearFieldContext(): Promise<void> {
   await withTransaction(['meta'], 'readwrite', (tx) =>
     settle(tx.objectStore('meta').delete(CONTEXT_KEY)),

@@ -1,10 +1,3 @@
-/**
- * What the screens expect from `/api/v1/*`. The integration architect replaces
- * these with the generated OpenAPI types; API_CONTRACT.md lists every endpoint.
- *
- * Conventions: timestamps are ISO 8601, `*_inr` are rupees, and a value the
- * server does not have is `null` rather than zero.
- */
 import type { StructuredFields } from '@/lib/offline/db';
 
 export type Role = 'OWNER' | 'PM' | 'ENGINEER' | 'ACCOUNTANT' | 'SUPERVISOR' | 'STOREKEEPER';
@@ -16,11 +9,20 @@ export interface Me {
   name: string;
   role: Role;
   avatar_url: string | null;
+  full_name?: string;
+  org_id?: string | null;
+  site_scope_ids?: string[];
+  site_names?: string[];
+  org_wide?: boolean;
+  can_view_financials?: boolean;
+  phone_last4?: string | null;
+  enrolled_at?: string | null;
+  status?: string | null;
 }
 
 export interface Metric {
   value: number | null;
-  /** 'INR' | 'PERCENT' | 'COUNT' | 'DAYS' | a material unit such as 'bag'. */
+  
   unit: string;
   as_of: Iso | null;
   trace_id?: string | null;
@@ -28,7 +30,7 @@ export interface Metric {
   series?: number[] | null;
 }
 
-/* Preferences --------------------------------------------------------------- */
+
 
 export type Accent = 'coral' | 'emerald' | 'amber' | 'slate';
 export interface Preferences {
@@ -37,12 +39,12 @@ export interface Preferences {
   locale: Locale;
   auto_speak: boolean;
   hands_free: boolean;
-  /** 0 (picks up whispers) to 1 (only loud, close speech). */
+  
   vad_threshold: number;
   voice_speed: number;
 }
 
-/* Overview and shell --------------------------------------------------------- */
+
 
 export interface Invariant {
   id: string;
@@ -118,7 +120,7 @@ export interface ObligationList {
   items: Obligation[];
 }
 
-/* Cash ----------------------------------------------------------------------- */
+
 
 export interface RunwayPoint {
   date: string;
@@ -146,7 +148,7 @@ export interface CashRunway {
   trace_id: string | null;
 }
 
-/* Cases ---------------------------------------------------------------------- */
+
 
 export type CaseStatus = 'OPEN' | 'HELD' | 'ASKED' | 'APPROVED' | 'REJECTED' | 'DISMISSED';
 export interface CaseSummary {
@@ -192,7 +194,7 @@ export interface CaseDetail extends CaseSummary {
   history: Array<{ id: string; at: Iso; actor: string; action: string; reason: string | null }>;
 }
 
-/* Sites ---------------------------------------------------------------------- */
+
 
 export interface SiteSummary extends SitePin {
   supervisor_name: string | null;
@@ -221,7 +223,7 @@ export interface SiteDetail extends SiteSummary {
   evidence: Array<{ id: string; image_url: string; caption: string | null; captured_at: Iso }>;
 }
 
-/* Stock and ledger ------------------------------------------------------------ */
+
 
 export interface StockRow {
   id: string;
@@ -258,7 +260,7 @@ export interface Page<T> {
   as_of: Iso | null;
 }
 
-/* Procurement ----------------------------------------------------------------- */
+
 
 export interface ProcurementDoc {
   id: string;
@@ -317,7 +319,7 @@ export interface Handshake {
   expires_at: Iso | null;
 }
 
-/* Specs, workforce ------------------------------------------------------------- */
+
 
 export interface SpecVersion {
   id: string;
@@ -356,7 +358,7 @@ export interface WorkerRow {
   name: string;
   trade: string | null;
   site_name: string | null;
-  /** Skill id to level 0-5; a missing skill has not been assessed. */
+  
   skills: Record<string, number>;
   hours_7d: number | null;
   consecutive_days: number | null;
@@ -380,7 +382,7 @@ export interface AssignmentBasis {
   total_score: number | null;
 }
 
-/* Assumptions and maths ---------------------------------------------------------- */
+
 
 export interface Assumption {
   key: string;
@@ -414,7 +416,7 @@ export interface FormulaTrace {
   };
 }
 
-/* Ripple -------------------------------------------------------------------------- */
+
 
 export type PriorityMode = 'deadline' | 'cash' | 'cost';
 export type RippleOptionKey = 'AS_IS' | 'REBALANCE' | 'HOLD';
@@ -473,7 +475,7 @@ export interface RippleCommit {
   version: number;
 }
 
-/* Tally ------------------------------------------------------------------------------ */
+
 
 export interface TallyPreflight {
   as_of: Iso | null;
@@ -500,7 +502,7 @@ export interface TallyResponse {
   errors: Array<{ voucher_ref: string | null; message: string }>;
 }
 
-/* Audit --------------------------------------------------------------------------------- */
+
 
 export interface ChangeEvent {
   id: string;
@@ -519,7 +521,7 @@ export interface FieldChange {
   redacted?: boolean;
 }
 
-/* Settings -------------------------------------------------------------------------------- */
+
 
 export interface UserRow {
   id: string;
@@ -528,6 +530,7 @@ export interface UserRow {
   phone_last4: string | null;
   site_names: string[];
   enrolled_at: Iso | null;
+  phone_enrolled?: boolean;
   active: boolean;
 }
 export interface Enrolment {
@@ -561,7 +564,7 @@ export interface Brief {
   as_of: Iso | null;
 }
 
-/* Help, WhatsApp, voice feed ----------------------------------------------------------------- */
+
 
 export interface HelpAnswer {
   question: string | null;
@@ -596,11 +599,11 @@ export interface VoiceFeed {
   rows: VoiceLogRow[];
 }
 
-/* Field ---------------------------------------------------------------------------------------- */
+
 
 export interface FieldMaterial {
   id: string;
-  /** Names an icon in components/voice/MaterialIcon.tsx. */
+  
   icon: string;
   label: Record<Locale, string>;
   unit_code: string;
@@ -657,6 +660,6 @@ export interface UploadTicket {
   upload_url: string;
   headers: Record<string, string>;
   object_key: string;
-  /** True when the store already holds these bytes, so no upload is needed. */
+  
   exists: boolean;
 }

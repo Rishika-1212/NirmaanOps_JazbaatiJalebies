@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useCockpit, useErrorText, useT } from '@/components/cockpit/context';
 import { SPEC_STATUS } from '@/components/cockpit/labels';
 import { Pill } from '@/components/cockpit/Pill';
+import { ReadOnlyBadge } from '@/components/cockpit/ReadOnlyBadge';
 import {
   Button,
   Empty,
@@ -21,6 +22,7 @@ import {
 import { useAction, useApi, useMe } from '@/lib/api/hooks';
 import type { DocumentLine, SpecVersion } from '@/lib/api/types';
 import { formatDateTime } from '@/lib/format';
+import { canEdit, isReadOnly } from '@/lib/rbac';
 
 const TOPICS = ['specs', 'sites', 'workforce', 'audit'];
 
@@ -65,8 +67,9 @@ function normalizeSpec(raw: SpecVersion | Record<string, unknown>): SpecVersion 
 
 export default function SpecsPage() {
   const { t } = useT();
-  const role = String(useMe().data?.role ?? '').toUpperCase();
-  const canCreate = role === 'OWNER' || role === 'PROJECT_MANAGER' || role === 'PM' || role === 'ENGINEER' || role === 'SITE_ENGINEER';
+  const role = useMe().data?.role;
+  const canCreate = canEdit(role, 'specs');
+  const readOnly = isReadOnly(role, 'specs');
   const query = useApi<SpecVersion[] | { items: Array<SpecVersion | Record<string, unknown>> }>('specs', '/specs');
   const [code, setCode] = useState<string | null>(null);
   const [versionId, setVersionId] = useState<string | null>(null);
@@ -141,7 +144,12 @@ export default function SpecsPage() {
             }
           </Loaded>
         </Panel>
-        <Panel title={selected ? `${selected.title}, v${selected.version_no}` : t('Specification')} tone="paper" height={600}>
+        <Panel
+          title={selected ? `${selected.title}, v${selected.version_no}` : t('Specification')}
+          tone="paper"
+          height={600}
+          action={readOnly ? <ReadOnlyBadge tone="paper" /> : undefined}
+        >
           <Loaded query={query}>
             {() =>
               selected ? (
@@ -163,8 +171,8 @@ function SpecView({ spec, versions, onChoose }: { spec: SpecVersion; versions: S
   const { notify } = useCockpit();
   const errorText = useErrorText();
   const approve = useAction(TOPICS);
-  const role = String(useMe().data?.role ?? '').toUpperCase();
-  const isEngineer = role === 'ENGINEER' || role === 'SITE_ENGINEER';
+  const role = useMe().data?.role;
+  const isEngineer = canEdit(role, 'specs_approve');
   const previous = versions.find((item) => item.version_no < spec.version_no);
   const waiting = spec.status === 'SUBMITTED' || spec.status === 'DRAFT';
 

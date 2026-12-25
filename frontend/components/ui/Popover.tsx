@@ -7,14 +7,14 @@ import { cn } from "@/lib/cn";
 import { modalVariants } from "@/lib/motion";
 
 interface PopoverProps {
-  /** Contents of the trigger button. */
+  
   trigger: ReactNode;
   children: ReactNode;
   align?: "left" | "right";
   className?: string;
 }
 
-/** Opens on hover for a mouse, and on tap or Enter for everyone else. */
+
 export function Popover({ trigger, children, align = "left", className }: PopoverProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -48,7 +48,6 @@ export function Popover({ trigger, children, align = "left", className }: Popove
         aria-expanded={open}
         aria-controls={id}
         onClick={(event) => {
-          // A mouse has already opened it by hovering; a click must not close it.
           const byMouse =
             event.detail > 0 && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
           setOpen((current) => byMouse || !current);

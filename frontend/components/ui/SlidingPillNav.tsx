@@ -8,7 +8,7 @@ import { navPillSpring } from "@/lib/motion";
 export interface PillItem<Id extends string> {
   id: Id;
   label: string;
-  /** Set when the label is in a different language from the page. */
+  
   lang?: string;
   href?: string;
 }
@@ -16,17 +16,17 @@ export interface PillItem<Id extends string> {
 interface SlidingPillNavProps<Id extends string> {
   items: ReadonlyArray<PillItem<Id>>;
   activeId: Id;
-  /** Names the control for screen readers. */
+  
   label: string;
   onSelect?: (id: Id) => void;
-  /** Must be unique among pills on screen together; pass useId() for small controls. */
+  
   layoutId?: string;
   tone?: "coral" | "ink";
   size?: "sm" | "md";
   className?: string;
 }
 
-/** Links when items have `href`, otherwise a single-choice button group. */
+
 export function SlidingPillNav<Id extends string>({
   items,
   activeId,

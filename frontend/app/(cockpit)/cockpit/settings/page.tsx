@@ -6,41 +6,74 @@ import { apiRequest } from '@/lib/api/client';
 
 import dynamic from 'next/dynamic';
 import { Settings2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AssumptionsPanel } from '@/components/cockpit/AssumptionsPanel';
 import { BriefPlayer } from '@/components/cockpit/BriefPlayer';
 import { useCockpit, useErrorText, useT } from '@/components/cockpit/context';
-import { SITE_STATUS } from '@/components/cockpit/labels';
+import { ROLE, SITE_STATUS } from '@/components/cockpit/labels';
 import { Pill } from '@/components/cockpit/Pill';
+import { ProfilePanel } from '@/components/cockpit/ProfilePanel';
 import { Button, DataTable, Labelled, Loaded, NotAvailable, Overlay, PageTitle, Panel, Segmented, Skeleton, TextInput, Warning } from '@/components/cockpit/ui_compat';
 import { useAction, useApi, useMe } from '@/lib/api/hooks';
 import type { SiteSummary, UnitRow } from '@/lib/api/types';
 import { formatNumber } from '@/lib/format';
+import { isOwnerRole, normalizeRole } from '@/lib/rbac';
 
 const loading = () => <Skeleton className="h-[620px] rounded-[20px]" />;
 const PeoplePanel = dynamic(() => import('@/components/cockpit/PeoplePanel').then((m) => m.PeoplePanel), { ssr: false, loading });
 const ImporterPanel = dynamic(() => import('@/components/cockpit/ImporterPanel').then((m) => m.ImporterPanel), { ssr: false, loading });
 
-const TABS = ['people', 'sites', 'import', 'units', 'assumptions', 'brief'] as const;
-const LABEL = { people: 'People', sites: 'Sites', import: 'Import', units: 'Units', assumptions: 'Assumptions', brief: 'Daily brief' } as const;
+const TABS = ['profile', 'people', 'sites', 'import', 'units', 'assumptions', 'brief'] as const;
+const LABEL = { profile: 'Profile', people: 'People', sites: 'Sites', import: 'Import', units: 'Units', assumptions: 'Assumptions', brief: 'Daily brief' } as const;
 
 export default function SettingsPage() {
   const { t } = useT();
   const { open } = useCockpit();
-  const role = String(useMe().data?.role ?? '').toUpperCase();
-  const canManage = role === 'OWNER' || role === 'PM' || role === 'PROJECT_MANAGER';
-  const [tab, setTab] = useState<(typeof TABS)[number]>('people');
-  const tabs = TABS.filter((item) => canManage || item !== 'import');
+  const me = useMe().data;
+  const roleKey = me ? normalizeRole(me.role) : null;
+  const isOwner = isOwnerRole(me?.role);
+  const [tab, setTab] = useState<(typeof TABS)[number]>('profile');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const requested = new URLSearchParams(window.location.search).get('tab');
+    if (requested && TABS.includes(requested as (typeof TABS)[number])) {
+      if (requested === 'profile' || isOwner) {
+        setTab(requested as (typeof TABS)[number]);
+      }
+    }
+  }, [isOwner]);
+
+  const tabs: ReadonlyArray<(typeof TABS)[number]> = isOwner ? TABS : ['profile'];
+  const activeTab: (typeof TABS)[number] = tabs.includes(tab) ? tab : 'profile';
+
   return (
     <>
-      <PageTitle title={t('Settings')} actions={<Button look="dark" onClick={() => open({ kind: 'preferences' })}><Settings2 size={15} />{t('Preferences')}</Button>} />
-      <div className="mb-3 w-fit max-w-full"><Segmented label={t('Settings')} value={tab} onChange={setTab} options={tabs.map((value) => ({ value, label: t(LABEL[value]) }))} /></div>
-      {tab === 'people' && <PeoplePanel canManage={canManage} />}
-      {tab === 'sites' && <SitesPanel canManage={canManage} />}
-      {tab === 'import' && canManage && <ImporterPanel />}
-      {tab === 'units' && <UnitsPanel />}
-      {tab === 'assumptions' && <Panel title={t('Assumptions')} tone="paper" height={620}><div className="max-w-2xl"><AssumptionsPanel /></div></Panel>}
-      {tab === 'brief' && <BriefPlayer height={620} />}
+      <PageTitle
+        title={t('Settings')}
+        actions={<Button look="dark" onClick={() => open({ kind: 'preferences' })}><Settings2 size={15} />{t('Preferences')}</Button>}
+      >
+        {me && (
+          <span className="mt-1 inline-flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-medium text-(--ink)">{me.name}</span>
+            {roleKey && (
+              <span className="rounded-full bg-(--accent) px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
+                {t(ROLE[roleKey])}
+              </span>
+            )}
+          </span>
+        )}
+      </PageTitle>
+      <div className="mb-3 w-fit max-w-full">
+        <Segmented label={t('Settings')} value={activeTab} onChange={setTab} options={tabs.map((value) => ({ value, label: t(LABEL[value]) }))} />
+      </div>
+      {activeTab === 'profile' && <ProfilePanel />}
+      {activeTab === 'people' && isOwner && <PeoplePanel canManage={isOwner} />}
+      {activeTab === 'sites' && isOwner && <SitesPanel canManage={isOwner} />}
+      {activeTab === 'import' && isOwner && <ImporterPanel />}
+      {activeTab === 'units' && isOwner && <UnitsPanel />}
+      {activeTab === 'assumptions' && isOwner && <Panel title={t('Assumptions')} tone="paper" height={620}><div className="max-w-2xl"><AssumptionsPanel /></div></Panel>}
+      {activeTab === 'brief' && isOwner && <BriefPlayer height={620} />}
     </>
   );
 }

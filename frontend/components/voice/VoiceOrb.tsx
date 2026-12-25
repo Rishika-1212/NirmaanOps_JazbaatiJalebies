@@ -10,9 +10,9 @@ export interface VoiceOrbProps {
   state: OrbState;
   label: string;
   onPress: () => void;
-  /** From the recorder while listening, or the prompt player while speaking. */
+  
   analyser?: AnalyserNode | null;
-  /** Diameter of the button; never drawn below 96 px. */
+  
   size?: number;
 }
 
@@ -20,10 +20,7 @@ const RING_COUNT = 3;
 const ATTACK = 0.45;
 const RELEASE = 0.12;
 
-/**
- * The microphone button. Rings follow the live level by writing `transform` and
- * `opacity` straight to the elements each frame, without rendering React.
- */
+
 export function VoiceOrb({ state, label, onPress, analyser = null, size = 136 }: VoiceOrbProps) {
   const rings = useRef<Array<HTMLSpanElement | null>>([]);
   const core = useRef<HTMLSpanElement | null>(null);
@@ -41,7 +38,6 @@ export function VoiceOrb({ state, label, onPress, analyser = null, size = 136 }:
     let frame = 0;
 
     const draw = (): void => {
-      // Speech sits around 0.02-0.2 RMS; the root spreads that over the range.
       const target = Math.min(1, Math.sqrt(readRms(analyser, samples)) * 2.1);
       level += (target - level) * (target > level ? ATTACK : RELEASE);
       history.pop();

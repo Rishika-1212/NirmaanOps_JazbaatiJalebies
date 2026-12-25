@@ -14,7 +14,7 @@ const LANGUAGES: Array<{ id: Locale; label: string }> = [
   { id: 'en', label: 'EN' },
 ];
 
-/** Language pill, connection notice and page body. There is no menu. */
+
 export function FieldFrame({ children, back }: { children: ReactNode; back?: string }) {
   const { locale, setLocale, online, syncSignedOut, state, reload, context } = useFieldSession();
   return (

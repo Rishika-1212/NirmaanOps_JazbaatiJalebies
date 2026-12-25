@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Validation messages are keys under `invalid` in messages/*.json. */
+
 export type InvalidKey =
   | "phone"
   | "pin"
@@ -15,7 +15,7 @@ export type InvalidKey =
 
 const invalid = (key: InvalidKey) => key;
 
-/** Accepts how people write Indian numbers and returns E.164, or null. */
+
 export function toE164(input: string): string | null {
   const compact = input.replace(/[\s().-]/g, "").replace(/^00/, "+");
   if (/^[6-9]\d{9}$/.test(compact)) return `+91${compact}`;
@@ -52,7 +52,7 @@ export const passwordLoginSchema = z.object({
 const SITE_CODE = /^[A-Z0-9][A-Z0-9-]{4,14}[A-Z0-9]$/;
 const NME1_TOKEN = /^nme1\.[0-9a-fA-F-]{36}\.[0-9a-fA-F-]{36}\.[A-Za-z0-9_-]{16,128}$/;
 
-/** Reads a typed code, a full `nme1.*` enrolment token, or the `code` parameter of a link. */
+
 export function readSiteCode(raw: string): string | null {
   let candidate = raw.trim();
   try {
@@ -65,7 +65,6 @@ export function readSiteCode(raw: string): string | null {
     }
   }
   const exact = candidate.replace(/\s+/g, "");
-  // Preserve exact case for HMAC-signed `nme1.*` enrolment payloads.
   if (exact.toLowerCase().startsWith("nme1.")) {
     const normalised = `nme1.${exact.slice(5)}`;
     return NME1_TOKEN.test(normalised) ? normalised : null;

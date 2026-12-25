@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 import { newId } from '@/lib/offline/db';
+import { normalizeRole } from '@/lib/rbac';
 import { ApiError, apiRequest, setClientRole, type RequestOptions } from './client';
 import { canSeeMoney } from './presentable';
 import { POLL_INTERVAL_MS, useIsLive } from './realtime';
@@ -12,8 +13,13 @@ export function useMe(): UseQueryResult<Me, Error> {
   return useQuery<Me, Error>({
     queryKey: ['me'],
     queryFn: async ({ signal }) => {
-      const me = await apiRequest<Me>('/me', { signal });
-      // Set before any other query runs: they all wait for this one.
+      const raw = await apiRequest<Me & { full_name?: string }>('/me', { signal });
+      const me: Me = {
+        ...raw,
+        name: (raw.name || raw.full_name || '').trim(),
+        role: normalizeRole(raw.role),
+        avatar_url: raw.avatar_url ?? null,
+      };
       setClientRole(me.role);
       return me;
     },
@@ -27,20 +33,16 @@ export function useCanSeeMoney(): boolean {
 
 export interface ApiQueryOptions {
   enabled?: boolean;
-  /** Overrides the 30-second fallback, for example while a job is running. */
+  
   pollMs?: number | false;
   staleTime?: number;
 }
 
-/**
- * Reads `/api/v1{path}`. `topic` is the first part of the query key and the
- * name the socket uses to invalidate it.
- */
+
 export function useApi<T>(topic: string, path: string | null, options: ApiQueryOptions = {}): UseQueryResult<T, Error> {
   const me = useMe();
   const live = useIsLive();
   return useQuery<T, Error>({
-    // The role is part of the key: one person's figures never serve another.
     queryKey: [topic, path, me.data?.id, me.data?.role],
     queryFn: ({ signal }) => apiRequest<T>(path ?? '', { signal }),
     enabled: me.data !== undefined && path !== null && options.enabled !== false,
@@ -57,11 +59,7 @@ export interface ActionRequest {
   timeoutMs?: number;
 }
 
-/**
- * A write. The idempotency key is kept while the same request is retried after
- * a lost connection, so pressing the button again cannot record it twice.
- * A 409 also refreshes `topics`, because the screen is showing an old version.
- */
+
 export function useAction<TResult = unknown>(topics: readonly string[]) {
   const client = useQueryClient();
   const pending = useRef<{ request: string; key: string } | null>(null);

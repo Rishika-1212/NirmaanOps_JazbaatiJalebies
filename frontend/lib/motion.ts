@@ -1,6 +1,6 @@
 import type { TargetAndTransition, Transition, Variants } from "framer-motion";
 
-/* Locked motion tokens. Everything below them animates transform and opacity only. */
+
 
 export const navPillSpring = {
   type: "spring",
@@ -29,7 +29,7 @@ export const orbBreathingDuration = 2.8;
 
 export const cardHoverY = -2;
 
-/* Derived presets */
+
 
 const modalTransition: Transition = { duration: modalEnter.duration, ease: pageEnter.ease };
 

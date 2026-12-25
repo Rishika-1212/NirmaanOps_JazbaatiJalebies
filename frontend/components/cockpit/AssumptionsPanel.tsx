@@ -7,6 +7,7 @@ import { useAction, useApi, useMe } from '@/lib/api/hooks';
 import type { Assumption, AssumptionPreview, AssumptionSet } from '@/lib/api/types';
 import { formatNumber } from '@/lib/format';
 import { useDebounced } from '@/lib/useDebounced';
+import { canViewSection } from '@/lib/rbac';
 import { useCockpit, useErrorText, useT } from './context';
 import { AsOf, Badge, Button, Empty, Loaded, MetricValue, SkeletonRows } from './ui_compat';
 
@@ -21,8 +22,14 @@ export function OriginBadge({ origin }: { origin: keyof typeof ORIGIN }) {
 
 const inForce = (item: Assumption): number => item.saved_value ?? item.default_value;
 
-/** Sliders preview; only the Owner's Save changes what everyone else sees. */
+
 export function AssumptionsPanel() {
+  const role = useMe().data?.role;
+  if (!canViewSection(role, 'assumptions')) return null;
+  return <AssumptionsPanelInner />;
+}
+
+function AssumptionsPanelInner() {
   const query = useApi<AssumptionSet>('assumptions', '/assumptions');
   return (
     <div className="min-h-96">
@@ -42,7 +49,6 @@ function Editor({ set }: { set: AssumptionSet }) {
   const save = useAction(TOPICS);
   const preview = useQuery<AssumptionPreview, Error>({
     queryKey: ['assumption_preview', set.version, settled],
-    // The signal drops an answer that a newer slider position has overtaken.
     queryFn: ({ signal }) => apiRequest<AssumptionPreview>('/assumptions/preview', { method: 'POST', body: { values: settled }, signal }),
     enabled: Object.keys(settled).length > 0,
     placeholderData: keepPreviousData,

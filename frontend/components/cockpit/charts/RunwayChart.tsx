@@ -7,7 +7,7 @@ import { useT } from '../context';
 
 const AXIS = { fill: '#c4c8ce', fontSize: 11, fontFamily: 'var(--font-mono)' } as const;
 
-/** Projected balance as a line over the day's money out. Zero is always drawn. */
+
 export default function RunwayChart({ points, firstDeficitDate, detailed = false }: { points: RunwayPoint[]; firstDeficitDate: string | null; detailed?: boolean }) {
   const { t, locale } = useT();
   const day = (value: string): string => formatDate(value, locale) ?? value;

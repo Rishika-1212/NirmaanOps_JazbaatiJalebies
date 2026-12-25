@@ -25,7 +25,7 @@ type Method = "pin" | "password";
 
 interface LoginFormProps {
   next: string | null;
-  /** Back from Google: the refresh cookie is set but this tab has no token yet. */
+  
   returningFromSso: boolean;
 }
 
@@ -45,7 +45,6 @@ export function LoginForm({ next, returningFromSso }: LoginFormProps) {
     defaultValues: { phone: "", secret: "" },
   });
 
-  // Someone still signed in should not have to type a PIN again.
   useEffect(() => {
     if (!returningFromSso && !hasSessionHint()) return;
     let current = true;
@@ -62,7 +61,6 @@ export function LoginForm({ next, returningFromSso }: LoginFormProps) {
     };
   }, [returningFromSso]);
 
-  // The single place that leaves this page, for both a restored and a new session.
   useEffect(() => {
     if (session.status === "authenticated") router.replace(destinationFor(session.user, next));
   }, [session, next, router]);
@@ -97,6 +95,7 @@ export function LoginForm({ next, returningFromSso }: LoginFormProps) {
 
       <form
         noValidate
+        autoComplete="off"
         method="post"
         onSubmit={form.handleSubmit((values) => login.mutate(values))}
         className="mt-7 grid gap-5"
@@ -123,7 +122,7 @@ export function LoginForm({ next, returningFromSso }: LoginFormProps) {
           name="secret"
           kind={method}
           label={field(method)}
-          autoComplete="current-password"
+          autoComplete={method === "pin" ? "one-time-code" : "current-password"}
         />
         <FormError
           message={
@@ -140,7 +139,7 @@ export function LoginForm({ next, returningFromSso }: LoginFormProps) {
           <p className="my-5 flex items-center gap-4 text-sm text-ink-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
             {t("or")}
           </p>
-          {/* A full navigation: the backend redirects on to Google. */}
+          {}
           <a
             href={GOOGLE_SIGN_IN_URL}
             className="flex min-h-13 items-center justify-center border border-ink/35 px-6 font-semibold hover:bg-ink/5"

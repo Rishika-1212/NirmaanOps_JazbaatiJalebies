@@ -14,7 +14,7 @@ function Value({ value, unit }: { value: number | string | null; unit: string | 
   return <span className="num">{shown.text}{shown.unit && ` ${shown.unit}`}</span>;
 }
 
-/** Shows the stored `formula_trace_json` as it is. Nothing is recalculated here. */
+
 export default function ShowMyMathDrawer({ traceId, onClose }: { traceId: string; onClose: () => void }) {
   const { t } = useT();
   const query = useApi<FormulaTrace>('traces', `/traces/${encodeURIComponent(traceId)}`);

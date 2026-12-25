@@ -33,7 +33,7 @@ type VoiceState =
   | 'idle' | 'requesting_permission' | 'recording' | 'processing' | 'answered'
   | 'confirmed' | 'rejected' | 'closed' | 'error';
 
-/** The server's own words for what it refused; anything else gets the shared wording. */
+
 function useVoiceError(): (error: unknown) => string {
   const { t } = useT();
   const shared = useErrorText();
@@ -57,7 +57,7 @@ export default function VoiceFeedPage() {
   const [turn, setTurn] = useState<VoiceTurn | null>(null);
   const [answering, setAnswering] = useState<'confirm' | 'cancel' | null>(null);
   const recorderRef = useRef<AudioRecorderHandle | null>(null);
-  /** Kept until it is answered, so a retry sends the same recording under the same key. */
+  
   const [unsent, setUnsent] = useState<{ audio: RecordedAudio; key: string } | null>(null);
   const mounted = useRef(true);
 
@@ -109,7 +109,6 @@ export default function VoiceFeedPage() {
       speak(result.reply, locale);
       void query.refetch();
     } catch (error) {
-      // A refused recording (4xx) stays refused; only a failed attempt is worth repeating.
       const retry = !(error instanceof ApiError) || error.retryable;
       setUnsent(retry ? recording : null);
       setVoiceState('error');
@@ -161,7 +160,6 @@ export default function VoiceFeedPage() {
       void query.refetch();
     } catch (error) {
       setErrorMsg(errorText(error));
-      // Expired, changed or already handled: there is nothing left to answer.
       if (error instanceof ApiError && error.code.startsWith('ACTION_')) setVoiceState('closed');
     } finally {
       setAnswering(null);

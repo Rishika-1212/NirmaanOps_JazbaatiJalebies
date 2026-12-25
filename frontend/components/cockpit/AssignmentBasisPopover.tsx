@@ -11,7 +11,7 @@ import { AsOf, Button, Loaded, NotAvailable } from './ui_compat';
 const WIDTH = 360;
 const HEIGHT = 440;
 
-/** Why this person: who was ruled out at each step, then how the rest scored. */
+
 export default function AssignmentBasisPopover({ assignmentId, workerName }: { assignmentId: string; workerName: string }) {
   const { t } = useT();
   const id = useId();

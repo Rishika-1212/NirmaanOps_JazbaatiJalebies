@@ -8,7 +8,7 @@ import { chooseHint, measureFrame, SAMPLE_HEIGHT, SAMPLE_WIDTH, type CaptureHint
 import { fieldText } from '@/lib/field/strings';
 
 const CHECK_INTERVAL_MS = 400;
-/** A hint must hold for this many checks, so passing blur says nothing. */
+
 const STABLE_CHECKS = 3;
 const SPEAK_GAP_MS = 6_000;
 const LONGEST_SIDE = 2_000;
@@ -19,7 +19,7 @@ export interface GuidedCameraProps {
   voiceSpeed: number;
   speakHints: boolean;
   busy: boolean;
-  /** The photo as JPEG. Hashing and the direct upload happen in lib/offline. */
+  
   onPhoto: (photo: { blob: Blob; capturedAt: number }) => void;
 }
 

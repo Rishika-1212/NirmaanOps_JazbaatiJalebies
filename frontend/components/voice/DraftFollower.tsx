@@ -14,13 +14,13 @@ import { ReadBackCard, type ReadBackItem } from './ReadBackCard';
 
 export interface DraftFollowerProps {
   draft: Draft;
-  /** Start another voice entry. */
+  
   onSpeak: () => void;
   onPhoto: () => void;
   onClose: () => void;
 }
 
-/** Takes one draft from "saved on phone" to an answer the server has recorded. */
+
 export function DraftFollower({ draft, onSpeak, onPhoto, onClose }: DraftFollowerProps) {
   if (draft.kind === 'STRUCTURED' && draft.status === 'SAVED_ON_PHONE') {
     return <LocalReadBack draft={draft} onClose={onClose} />;
@@ -31,7 +31,7 @@ export function DraftFollower({ draft, onSpeak, onPhoto, onClose }: DraftFollowe
   return <Outcome draft={draft} onSpeak={onSpeak} onPhoto={onPhoto} onClose={onClose} />;
 }
 
-/* -------------------------------------------------------------------------- */
+
 
 function localSentence(draft: StructuredDraft, unit: string, locale: Locale): string {
   const { quantity, material_label: material, pack_quantity: pack, pack_unit: packUnit, vendor_label: vendor } = draft.fields;
@@ -89,7 +89,7 @@ function LocalReadBack({ draft, onClose }: { draft: StructuredDraft; onClose: ()
   );
 }
 
-/* -------------------------------------------------------------------------- */
+
 
 function ServerReadBack({ draft, serverRef, onSpeak }: { draft: Draft; serverRef: string; onSpeak: () => void }) {
   const { locale, preferences } = useFieldSession();
@@ -103,7 +103,6 @@ function ServerReadBack({ draft, serverRef, onSpeak }: { draft: Draft; serverRef
     queryKey: ['field_drafts', serverRef],
     queryFn: async ({ signal }) => {
       const server = await apiRequest<ServerDraft>(path, { signal });
-      // It may have been settled elsewhere, for example by the site engineer.
       if (server.state !== 'AWAITING_CONFIRMATION') await applyServerDraft(draft.id, server);
       return server;
     },
@@ -164,7 +163,7 @@ function ServerReadBack({ draft, serverRef, onSpeak }: { draft: Draft; serverRef
   );
 }
 
-/* -------------------------------------------------------------------------- */
+
 
 function Outcome({ draft, onSpeak, onPhoto, onClose }: DraftFollowerProps) {
   const { locale, online, preferences } = useFieldSession();
@@ -178,7 +177,6 @@ function Outcome({ draft, onSpeak, onPhoto, onClose }: DraftFollowerProps) {
   const announce = useCallback(async (): Promise<void> => {
     if (state === 'working') return;
     const outcome = state === 'committed'
-      // The draft reaches this status only from a server answer of COMMITTED.
       ? await announceCommitted({ state: 'COMMITTED' }, locale, { rate })
       : await playPrompt(state === 'attention' ? 'needs_attention' : 'saved_on_phone', locale, { rate });
     if (state !== 'committed' || outcome.completedAt === null) return;
@@ -188,7 +186,6 @@ function Outcome({ draft, onSpeak, onPhoto, onClose }: DraftFollowerProps) {
 
   useEffect(() => {
     if (spoken.current === state) return;
-    // Deferred one tick so React's development double-mount speaks once.
     const timer = window.setTimeout(() => {
       spoken.current = state;
       void announce();
