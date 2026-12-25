@@ -85,7 +85,9 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
   const errorText = useErrorText();
   const create = useAction<Enrolment>(NONE);
   const [expired, setExpired] = useState(false);
-  const link = safeHref(create.data?.enrol_url);
+  const rawPayload = (create.data as { enrol_url?: string; enrolment?: { qr_payload?: string } } | undefined);
+  const enrolCode = rawPayload?.enrolment?.qr_payload ?? null;
+  const link = safeHref(rawPayload?.enrol_url ?? (enrolCode ? `/enrol?code=${encodeURIComponent(enrolCode)}` : undefined));
   const expiresAt = create.data?.expires_at;
   useEffect(() => {
     if (!expiresAt) return;
