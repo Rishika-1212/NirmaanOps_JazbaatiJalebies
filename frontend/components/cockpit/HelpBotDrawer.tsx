@@ -126,7 +126,7 @@ export default function HelpBotDrawer({ voice, onClose }: { voice: boolean; onCl
         finalBuf = f.trim();
         lastInterim = inter.trim();
         if (silenceTimer) clearTimeout(silenceTimer);
-        silenceTimer = setTimeout(flushAndStop, 1500);
+        silenceTimer = setTimeout(flushAndStop, 3000);
       };
       rec.onerror = () => {
         if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }

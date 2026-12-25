@@ -105,7 +105,7 @@
   },
   {
     "id": "stock",
-    "path": "/field/stock",
+    "path": "/cockpit/stock",
     "roles": [
       "SUPERVISOR",
       "STOREKEEPER",
@@ -141,7 +141,7 @@
   },
   {
     "id": "attendance",
-    "path": "/field/attendance",
+    "path": "/cockpit/workforce",
     "roles": [
       "SUPERVISOR",
       "PROJECT_MANAGER"
@@ -203,7 +203,7 @@
   },
   {
     "id": "pending-sync",
-    "path": "/field/pending",
+    "path": "/field/drafts",
     "roles": [
       "SUPERVISOR",
       "STOREKEEPER",
@@ -237,7 +237,7 @@
   },
   {
     "id": "approvals",
-    "path": "/cockpit/approvals",
+    "path": "/cockpit/cases",
     "roles": [
       "PROJECT_MANAGER",
       "OWNER"
@@ -269,7 +269,7 @@
   },
   {
     "id": "rates-and-bills",
-    "path": "/cockpit/finance",
+    "path": "/cockpit/cash",
     "roles": [
       "PROJECT_MANAGER",
       "ACCOUNTANT",
