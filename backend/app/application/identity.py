@@ -64,7 +64,6 @@ class AssumptionsPatch(Patch):
         default=None)  # type: ignore
     payroll_cycle: Literal["WEEKLY", "FORTNIGHTLY", "MONTHLY"] = Field(
         default=None)  # type: ignore
-    # ISO weekday (1 = Monday) for WEEKLY and FORTNIGHTLY, day of month for MONTHLY.
     payroll_day: int = Field(default=None, ge=1, le=31, strict=True)  # type: ignore
     petty_cash_threshold: Money = Field(default=None)  # type: ignore
     split_bill_threshold: Money = Field(default=None)  # type: ignore
@@ -109,9 +108,25 @@ def _show_code(ctx: Ctx, body: Any) -> Any:
     return {**body, "enrolment": {**enrolment, "qr_payload": code}}
 
 
-def _user_view(user: dict[str, Any], **extra: Any) -> dict[str, Any]:
+def _user_view(
+    user: dict[str, Any], *, site_map: dict[UUID, str] | None = None, **extra: Any
+) -> dict[str, Any]:
     keys = ("id", "full_name", "role", "site_scope_ids", "status")
-    return {**{k: user[k] for k in keys}, **extra}
+    phone = str(user.get("phone") or "")
+    phone_last4 = phone[-4:] if len(phone) >= 4 else None
+    enrolled = bool(user.get("secret_hash")) or user.get("status") == "ACTIVE"
+    enrolled_at = (user.get("updated_at") or user.get("created_at")) if enrolled else None
+    out: dict[str, Any] = {
+        **{k: user[k] for k in keys},
+        "phone_last4": phone_last4,
+        "phone_enrolled": enrolled,
+        "enrolled_at": enrolled_at,
+        **extra,
+    }
+    if site_map is not None:
+        scope = user.get("site_scope_ids") or []
+        out["site_names"] = [site_map[sid] for sid in scope if sid in site_map]
+    return out
 
 
 @command("user.create", UserCreate, OWNER, finish=_show_code)
@@ -127,7 +142,6 @@ async def create_user(ctx: Ctx, p: UserCreate) -> Done:
         await ctx.ref("sites", site_id)
     values = {"full_name": p.full_name, "email": p.email, "role": p.role, "site_scope_ids": scope,
               "updated_at": ctx.now}
-    # Inviting someone again before they enrol replaces their lost or expired code.
     existing = await ctx.tx.find("users", {"phone": p.phone}, lock=True)
     if existing and existing[0]["status"] != "INVITED":
         raise conflict("USER_EXISTS", "This phone number is already in use.")
@@ -190,7 +204,6 @@ async def update_assumptions(ctx: Ctx, p: AssumptionsPatch) -> Done:
     await ctx.tx.get("orgs", ctx.principal.org_id, lock=True)
     before = await ctx.settings()
     after = {**before, **plain(p.changes())}
-    # Checked on the merged result, because a patch may change only one side of a pair.
     last_day = 31 if after["payroll_cycle"] == "MONTHLY" else 7
     if after["payroll_day"] > last_day:
         raise invalid("payroll_day",
@@ -233,7 +246,9 @@ async def preferences(ctx: Ctx) -> dict[str, Any]:
 @query(OWNER | {"PROJECT_MANAGER"})
 async def list_users(ctx: Ctx, page: PageParams) -> Page:
     found = await ctx.page("users", {}, page)
-    return Page([_user_view(u) for u in found.items], found.next_cursor)
+    sites = await ctx.tx.find("sites", {})
+    site_map = {s["id"]: str(s["name"]) for s in sites}
+    return Page([_user_view(u, site_map=site_map) for u in found.items], found.next_cursor)
 
 
 @query(OWNER | {"PROJECT_MANAGER", "ACCOUNTANT"})

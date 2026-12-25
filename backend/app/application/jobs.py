@@ -30,7 +30,6 @@ async def system(app: Application, org_id: UUID, job: str) -> AsyncIterator[Ctx]
         yield Ctx(tx, Principal.system(org_id), app.services, now, now, job, "system")
 
 
-# ---- documents
 
 async def extract_document(app: Application, org_id: UUID, media_id: UUID) -> str:
     """Read an uploaded bill or challan and leave a draft for its uploader to check."""
@@ -54,7 +53,6 @@ async def extract_document(app: Application, org_id: UUID, media_id: UUID) -> st
     except AppError:
         return "NOT_USABLE"
     async with system(app, org_id, "extract_document") as ctx:
-        # The draft's id is tied to the file, so a second run cannot add another draft.
         if not await ctx.tx.try_lock(f"extract:{media_id}") or await ctx.tx.get(
             "pending_actions", media_id):
             return "SKIPPED"
@@ -82,7 +80,6 @@ async def match_evidence(app: Application, org_id: UUID, link_id: UUID) -> str:
         return "VERIFIED"
 
 
-# ---- rules
 
 async def detect_price(app: Application, org_id: UUID, bill_id: UUID) -> str:
     async with system(app, org_id, "detect_price") as ctx:
@@ -151,7 +148,6 @@ async def expire_actions(app: Application, org_id: UUID) -> int:
         return len(rows)
 
 
-# ---- exports and housekeeping
 
 async def build_tally_xml(app: Application, org_id: UUID, export_id: UUID) -> str:
     async with system(app, org_id, "build_tally_xml") as ctx:
@@ -194,9 +190,7 @@ async def purge_expired(app: Application, org_id: UUID) -> int:
         return removed
 
 
-# ---- outbox
 
-# event type -> jobs to start for the changed record
 FOLLOW_UPS: dict[str, tuple[str, ...]] = {
     "media.ready": ("extract_document",),
     "evidence.link": ("match_evidence",),
@@ -241,5 +235,3 @@ async def _task_jobs(ctx: Ctx, row: dict[str, Any]) -> list[tuple[str, UUID]]:
                  for t in x["task_ids"]}
         return [("check_engineering", t) for t in tasks]
     return []
-
-

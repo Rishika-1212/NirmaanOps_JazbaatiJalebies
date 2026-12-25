@@ -67,9 +67,6 @@ _MATERIAL_KINDS = frozenset(
 _NOT_AMOUNTS = frozenset({UnitCode.PERSON, UnitCode.DAY, UnitCode.HOUR, UnitCode.MM})
 
 
-# --------------------------------------------------------------------------
-# Finance questions
-# --------------------------------------------------------------------------
 
 _FINANCE_WORDS = frozenset(
     canonical_text(word)
@@ -98,14 +95,10 @@ def must_refuse_finance(role: Role, text: str) -> bool:
     )
 
 
-# --------------------------------------------------------------------------
-# Dates
-# --------------------------------------------------------------------------
 
 _TODAY = frozenset(map(canonical_text, ("aaj", "today", "आज")))
 _YESTERDAY = frozenset(map(canonical_text, ("yesterday", "काल")))
 _TOMORROW = frozenset(map(canonical_text, ("tomorrow", "udya", "उद्या")))
-# Hindi "kal" is both yesterday and tomorrow; "parso" is two days either way.
 _EITHER_WAY = frozenset(map(canonical_text, ("kal", "कल", "parso", "परसों", "parva", "परवा")))
 _ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _LOCAL_DATE = re.compile(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b")
@@ -147,9 +140,6 @@ def _safe_date(year: int, month: int, day: int) -> date | None:
         return None
 
 
-# --------------------------------------------------------------------------
-# From a model candidate to drafts
-# --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,7 +189,6 @@ class Interpreter:
         self._master = master
         self._scope = scope
 
-    # -- lookups --------------------------------------------------------------
 
     async def _find(self, name: SlotName, text: str) -> tuple[tuple[str, str], ...]:
         org, site = self._scope.principal.org_id, self._scope.site_id
@@ -232,7 +221,6 @@ class Interpreter:
         )
         return next((m for m in found if m.material_id == material_id), None)
 
-    # -- whole turn -----------------------------------------------------------
 
     async def interpret(self, candidate: TurnCandidate) -> Interpretation:
         transcript = canonical_text(candidate.transcript)
@@ -243,7 +231,6 @@ class Interpreter:
         for part in candidate.parts:
             clause = canonical_text(part.clause)
             kind = CommandKind(part.kind.value)
-            # An invented clause, or one amount recorded twice, is never accepted.
             if not clause or clause not in transcript:
                 continue
             if kind in _MATERIAL_KINDS:
@@ -254,7 +241,6 @@ class Interpreter:
             draft = await self._draft(kind, clause, part)
             drafts.append(draft)
             covered.append(clause)
-        # Anything countable that no accepted clause covers is told to the user.
         for quantity in normalise(transcript).quantities:
             if quantity.unit in {UnitCode.MM, UnitCode.DAY, UnitCode.HOUR}:
                 continue
@@ -272,7 +258,6 @@ class Interpreter:
         draft = self._with_quantity(draft, quantity)
         heard = printed_decimal(part.count.value)
         if heard is not None and draft.value(SlotName.COUNT) not in (None, heard):
-            # The model and the number grammar heard different numbers.
             options = (draft.value(SlotName.COUNT), heard)
             draft = draft.with_slot(_missing(SlotName.COUNT)).model_copy(
                 update={"count_candidates": options}
@@ -342,7 +327,6 @@ class Interpreter:
         )
         if not said_one_bag:
             return draft
-        # "40 kg ki bori aayi": one bag, provided only one material fits the pack.
         if slot.value is None and text is None:
             options = await self._master.materials_with_pack(
                 org_id=self._scope.principal.org_id,
@@ -364,7 +348,6 @@ class Interpreter:
             return draft
         return draft.with_slot(_set(SlotName.COUNT, Decimal(1), SlotProvenance.INFERRED))
 
-    # -- answers to a question --------------------------------------------------
 
     async def answer(
         self, draft: PartDraft, slot: SlotName, text: str, how: SlotProvenance
@@ -421,7 +404,6 @@ class Interpreter:
             update={"count_candidates": ()}
         )
 
-    # -- corrections ------------------------------------------------------------
 
     async def correct(
         self, drafts: tuple[PartDraft, ...], text: str
@@ -489,7 +471,6 @@ class Interpreter:
         old = drafts[index]
         is_bag = old.value(SlotName.UNIT) == UnitCode.BAG.value
         if is_bag and quantity.unit is UnitCode.KG:
-            # "50 kilo wali" changes the bag; a plain "50 kilo" is unclear.
             if quantity.value is None or not _DESCRIBES_BAG.search(canonical_text(text)):
                 return None
             if not 0 < quantity.value <= MAX_PACK_KG:
@@ -519,7 +500,6 @@ class Interpreter:
             new = new.with_slot(slot).model_copy(update={"material_hint": quantity.material})
         return _replace(drafts, index, new)
 
-    # -- choices ------------------------------------------------------------------
 
     async def choices(self, draft: PartDraft, slot: SlotName) -> tuple[Choice, ...]:
         """At most three tappable answers; empty when any list would be a guess."""
@@ -632,9 +612,6 @@ def _answer_unit(draft: PartDraft, text: str, how: SlotProvenance) -> PartDraft 
     return updated.model_copy(update={"brass_basis": basis})
 
 
-# --------------------------------------------------------------------------
-# Which question comes next
-# --------------------------------------------------------------------------
 
 _REQUIRED: Final[Mapping[CommandKind, frozenset[SlotName]]] = {
     CommandKind.RECORD_RECEIPT: frozenset(
@@ -699,9 +676,6 @@ async def build_question(
     )
 
 
-# --------------------------------------------------------------------------
-# Payload and read-back
-# --------------------------------------------------------------------------
 
 
 def build_payload(drafts: Sequence[PartDraft], site_id: str) -> CommandPayload:
@@ -790,9 +764,6 @@ def _line(draft: PartDraft, language: Language, today: date) -> str:
     return line
 
 
-# --------------------------------------------------------------------------
-# The eight confirmation checks
-# --------------------------------------------------------------------------
 
 
 class ConfirmationFailure(StrEnum):

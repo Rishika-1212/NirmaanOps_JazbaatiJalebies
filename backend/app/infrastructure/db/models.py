@@ -69,7 +69,6 @@ class Base(DeclarativeBase):
     }
 
 
-# --------------------------------------------------------------------------- column helpers
 def ref(table: str, *, nullable: bool = False) -> Any:
     """Link to another tenant table; _link_tenant_tables() adds the key and its index."""
     return mapped_column(UUID(as_uuid=True), nullable=nullable, info={"ref": table})
@@ -127,7 +126,6 @@ def no_double_booking(name: str, resource: str) -> ExcludeConstraint:
     )
 
 
-# --------------------------------------------------------------------------- mixins
 class Row:
     id: Mapped[uuid.UUID] = mapped_column(
         primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
@@ -169,7 +167,6 @@ class Reversible(Ledger):
         )
 
 
-# =========================================================================== 1. Tenancy (5)
 class Organization(Row, Base):
     __tablename__ = "organizations"
     __table_args__ = (CheckConstraint("payroll_day BETWEEN 1 AND 31", name="payroll_day_range"),)
@@ -177,10 +174,8 @@ class Organization(Row, Base):
     name: Mapped[str]
     status: Mapped[str] = choice("ACTIVE", "SUSPENDED", default="ACTIVE")
     timezone: Mapped[str] = mapped_column(server_default="Asia/Kolkata")
-    # A key of contracts/config/industry_templates.json, so new templates need no migration.
     industry_template: Mapped[str]
     payroll_cycle: Mapped[str] = choice("WEEKLY", "FORTNIGHTLY", "MONTHLY", default="WEEKLY")
-    # Weekday 1-7 (Monday first) for weekly and fortnightly cycles, day of month for monthly.
     payroll_day: Mapped[int] = mapped_column(SmallInteger, server_default=text("6"))
     is_sandbox: Mapped[bool] = flag()
     updated_at: Mapped[datetime] = mapped_column(
@@ -208,7 +203,6 @@ class User(Editable, Base):
     )
 
     full_name: Mapped[str]
-    # Unique across organisations: sign-in and WhatsApp find the tenant from the phone number.
     phone: Mapped[str] = mapped_column(unique=True)
     email: Mapped[str | None]
     google_sub: Mapped[str | None] = mapped_column(unique=True)
@@ -225,7 +219,6 @@ class UserSiteRole(Tenant, Base):
 
     user_id: Mapped[uuid.UUID] = ref("users")
     role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("roles.id"))
-    # NULL means every site of the organisation.
     site_id: Mapped[uuid.UUID | None] = ref("sites", nullable=True)
 
 
@@ -239,7 +232,6 @@ class AuthSession(Tenant, Base):
     user_agent: Mapped[str | None]
 
 
-# =========================================================================== 2. Projects (7)
 class Project(Importable, Base):
     __tablename__ = "projects"
     __table_args__ = (UniqueConstraint("org_id", "code"),)
@@ -304,7 +296,6 @@ class SpecMaterialCoefficient(Tenant, Base):
 
     spec_version_id: Mapped[uuid.UUID] = ref("spec_versions")
     material_id: Mapped[uuid.UUID] = ref("materials")
-    # Material (in its base unit) per one output unit of work.
     output_unit_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("units.id"))
     qty_per_unit: Mapped[Decimal] = mapped_column(FACTOR)
     wastage_factor: Mapped[Decimal] = mapped_column(FACTOR, server_default=text("1"))
@@ -365,7 +356,6 @@ class CuringRecord(Reversible, Base):
     logged_by: Mapped[uuid.UUID] = ref("users")
 
 
-# =========================================================================== 3. Procurement (12)
 class Unit(Row, Base):
     """Global and read-only for the application."""
 
@@ -498,7 +488,6 @@ class ReceiptLine(Ledger, Base):
     purchase_order_line_id: Mapped[uuid.UUID | None] = ref("purchase_order_lines", nullable=True)
     material_id: Mapped[uuid.UUID] = ref("materials")
     unit_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("units.id"))
-    # Negative on the lines of a reversing receipt.
     received_qty: Mapped[Decimal] = mapped_column(QTY)
     rejected_qty: Mapped[Decimal] = mapped_column(QTY, server_default=text("0"))
     accepted_qty_base: Mapped[Decimal] = mapped_column(QTY)
@@ -567,7 +556,6 @@ class VendorPriceBaseline(Ledger, Base):
     window_end: Mapped[date]
 
 
-# =========================================================================== 4. Inventory (4)
 class InventoryEvent(Reversible, Base):
     """The stock ledger: stock is the sum of qty_delta_base."""
 
@@ -658,13 +646,11 @@ class StockBalance(Tenant, Base):
     )
 
 
-# =========================================================================== 5. Evidence and AI (6)
 class MediaEvidence(Ledger, Base):
     __tablename__ = "media_evidence"
     __table_args__ = (
         CheckConstraint("size_bytes > 0", name="size_positive"),
         CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_hex"),
-        # Not unique: the same photo sent twice is itself a risk signal.
         Index("ix_media_evidence_sha256", "org_id", "sha256"),
     )
 
@@ -772,7 +758,6 @@ class PendingAction(Editable, Base):
     result: Mapped[dict[str, Any] | None] = json_object(nullable=True)
 
 
-# =========================================================================== 6. Risk and audit (5)
 SEVERITIES = ("INFO", "WARN", "CRITICAL")
 
 
@@ -805,7 +790,6 @@ class RiskCase(Editable, Base):
     )
 
     site_id: Mapped[uuid.UUID | None] = ref("sites", nullable=True)
-    # Identifies the problem (for example rule + site + material), so repeats join one case.
     case_key: Mapped[str]
     title: Mapped[str]
     severity: Mapped[str] = choice(*SEVERITIES)
@@ -857,7 +841,6 @@ class ChangeEvent(Ledger, Base):
     request_id: Mapped[str | None]
 
 
-# =========================================================================== 7. Workforce and funding (8)
 class Worker(Importable, Base):
     __tablename__ = "workers"
     __table_args__ = (
@@ -866,7 +849,6 @@ class Worker(Importable, Base):
     )
 
     full_name: Mapped[str]
-    # A key of contracts/config/skill_synonyms.json.
     skill_code: Mapped[str]
     phone: Mapped[str | None]
     daily_wage: Mapped[Decimal] = mapped_column(MONEY)
@@ -985,7 +967,6 @@ class DailyBrief(Editable, Base):
         UniqueConstraint("org_id", "site_id", "brief_date", "lang", postgresql_nulls_not_distinct=True),
     )
 
-    # NULL is the brief for the whole organisation.
     site_id: Mapped[uuid.UUID | None] = ref("sites", nullable=True)
     brief_date: Mapped[date]
     lang: Mapped[str] = choice(*LANGUAGES)
@@ -1007,7 +988,6 @@ class DeliveryHandshake(Ledger, Base):
     confirmed_by: Mapped[uuid.UUID | None] = ref("users", nullable=True)
 
 
-# =========================================================================== 8. Integrations (6)
 class TallyExport(Editable, Base):
     __tablename__ = "tally_exports"
     __table_args__ = (CheckConstraint("period_end >= period_start", name="dates_in_order"),)
@@ -1035,11 +1015,9 @@ class TallyExportItem(Editable, Base):
 class WhatsappMessage(Editable, Base):
     __tablename__ = "whatsapp_messages"
     __table_args__ = (
-        # Meta redelivers webhooks; this makes handling one twice impossible.
         UniqueConstraint("wa_message_id", "direction"),
     )
 
-    # NULL for an outbound message until Meta returns its ID.
     wa_message_id: Mapped[str | None]
     direction: Mapped[str] = choice("INBOUND", "OUTBOUND")
     user_id: Mapped[uuid.UUID | None] = ref("users", nullable=True)
@@ -1090,7 +1068,6 @@ class OutboxEvent(Tenant, Base):
         ),
     )
 
-    # Doubles as the Celery task name.
     event_type: Mapped[str]
     queue: Mapped[str] = choice("interactive", "documents", "rules", "exports")
     aggregate_type: Mapped[str]
@@ -1100,7 +1077,6 @@ class OutboxEvent(Tenant, Base):
     published_at: Mapped[datetime | None]
 
 
-# =========================================================================== 9. Extensions (4)
 class UserPreference(Editable, Base):
     __tablename__ = "user_preferences"
     __table_args__ = (
@@ -1111,7 +1087,6 @@ class UserPreference(Editable, Base):
 
     user_id: Mapped[uuid.UUID] = ref("users")
     theme: Mapped[str] = choice("SYSTEM", "LIGHT", "DARK", default="SYSTEM")
-    # An accent key of contracts/design-tokens.json.
     accent: Mapped[str] = mapped_column(server_default="primary_coral")
     auto_speak_replies: Mapped[bool] = flag(True)
     hands_free_followup: Mapped[bool] = flag()
@@ -1132,7 +1107,6 @@ class SiteEquipment(Importable, Base):
     status: Mapped[str] = choice(
         "AVAILABLE", "IN_USE", "BREAKDOWN", "MAINTENANCE", "RETIRED", default="AVAILABLE"
     )
-    # What renting a replacement would cost per day; used when weighing scenarios.
     daily_rental_alt_cost: Mapped[Decimal | None] = mapped_column(MONEY)
     operator_worker_id: Mapped[uuid.UUID | None] = ref("workers", nullable=True)
 
@@ -1172,7 +1146,6 @@ class SiteExpense(Reversible, Base):
     logged_by: Mapped[uuid.UUID] = ref("users")
 
 
-# --------------------------------------------------------------------------- finishing touches
 def _link_tenant_tables(metadata: MetaData) -> None:
     """Turns ref() markers into composite foreign keys, with the indexes they need."""
     tables = metadata.tables

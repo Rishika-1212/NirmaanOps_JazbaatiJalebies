@@ -7,7 +7,6 @@ import importlib
 import httpx
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-# Importing these registers every command.
 from app.application import (  # noqa: F401
     buying,
     conversations,

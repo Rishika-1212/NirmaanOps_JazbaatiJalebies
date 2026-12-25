@@ -19,8 +19,6 @@ celery_app = Celery("nirmaanops", broker=settings.redis_url.get_secret_value(), 
 celery_app.conf.update(
     task_default_queue="interactive",
     task_ignore_result=True,
-    # Acknowledge after the work is done, so a crashed worker's job runs again. Tasks must
-    # therefore be idempotent.
     task_acks_late=True,
     task_reject_on_worker_lost=True,
     worker_prefetch_multiplier=1,
@@ -30,7 +28,6 @@ celery_app.conf.update(
         "relay-outbox": {
             "task": "platform.relay_outbox",
             "schedule": settings.outbox_poll_seconds,
-            # Do not let runs pile up while the worker is busy or down.
             "options": {"queue": "interactive", "expires": settings.outbox_poll_seconds},
         },
     },

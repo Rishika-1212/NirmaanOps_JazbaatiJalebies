@@ -120,7 +120,6 @@ class TwistParser:
         )
         batch = result.candidate
         assert isinstance(batch, TwistPrimitiveBatch)
-        # For typed input the original is the source, whatever the model echoed.
         source = text if text is not None else batch.source_text
         resolver = _Resolver(self._master, org_id, site_id, today, canonical_text(source))
         resolved: list[ResolvedPrimitive] = []
@@ -256,7 +255,6 @@ class _Resolver:
         if seen not in clause:
             raise _RefuseError(RefusalCode.NOT_IN_SOURCE)
         found = normalise(seen).quantities
-        # A limit in bags is meaningful without a pack size; everything else is not.
         tolerated = {IssueCode.PACK_SIZE_REQUIRED}
         if (
             len(found) != 1

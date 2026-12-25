@@ -79,7 +79,6 @@ def score_field(
     return FieldScore(score=score, band=band, shown_value=shown)
 
 
-# -- Format checks ------------------------------------------------------------
 
 _GSTIN = re.compile(r"\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]")
 _ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -105,7 +104,6 @@ def _is_date(text: str | None) -> bool:
         return False
 
 
-# -- Whole document -------------------------------------------------------------
 
 _INSTRUCTION = re.compile(
     r"\b(approve|ignore|disregard|override|bypass|system prompt|mark (it )?as paid|"

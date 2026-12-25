@@ -127,7 +127,6 @@ class ExtractionPort(Protocol):
         ...
 
 
-# -- Media checks shared by every provider ------------------------------------
 
 _SIGNATURES: Final[dict[str, tuple[tuple[int, bytes], ...]]] = {
     "audio/wav": ((0, b"RIFF"),),

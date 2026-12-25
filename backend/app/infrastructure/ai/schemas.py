@@ -29,7 +29,6 @@ class FieldSeen(AIModel):
 NOT_SEEN = FieldSeen(value=None, text_seen=None, legible=False)
 
 
-# -- Spoken turn -------------------------------------------------------------
 
 
 class TurnIntent(StrEnum):
@@ -66,7 +65,6 @@ class TurnCandidate(AIModel):
     parts: tuple[TurnPart, ...] = Field(max_length=8)
 
 
-# -- Challan or bill ---------------------------------------------------------
 
 
 class DocumentType(StrEnum):
@@ -96,7 +94,6 @@ class DocumentCandidate(AIModel):
     other_text: tuple[str, ...] = Field(max_length=20)
 
 
-# -- Organizer twist ---------------------------------------------------------
 
 
 class EntityType(StrEnum):
@@ -215,7 +212,6 @@ class TwistPrimitiveBatch(AIModel):
 Candidate = TurnCandidate | DocumentCandidate | TwistPrimitiveBatch
 
 
-# -- Wire schema -------------------------------------------------------------
 
 _WIRE_KEYWORDS = frozenset(
     {

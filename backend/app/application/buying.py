@@ -79,7 +79,6 @@ class BillDecision(Strict):
     note: Text | None = None
 
 
-# ---- purchase orders
 
 async def _per_stock_unit(ctx: Ctx, line: PricedLine) -> tuple[Decimal, Decimal]:
     """Quantity and rate in the material's stock unit. ₹400 a bag of 50 kg is ₹8 a kg."""
@@ -126,7 +125,6 @@ async def cancel_po(ctx: Ctx, p: PoRef) -> Done:
     return Done(after)
 
 
-# ---- receipts
 
 @command("receipt.create", ReceiptCreate, STORE, draftable=True)
 async def create_receipt(ctx: Ctx, p: ReceiptCreate) -> Done:
@@ -145,7 +143,6 @@ async def create_receipt(ctx: Ctx, p: ReceiptCreate) -> Done:
         media = await ctx.ref("media_assets", media_id)
         if media["status"] != "READY":
             raise conflict("UPLOAD_NOT_READY", "A photo has not finished uploading.")
-        # A photo used before, or a copy of one, proves nothing about this delivery.
         if media["phash"] and not await earlier_uses(ctx, media):
             fresh_photo = True
     shaken = await handshake_ok(ctx, p.handshake_id, "PO_DELIVERY", p.po_id) if (
@@ -217,7 +214,6 @@ async def verify_receipt(ctx: Ctx, p: ReceiptRef) -> Done:
     writer = await StockWriter.lock(ctx, [(before["site_id"], x["material_id"]) for x in lines])
     for line in lines:
         balance = writer.balance(before["site_id"], line["material_id"])
-        # Some of it may have been used already; only what is still there can be verified.
         qty = min(line["qty"], balance.book - balance.verified)
         if qty > 0:
             await writer.post(EventType.RECEIPT_VERIFIED, qty, before["site_id"],
@@ -227,7 +223,6 @@ async def verify_receipt(ctx: Ctx, p: ReceiptRef) -> Done:
     return Done(after)
 
 
-# ---- bills
 
 async def _price_points(ctx: Ctx, material_id: UUID, before: date) -> list[pricing.PricePoint]:
     """Approved purchases of this material in the last 30 days."""
@@ -262,11 +257,8 @@ async def create_bill(ctx: Ctx, p: BillCreate) -> Done:
     media = await ctx.ref("media_assets", p.media_id) if p.media_id else None
     org = await ctx.tx.get("orgs", ctx.principal.org_id)
     own_state = (org or {}).get("tally_map", {}).get("company_state_code")
-    # Without both states the split is unknown, so same-state is used and shown for review.
     tax = pricing.split_gst(p.gst_amount, vendor["state_code"] or own_state or "",
                             own_state or vendor["state_code"] or "")
-    # Amounts come from the paper's own quantity and rate, so rounding a per-kg rate cannot
-    # change the bill.
     amounts = [q(x.qty * x.rate) for x in p.lines]
     subtotal = sum(amounts, ZERO)
     bill = await ctx.tx.insert(
@@ -334,7 +326,6 @@ async def _check_line(ctx: Ctx, bill: Row, line: Row, common: dict[str, Any]) ->
         "points": checked.baseline.n, "formula_trace_json": checked.formula_trace_json,
     }
     if pricing.isolation_forest_allowed(len(points)):
-        # Advisory only: shown next to the check and never raised as a signal by itself.
         result["unusual_pattern_advisory"] = ctx.services.anomaly.is_outlier(
             [p.rate_ex_gst for p in points], line["rate"])
     await ctx.tx.update("bill_lines", line["id"], price_check=result)
@@ -402,7 +393,6 @@ async def reject_bill(ctx: Ctx, p: BillDecision) -> Done:
     return Done(after)
 
 
-# ---- reads
 
 @query(ALL)
 async def purchase_orders(ctx: Ctx, page: PageParams, site_id: UUID | None = None,
@@ -478,5 +468,3 @@ async def vendor_reliability(ctx: Ctx, vendor_id: UUID) -> Row:
     return {"vendor_id": vendor_id, "status": score.status, "drops": score.drops,
             "on_time_pct": score.on_time_pct, "fill_pct": score.fill_pct,
             "formula_trace_json": score.formula_trace_json, "landed_rates": landed}
-
-

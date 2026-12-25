@@ -123,7 +123,6 @@ class Application:
             if saved is not None:
                 done, replayed = Done(saved["response_json"], saved["response_status"]), True
             else:
-                # Lock order everywhere: pending action, then documents, then stock balances.
                 if envelope.pending_action_id is not None:
                     await self._take_pending(ctx, envelope)
                 result = await spec.handler(ctx, payload)

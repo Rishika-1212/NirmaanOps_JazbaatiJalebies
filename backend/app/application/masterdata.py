@@ -53,7 +53,6 @@ class MaterialCreate(Strict):
     name: Name
     unit: StockUnit
     category: Literal["CEMENT", "STEEL", "SAND", "AGGREGATE", "BRICK", "OTHER"] = "OTHER"
-    # Stock units in one bag, bundle or box. Left empty until known; never guessed.
     pack_size: Qty | None = None
     pack_unit: Unit | None = None
     hsn: Annotated[str, StringConstraints(pattern=r"^[0-9]{4,8}$")] | None = None
@@ -114,7 +113,6 @@ class ContractRateCreate(Strict):
     valid_to: date | None = None
 
 
-# entity -> (singular name, create model, who may write)
 MASTER: dict[str, tuple[str, type[Strict], frozenset[str]]] = {
     "projects": ("project", ProjectCreate, MANAGERS),
     "sites": ("site", SiteCreate, MANAGERS),

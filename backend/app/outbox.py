@@ -44,7 +44,6 @@ async def relay_pending_events(
                     )
                     .order_by(OutboxEvent.created_at)
                     .limit(settings.outbox_batch_size)
-                    # Several relays may run at once without taking the same row.
                     .with_for_update(skip_locked=True)
                 )
             ).all()

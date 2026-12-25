@@ -68,7 +68,6 @@ async def _orders_match_receipts(ctx: Ctx) -> list[Row]:
         got[key] = got.get(key, ZERO) + x["qty"]
     kept = {(r["po_id"], r["material_id"]): r["received_qty"] for r in await ctx.tx.totals(
         "po_lines", ["received_qty"], by=["po_id", "material_id"])}
-    # Goods received that were never on the order are flagged as a signal, not counted here.
     return [{"po_id": k[0], "material_id": k[1], "receipts": got.get(k, ZERO), "order": v}
             for k, v in sorted(kept.items()) if got.get(k, ZERO) != v]
 

@@ -29,7 +29,6 @@ class StockLine(Strict):
 
 class IssueCreate(StockLine):
     site_id: UUID
-    # Several tasks may share one issue; variance is then judged for them together.
     task_ids: Annotated[list[UUID], Field(max_length=20)] = []
     reason: Text | None = None
 
@@ -146,7 +145,6 @@ async def _manual(ctx: Ctx, p: IssueCreate, event: EventType) -> Done:
             raise invalid("task_ids", "a task is at a different site")
     qty, _ = await base_qty(ctx, p.material_id, p.qty, p.unit)
     writer = await StockWriter.lock(ctx, [(p.site_id, p.material_id)])
-    # Material coming back was already counted out, so it is as trusted as a fresh look at it.
     event_id = await writer.post(
         event, qty, p.site_id, p.material_id, verified=event is EventType.ISSUE_RETURN,
         task_ids=p.task_ids, reason=p.reason,
@@ -213,7 +211,6 @@ async def reverse(ctx: Ctx, p: EventRef) -> Done:
 @command("transfer.create", TransferCreate, STORE, draftable=True)
 async def create_transfer(ctx: Ctx, p: TransferCreate) -> Done:
     await ctx.ref("sites", p.from_site_id)
-    # The sender may not manage the destination, so only the tenant is checked there.
     if await ctx.tx.get("sites", p.to_site_id) is None:
         await ctx.ref("sites", p.to_site_id)
     qty, _ = await base_qty(ctx, p.material_id, p.qty, p.unit)

@@ -66,7 +66,6 @@ class AISettings(AIModel):
             "replay_dir": "REPLAY_DIR",
         }
         present = {f: env[n].strip() for f, n in names.items() if env.get(n, "").strip()}
-        # An unset APP_ENV must not quietly unlock replay mode.
         missing = [names[f] for f in ("app_env", "ai_mode") if f not in present]
         if missing:
             raise ValueError(f"missing required configuration: {', '.join(missing)}")

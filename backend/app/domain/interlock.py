@@ -125,8 +125,6 @@ def decide(request: Request, candidates: Sequence[Candidate]) -> Decision:
     stage("travel", too_far)
 
     blockers: list[dict[str, Any]] = []
-    # People with fewer matching skills are placed first, so a mason-carpenter is kept for
-    # whichever trade is short. Augmenting paths make the result independent of that order.
     slots = [skill for skill, count in sorted(request.gang.items()) for _ in range(count)]
     order = sorted(pool, key=lambda p: (
         len(p.skills & needed), distance.get(p.id, ZERO), p.name, str(p.id)
@@ -160,7 +158,6 @@ def decide(request: Request, candidates: Sequence[Candidate]) -> Decision:
             "book": need.book, "verified": need.verified, "usable": usable, "short_by": short,
             "in_transit_po_eta": need.in_transit_po_eta,
         }
-        # A delivery counts only if it is due by the day of work and covers the gap.
         covered = (
             short > 0 and need.in_transit_po_eta is not None
             and need.in_transit_po_eta <= request.on and need.in_transit_po_qty >= short

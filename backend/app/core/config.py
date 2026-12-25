@@ -36,7 +36,6 @@ def _require_asyncpg(url: SecretStr) -> SecretStr:
 
 
 class _EnvSettings(BaseSettings):
-    # Compose passes unset optional variables as empty strings; treat those as absent.
     model_config = SettingsConfigDict(
         env_ignore_empty=True, extra="ignore", frozen=True, hide_input_in_errors=True
     )
@@ -51,26 +50,22 @@ class MigrationSettings(_EnvSettings):
 
 
 class Settings(_EnvSettings):
-    # Core
     app_env: AppEnv
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     cors_origins: Annotated[list[str], NoDecode]
     contracts_dir: Path
 
-    # Data stores
     database_url: SecretStr
     outbox_database_url: SecretStr | None = None  # set for the worker only
     redis_url: SecretStr
     db_pool_size: int = Field(default=10, ge=1)
     db_max_overflow: int = Field(default=10, ge=0)
 
-    # Auth
     jwt_signing_key: SecretStr
     google_client_id: str | None = None
     google_client_secret: SecretStr | None = None
     google_redirect_uri: str | None = None
 
-    # Media
     storage_backend: Literal["local", "r2"] = "local"
     local_media_root: Path | None = None
     r2_endpoint: str | None = None
@@ -79,25 +74,21 @@ class Settings(_EnvSettings):
     r2_secret_access_key: SecretStr | None = None
     max_upload_mb: int = Field(default=25, ge=1)
 
-    # AI and speech
     ai_mode: Literal["live", "replay"]
     gemini_api_key: SecretStr | None = None
     gemini_model: str | None = None
     tts_provider: Literal["none", "browser", "gemini_tts"] = "none"
     tts_api_key: SecretStr | None = None
 
-    # WhatsApp
     wa_simulator_enabled: bool = False
     wa_phone_number_id: str | None = None
     wa_access_token: SecretStr | None = None
     wa_app_secret: SecretStr | None = None
     wa_verify_token: SecretStr | None = None
 
-    # Conversation
     confirm_ttl_seconds: int = Field(default=120, ge=1)
     clarify_ttl_seconds: int = Field(default=600, ge=1)
 
-    # Outbox relay
     outbox_poll_seconds: float = Field(default=2.0, gt=0)
     outbox_batch_size: int = Field(default=100, ge=1)
 

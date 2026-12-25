@@ -40,7 +40,6 @@ async def get_principal(
         raise unauthenticated()
     principal: Principal = await request.app.state.auth_service.authenticate(
         credentials.credentials)
-    # Read by the request log. Identifiers only.
     request.state.org_id = str(principal.org_id)
     request.state.user_id = str(principal.user_id)
     return principal

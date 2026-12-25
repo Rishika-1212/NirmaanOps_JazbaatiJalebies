@@ -80,7 +80,6 @@ class _Reply:
         )
         candidates = body.get("candidates") or []
         parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
-        # Empty when blocked or cut off; it then fails validation like bad JSON.
         self.text: str = "".join(
             part["text"]
             for part in parts
@@ -181,7 +180,6 @@ class _Run:
             status = "ok"
             return result
         finally:
-            # Sizes and versions only: never the transcript, document text or key.
             logger.info(
                 "ai_extraction kind=%s status=%s prompt=%s input=%s latency_ms=%d "
                 "attempts=%d tokens_in=%d tokens_out=%d",

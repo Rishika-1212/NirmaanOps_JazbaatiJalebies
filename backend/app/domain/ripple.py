@@ -147,7 +147,6 @@ def snapshot_hash(plan: Plan) -> str:
     return hashlib.sha256(body.encode()).hexdigest()
 
 
-# ------------------------------------------------------------------ mutations
 
 def _date(value: Any) -> date:
     return value if isinstance(value, date) else date.fromisoformat(str(value))
@@ -301,7 +300,6 @@ def mutate(plan: Plan, mutations: Sequence[dict[str, Any]]) -> Plan:
     return changed
 
 
-# ------------------------------------------------------------------ simulation
 
 @dataclass(slots=True)
 class Outcome:
@@ -327,7 +325,6 @@ def simulate(plan: Plan, option: str) -> Outcome:
     * ``REBALANCE``: idle people and spare stock may move to a site that is short.
     * ``HOLD``: a task that cannot start fully supplied waits, and its crew is not paid to stand by.
     """
-    # Shallow copy only the mutable stock shelves; never mutate the caller's Plan.
     stock: dict[str, dict[str, Decimal]] = {site: dict(shelf) for site, shelf in plan.stock.items()}
     tasks = [t for t in plan.tasks if t.status not in ("DONE", "CANCELLED")]
     if len(tasks) > MAX_TASKS:
@@ -351,19 +348,16 @@ def simulate(plan: Plan, option: str) -> Outcome:
     eps = Decimal("0.0001")
     seven_days = timedelta(days=7)
 
-    # Most urgent first, so contested people and stock go where a deadline is nearest.
     tasks.sort(key=lambda t: (t.deadline or date.max, -t.delay_cost_per_day, t.start, t.id))
     gang_totals = {t.id: sum(t.gang.values()) for t in tasks}
     gang_sorted = {t.id: tuple(sorted((sk, cnt) for sk, cnt in t.gang.items() if cnt > 0)) for t in tasks}
 
-    # Pre-sort workers once and bucket by skill (preserving global hire order).
     workers_sorted = sorted(plan.workers, key=_hire_order)
     workers_by_skill: dict[str, list[Worker]] = {}
     for w in workers_sorted:
         for sk in w.skills:
             workers_by_skill.setdefault(sk, []).append(w)
 
-    # Pre-index deliveries and cash items by day (past-due items collapse onto day 0).
     deliveries_by_day: dict[date, list[Delivery]] = {}
     for drop in plan.deliveries:
         key = plan.today if drop.eta < plan.today else drop.eta
@@ -374,7 +368,6 @@ def simulate(plan: Plan, option: str) -> Outcome:
         key = plan.today if item.on < plan.today else item.on
         cash_by_day[key] = cash_by_day.get(key, ZERO) + item.amount
 
-    # Index tasks by site for fast reserved-stock lookup.
     tasks_by_site: dict[str, list[Task]] = {}
     for t in tasks:
         tasks_by_site.setdefault(t.site_id, []).append(t)
@@ -407,7 +400,6 @@ def simulate(plan: Plan, option: str) -> Outcome:
         if cash_delta:
             cash += cash_delta
 
-        # Track unavailable workers for this day in O(W).
         busy: set[str] = {w.id for w in workers_sorted if w.away and _within(day, w.away)}
         on_site: dict[str, int] = {}
         tools: dict[tuple[str, str], int] = {}
@@ -549,7 +541,6 @@ def _crew_fast(
     for skill, count in gang_spec:
         bucket = workers_by_skill.get(skill, ())
         picked = 0
-        # Own site first
         for w in bucket:
             if w.site_id == site_id and w.id not in busy and w.id not in used:
                 used.add(w.id)
@@ -557,7 +548,6 @@ def _crew_fast(
                 picked += 1
                 if picked == count:
                     break
-        # Borrow from other sites if allowed and short
         if can_borrow and picked < count:
             for w in bucket:
                 if w.site_id != site_id and w.id not in busy and w.id not in used:
@@ -600,7 +590,6 @@ def _crew(
     return crew, share
 
 
-# ------------------------------------------------------------------ comparison
 
 def _rank_key(mode: str) -> Callable[[Outcome], tuple[Any, ...]]:
     def key(o: Outcome) -> tuple[Any, ...]:

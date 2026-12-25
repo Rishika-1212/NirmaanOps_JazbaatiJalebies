@@ -24,14 +24,12 @@ MONEY = frozenset({"OWNER", "ACCOUNTANT", SYSTEM})
 STORE = ENGINEERS | FIELD_ROLES
 SITE = ENGINEERS | {"SUPERVISOR"}
 
-# Removed from every response to a supervisor or storekeeper, at any depth.
 FINANCIAL_FIELDS = frozenset({
     "rate", "daily_rate", "contracted_rate", "amount", "total", "subtotal", "tax", "cgst", "sgst",
     "igst", "gst_amount", "labour_cost", "net_payable", "advance_recovery", "delay_cost_per_day",
     "gross_ex_gst", "net_ra", "output_gst_payable", "landed_rate", "cash", "cash_short_on",
     "cash_shortfall", "other_charges", "credit_days", "credit_stop", "baseline_rate",
 })
-# Never leaves the server for anyone.
 SECRET_FIELDS = frozenset({
     "org_id", "code_hash", "secret_hash", "google_sub", "storage_key", "phash",
     "failed_attempts", "locked_until", "request_hash",

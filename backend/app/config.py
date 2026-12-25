@@ -126,7 +126,6 @@ class Settings:
             google_redirect_uri=_first(env, "GOOGLE_REDIRECT_URI") or None,
         )
 
-        # Normalize to asyncpg driver for production & async SQLAlchemy consistency.
         normalized_db_url = re.sub(
             r"^postgres(ql)?(\+\w+)?://", "postgresql+asyncpg://", database_url_raw
         )

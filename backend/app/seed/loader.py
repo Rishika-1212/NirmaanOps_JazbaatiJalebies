@@ -45,7 +45,6 @@ class SeedError(ValueError):
     """The input data is wrong; the message names the sheet and row."""
 
 
-# ------------------------------------------------------------------------------- reading
 def read_sheets(path: Path) -> dict[str, Rows]:
     if path.is_dir():
         sheets = {file.stem: _read_csv(file) for file in sorted(path.glob("*.csv"))}
@@ -96,7 +95,6 @@ def _as_text(row: dict[Any, Any]) -> dict[str, str]:
     return result
 
 
-# ------------------------------------------------------------------------------- loading
 class SeedLoader:
     def __init__(self, connection: AsyncConnection, contracts_dir: Path, today: date) -> None:
         self._connection = connection
@@ -163,7 +161,6 @@ class SeedLoader:
         if name in table.c:
             return name, self._parse(table, name, text)
         stem, _, kind = name.rpartition("_")
-        # site_key fills site_id; approved_by_key fills approved_by.
         column = next((table.c[n] for n in (f"{stem}_id", stem) if n in table.c), None)
         if column is None:
             raise SeedError("no such column")

@@ -234,7 +234,6 @@ async def assistant_ask(
     locale = body.locale.strip().lower() or "en"
     route, highlight_key = _pick_route(question)
 
-    # Gather live DB snapshot scoped to the user's org
     overview = await app.query(principal, cockpit_compat.overview)
     stock_rows = await app.query(principal, cockpit_compat.stock_list_view)
     wf = await app.query(principal, cockpit_compat.workforce_view)

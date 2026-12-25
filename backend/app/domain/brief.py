@@ -11,7 +11,6 @@ from app.domain.common import DomainError, plain
 
 MAX_WORDS = 110
 
-# Most important first: later lines are dropped when the brief would be too long.
 LINES: Mapping[str, tuple[tuple[str, str], ...]] = {
     "en": (
         ("cash_short_on", "Cash falls short on {cash_short_on} by ₹{cash_shortfall}."),

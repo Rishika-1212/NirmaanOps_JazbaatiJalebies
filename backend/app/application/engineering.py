@@ -168,7 +168,6 @@ async def task_variance(ctx: Ctx, task_id: UUID) -> Row:
     await ctx.ref("tasks", task_id)
     cement = [m["id"] for m in await ctx.tx.find("materials", {"category": "CEMENT"})]
     group, rows = await _tasks_sharing_issues(ctx, task_id, cement)
-    # Issues lower the book, returns and reversals raise it, so the negated sum is net use.
     used = -sum((r["book_delta"] for r in rows), ZERO)
     tasks = [await ctx.ref("tasks", t) for t in sorted(group)]
     expected = []
@@ -200,7 +199,6 @@ async def check_task(ctx: Ctx, task_id: UUID) -> None:
         return
     result = await task_variance(ctx, task_id)
     others = await ctx.tx.find("tasks", {"id__in": result["task_ids"]})
-    # Work in progress always looks low, so wait until every task in the group is done.
     if result["status"] == "WITHIN_EXPECTED" or any(t["status"] != "DONE" for t in others):
         return
     first = min(result["task_ids"])
@@ -232,7 +230,6 @@ async def check_productivity(ctx: Ctx, task_id: UUID) -> None:
         )
 
 
-# ---- curing
 
 @command("curing.start", PourCreate, SITE, draftable=True)
 async def start_curing(ctx: Ctx, p: PourCreate) -> Done:
@@ -240,7 +237,6 @@ async def start_curing(ctx: Ctx, p: PourCreate) -> Done:
     if p.pour_date > ctx.today:
         raise invalid("pour_date", "is in the future")
     spec = await spec_for(ctx, task)
-    # The version used is pinned, so approving a new spec later does not move this date.
     row = await ctx.tx.insert(
         "curing_records", site_id=task["site_id"], task_id=task["id"], spec_id=spec.id,
         pour_date=p.pour_date, curing_days=spec.curing_days, created_by=ctx.principal.user_id,

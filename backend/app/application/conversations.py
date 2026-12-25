@@ -66,7 +66,6 @@ class DraftRef(Strict):
 class TurnRequest(Strict):
     text: Annotated[str, StringConstraints(min_length=1, max_length=4000)] | None = None
     media_id: UUID | None = None
-    # Browser recordings carry no length of their own, so the client states it.
     duration_ms: Annotated[int, Field(ge=1, le=600_000)] | None = None
 
 
@@ -135,7 +134,6 @@ async def save_turn(ctx: Ctx, p: TurnSave) -> Done:
         text=p.reply, pending_action_id=draft["id"] if draft else None)
     await ctx.tx.update("conversations", p.conversation_id, last_turn_at=ctx.now,
                         title=conversation["title"] or p.text[:80])
-    # The audit row notes that a turn happened. What was said stays only in the turn itself.
     await ctx.record("conversation", p.conversation_id,
                      {"has_draft": draft is not None, "ai_mode": p.ai_mode})
     return Done({"turn": reply, "user_turn": said, "pending_action": draft,
@@ -174,7 +172,6 @@ async def cancel_draft(ctx: Ctx, p: DraftRef) -> Done:
     return Done(after)
 
 
-# ---- reads
 
 @query(ALL)
 async def conversations(ctx: Ctx, page: PageParams) -> Page:
@@ -228,7 +225,6 @@ async def turn_input(ctx: Ctx, text: str, conversation_id: UUID | None = None) -
     )
 
 
-# ---- flows that call a model. The model runs outside any database transaction.
 
 def _envelope(app: Application, principal: Principal, name: str, payload: dict[str, Any],
               key: str, src: Trigger, occurred_at: datetime | None = None,
@@ -269,7 +265,6 @@ async def take_turn(app: Application, principal: Principal, conversation_id: UUI
         return await app.execute(
             _envelope(app, principal, "conversation.save_turn", payload, key, "voice"), principal)
     except AppError as exc:
-        # The same request may have finished first with a slightly different transcript.
         if exc.code == "IDEMPOTENCY_CONFLICT" and (
                 saved := await _saved_turn(app, principal, conversation_id, request, key)):
             return saved

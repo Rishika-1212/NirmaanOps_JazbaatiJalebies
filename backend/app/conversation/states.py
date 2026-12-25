@@ -44,7 +44,6 @@ _S = ConversationState
 ALLOWED_TRANSITIONS: Final[Mapping[ConversationState, frozenset[ConversationState]]] = (
     MappingProxyType(
         {
-            # Typed text, taps and photos skip the microphone.
             _S.IDLE: frozenset({_S.LISTENING, _S.UNDERSTANDING}),
             _S.LISTENING: frozenset(
                 {_S.TRANSCRIBING, _S.IDLE, _S.CANCELLED, _S.FAILED, _S.PENDING_SYNC}
@@ -58,7 +57,6 @@ ALLOWED_TRANSITIONS: Final[Mapping[ConversationState, frozenset[ConversationStat
                     _S.PENDING_SYNC,
                 }
             ),
-            # IDLE: a read-only question was answered, or a request was refused.
             _S.UNDERSTANDING: frozenset(
                 {
                     _S.NEEDS_CLARIFICATION,
@@ -68,7 +66,6 @@ ALLOWED_TRANSITIONS: Final[Mapping[ConversationState, frozenset[ConversationStat
                     _S.FAILED,
                 }
             ),
-            # IDLE: the question limit was reached and a PM draft was left.
             _S.NEEDS_CLARIFICATION: frozenset(
                 {
                     _S.LISTENING,
@@ -80,8 +77,6 @@ ALLOWED_TRANSITIONS: Final[Mapping[ConversationState, frozenset[ConversationStat
                     _S.FAILED,
                 }
             ),
-            # UNDERSTANDING: a correction, which must produce a new version.
-            # PENDING_SYNC: confirmed on the phone while offline.
             _S.AWAITING_CONFIRMATION: frozenset(
                 {
                     _S.EXECUTING,
@@ -95,14 +90,11 @@ ALLOWED_TRANSITIONS: Final[Mapping[ConversationState, frozenset[ConversationStat
             ),
             _S.EXECUTING: frozenset({_S.COMMITTED, _S.FAILED}),
             _S.COMMITTED: frozenset({_S.IDLE, _S.LISTENING}),
-            # A retry needs a fresh read-back, so it cannot jump to EXECUTING.
             _S.FAILED: frozenset(
                 {_S.IDLE, _S.LISTENING, _S.UNDERSTANDING, _S.AWAITING_CONFIRMATION}
             ),
             _S.CANCELLED: frozenset({_S.IDLE, _S.LISTENING}),
             _S.EXPIRED: frozenset({_S.IDLE, _S.LISTENING, _S.UNDERSTANDING}),
-            # TRANSCRIBING: queued audio. EXECUTING: queued, already confirmed
-            # action. AWAITING_CONFIRMATION: the queued action went stale.
             _S.PENDING_SYNC: frozenset(
                 {
                     _S.TRANSCRIBING,
@@ -117,8 +109,6 @@ ALLOWED_TRANSITIONS: Final[Mapping[ConversationState, frozenset[ConversationStat
     )
 )
 
-# The table alone already blocks these. They are named so that nobody can widen
-# the table by accident, and so the rejection explains itself.
 PROHIBITED_TRANSITIONS: Final[Mapping[tuple[ConversationState, ConversationState], str]] = (
     MappingProxyType(
         {

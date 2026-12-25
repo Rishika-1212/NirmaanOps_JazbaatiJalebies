@@ -36,7 +36,6 @@ class AttendanceMark(Strict):
     site_id: UUID
     on_date: date | None = None
     entries: Annotated[list[AttendanceLine], Field(min_length=1, max_length=500)]
-    # Optional cross-check: the skill counts the supervisor called out must match the total.
     by_skill: dict[str, Annotated[int, Field(ge=0)]] | None = None
 
 
@@ -73,7 +72,6 @@ class HandshakeVerify(Strict):
     code: Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]
 
 
-# ---- attendance
 
 @command("attendance.mark", AttendanceMark, SITE, draftable=True)
 async def mark_attendance(ctx: Ctx, p: AttendanceMark) -> Done:
@@ -87,7 +85,6 @@ async def mark_attendance(ctx: Ctx, p: AttendanceMark) -> Done:
     if p.by_skill is not None:
         check_skill_counts(len(p.entries), p.by_skill)
     rows = []
-    # Fixed order, so two people marking the same gang cannot deadlock.
     for entry in sorted(p.entries, key=lambda e: e.worker_id):
         worker = await ctx.tx.get("workers", entry.worker_id, lock=True)
         if worker is None or not (
@@ -133,7 +130,6 @@ async def _check_fatigue(ctx: Ctx, worker: Row, on_date: date, site_id: UUID) ->
         )
 
 
-# ---- wages
 
 async def payroll_lines(ctx: Ctx, start: date, end: date) -> list[Row]:
     rows = await ctx.tx.find("attendance", {"on_date__gte": start, "on_date__lte": end})
@@ -221,7 +217,6 @@ async def close_payroll(ctx: Ctx, p: PayrollClose) -> Done:
     return Done(run, 201)
 
 
-# ---- assignments
 
 async def _candidates(ctx: Ctx, on: date, only: list[UUID] | None = None) -> list[
     interlock.Candidate]:
@@ -331,7 +326,6 @@ async def cancel_assignment(ctx: Ctx, p: AssignmentRef) -> Done:
     return Done(after)
 
 
-# ---- handovers
 
 def _show_otp(ctx: Ctx, body: Any) -> Any:
     otp = ctx.services.codes.otp(UUID(body["id"]))
@@ -380,12 +374,10 @@ async def verify_handshake(ctx: Ctx, p: HandshakeVerify) -> Done:
         "BLOCKED": "Too many wrong tries. Ask for a new code.",
         "ALREADY_USED": "This code was already used.",
     }
-    # The attempt is saved even though the caller gets an error.
     return Done(body, error=conflict(f"HANDSHAKE_{result}", errors[result])
                 if result in errors else None)
 
 
-# ---- reads
 
 @query(ALL)
 async def attendance(ctx: Ctx, page: PageParams, site_id: UUID | None = None,

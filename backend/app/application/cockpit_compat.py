@@ -434,7 +434,6 @@ async def workforce_view(ctx: Ctx) -> Row:
     workers = await ctx.tx.find("workers", scope, order="name")
     tasks_map = {t["id"]: t for t in await ctx.tx.find("tasks", scope)}
 
-    # Compute real 7-day hours, consecutive working days, and fatigue per worker.
     week_start = ctx.today - timedelta(days=6)
     att_rows = await ctx.tx.find(
         "attendance",
@@ -488,7 +487,6 @@ async def workforce_view(ctx: Ctx) -> Row:
             "daily_rate": w.get("daily_rate") if ctx.principal.can_view_financials else None,
         })
 
-    # Real active assignments with interlock summary.
     raw_assignments = await ctx.tx.find(
         "assignments",
         {**scope, "status": "ACTIVE"},

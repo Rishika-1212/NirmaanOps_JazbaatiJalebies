@@ -71,7 +71,6 @@ class Workbooks:
         kind = path.suffix.lower()
         if kind == ".xlsx":
             _check_zip(content)
-            # Formulas stay as text such as "=A1", so the importer can refuse them.
             book = load_workbook(io.BytesIO(content), read_only=True, data_only=False)
             try:
                 return {_name(s.title): _rows([

@@ -33,8 +33,6 @@ logger = logging.getLogger(__name__)
 TTS_TIMEOUT_SECONDS: Final = 8.0
 PCM_RATE: Final = 24_000
 
-# Fixed sentences only. Anything with a number or a name is synthesised, so a clip
-# can never speak a different quantity from the one on screen.
 PRERECORDED_KEYS: Final = frozenset(
     {
         PhraseKey.OUTCOME_COMMITTED,
@@ -65,7 +63,6 @@ PRERECORDED_KEYS: Final = frozenset(
         PhraseKey.ERROR_TOO_LONG,
     }
 )
-# Hinglish is spoken by a Hindi voice.
 _VOICE_LANGUAGE: Final[Mapping[Language, str]] = {
     Language.MR: "mr-IN",
     Language.HI: "hi-IN",

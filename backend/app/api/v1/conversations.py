@@ -58,7 +58,6 @@ async def sync_drafts(body: conversations.SyncRequest, app: App,
     return JSONResponse(await conversations.sync(app, principal, body), headers=NO_STORE)
 
 
-# ---- media
 
 @router.post("/media/uploads", status_code=201)
 async def create_upload(body: media.UploadCreate, app: App, principal: CurrentPrincipal,
@@ -84,7 +83,6 @@ read(router, "/evidence-links", media.evidence)
 write(router, "POST", "/evidence-links", "evidence.link", 201)
 
 
-# ---- ripple
 
 class TwistRequest(Strict):
     text: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
@@ -104,7 +102,6 @@ read(router, "/ripple/{run_id}", planning.ripple_run)
 write(router, "POST", "/ripple/{run_id}/apply", "ripple.apply")
 
 
-# ---- imports
 
 @router.get("/imports/template")
 async def import_template(app: App, principal: CurrentPrincipal) -> Response:

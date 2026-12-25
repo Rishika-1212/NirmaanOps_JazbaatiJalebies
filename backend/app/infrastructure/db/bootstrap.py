@@ -55,7 +55,6 @@ def main() -> None:
         found = conn.execute(sa.text("SELECT user_id, org_id FROM auth_lookup(:p)"),
                              {"p": args.owner_phone}).one_or_none()
         org_id = found.org_id if found else uuid4()
-        # Tables force row-level security even for their owner.
         conn.execute(sa.text("SELECT set_config('app.org_id', :o, true)"), {"o": str(org_id)})
         if found:
             user_id = found.user_id

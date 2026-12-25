@@ -186,7 +186,6 @@ class VoiceAIAdapter:
         if isinstance(candidate, TurnCandidate) and candidate.transcript.strip():
             if candidate.speech_clear:
                 return candidate.transcript
-            # A guess at unclear speech must never become an entry someone might confirm.
             raise AppError(422, "VOICE_UNCLEAR",
                            "The recording was not clear. Nothing was saved. Please say it again.",
                            "error.voice.unclear")
@@ -210,11 +209,8 @@ class VoiceAIAdapter:
             )
             candidate = res.candidate
             if isinstance(candidate, TurnCandidate) and candidate.parts:
-                # Delegate deterministic slot checking & phrasing to the rule assistant
-                # when a direct single-turn payload isn't already bound to DB IDs.
                 return await self._rules.understand(turn)
         except AIError:
-            # Graceful fallback to deterministic rule matcher on transient AI error.
             return await self._rules.understand(turn)
         return await self._rules.understand(turn)
 
@@ -238,7 +234,6 @@ class VoiceAIAdapter:
                 mutations=[p.model_dump(mode="json") for p in parsed.primitives],
                 needs_clarification=False,
             )
-        # Try rule fallback for simple closure/absence phrases before asking user to clarify.
         fallback = await self._rules.parse_twist(turn)
         if fallback.mutations:
             return fallback
