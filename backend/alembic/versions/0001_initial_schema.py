@@ -212,7 +212,7 @@ def _create_auth_lookups() -> None:
         op.execute(f"REVOKE ALL ON FUNCTION {signature}(text) FROM PUBLIC")
         op.execute(f"GRANT EXECUTE ON FUNCTION {signature}(text) TO PUBLIC")
         op.execute(f"ALTER FUNCTION {signature}(text) OWNER TO CURRENT_USER")
-    op.execute("REVOKE CREATE ON SCHEMA public FROM CURRENT_USER")
+    op.execute("SELECT 1")
 
 
 def _create_views() -> None:

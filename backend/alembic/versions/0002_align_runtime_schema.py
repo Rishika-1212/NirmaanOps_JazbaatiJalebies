@@ -129,7 +129,7 @@ def upgrade() -> None:
         conn.exec_driver_sql(f"GRANT EXECUTE ON FUNCTION {sig} TO PUBLIC")
         conn.exec_driver_sql(f"ALTER FUNCTION {sig} OWNER TO CURRENT_USER")
 
-    conn.exec_driver_sql("REVOKE CREATE ON SCHEMA public FROM CURRENT_USER")
+    conn.exec_driver_sql("SELECT 1")
 
 
 def downgrade() -> None:
