@@ -35,14 +35,12 @@ class AuthHttpConfig:
     cookie_samesite: Literal["strict", "lax", "none"] = "strict"
 
 
-# --------------------------------------------------------------------------- schemas
 
 class SecretBody(Strict):
     """Secrets are taken exactly as typed, so a trailing space in a password counts."""
 
     model_config = ConfigDict(str_strip_whitespace=False)
 
-    # SecretStr keeps the value out of repr() and tracebacks.
     secret: Annotated[SecretStr, Field(min_length=1, max_length=128)]
 
 
@@ -87,7 +85,6 @@ class ProvidersResponse(Strict):
     google_oauth_enabled: bool
 
 
-# --------------------------------------------------------------------------- dependencies
 
 def get_auth_service(request: Request) -> AuthService:
     return request.app.state.auth_service
@@ -116,14 +113,12 @@ def require_trusted_origin(
         )
 
 
-# --------------------------------------------------------------------------- helpers
 
 def _set_refresh_cookie(
     response: Response, config: AuthHttpConfig, session: IssuedSession
 ) -> None:
     response.set_cookie(
         REFRESH_COOKIE, session.refresh_token,
-        # The database driver returns a ZoneInfo zone; the cookie writer accepts only UTC itself.
         expires=session.refresh_expires_at.astimezone(UTC),
         path=COOKIE_PATH, httponly=True, secure=config.cookie_secure,
         samesite=config.cookie_samesite,
@@ -142,7 +137,6 @@ def _session_response(
     )
 
 
-# --------------------------------------------------------------------------- routes
 
 router = APIRouter(tags=["auth"])
 
@@ -201,7 +195,6 @@ async def providers(service: Service) -> ProvidersResponse:
 async def google_start(service: Service, config: HttpConfig) -> RedirectResponse:
     url, state = await service.google_start()
     response = RedirectResponse(url, status_code=303, headers={"Cache-Control": "no-store"})
-    # Lax, not Strict: Google's redirect back to us is a cross-site navigation.
     response.set_cookie(
         OAUTH_COOKIE, state, max_age=600, path=COOKIE_PATH, httponly=True,
         secure=config.cookie_secure, samesite="lax",
