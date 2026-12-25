@@ -1,5 +1,6 @@
 'use client';
 
+import { apiRequest } from '@/lib/api/client';
 import { QrCode, UserPlus } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
@@ -69,9 +70,7 @@ function AddPerson({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     void (async () => {
       try {
-        const res = await fetch('/api/v1/sites', { credentials: 'include' });
-        if (!res.ok) return;
-        const data = await res.json();
+        const data = await apiRequest<Array<{ id?: string; site_id?: string; name?: string }> | { items?: Array<{ id?: string; site_id?: string; name?: string }>; sites?: Array<{ id?: string; site_id?: string; name?: string }> }>('/sites');
         const rows = Array.isArray(data) ? data : (data?.items ?? data?.sites ?? []);
         const clean = rows.map((s: { id?: string; site_id?: string; name?: string }) => ({ id: String(s.id ?? s.site_id ?? ''), name: String(s.name ?? 'Site') })).filter((s: { id: string }) => Boolean(s.id));
         setSites(clean);

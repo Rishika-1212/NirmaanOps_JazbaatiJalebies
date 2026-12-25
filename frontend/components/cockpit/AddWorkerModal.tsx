@@ -23,9 +23,7 @@ export function AddWorkerButton() {
     if (!open) return;
     void (async () => {
       try {
-        const res = await fetch('/api/v1/sites', { credentials: 'include' });
-        if (!res.ok) return;
-        const data = await res.json();
+        const data = await apiRequest<Array<{ id?: string; site_id?: string; name?: string }> | { items?: Array<{ id?: string; site_id?: string; name?: string }>; sites?: Array<{ id?: string; site_id?: string; name?: string }> }>('/sites');
         const rows = Array.isArray(data) ? data : (data?.items ?? data?.sites ?? []);
         const clean: SiteRow[] = rows
           .map((s: { id?: string; site_id?: string; name?: string }) => ({
