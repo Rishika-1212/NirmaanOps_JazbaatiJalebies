@@ -207,7 +207,15 @@ async def assistant_ask(
     stock_rows = await app.query(principal, cockpit_compat.stock_list_view)
     wf = await app.query(principal, cockpit_compat.workforce_view)
     obligations = await app.query(principal, cockpit_compat.obligations_view, window="all")
-    cases_data = await app.query(principal, cockpit_compat.cases_view, page=None, state="active") if False else None
+    try:
+        cases_data = await app.query(principal, cockpit_compat.cases_view, page=None, state="active")
+    except Exception:
+        cases_data = None
+    open_cases = []
+    if isinstance(cases_data, dict):
+        open_cases = cases_data.get("items") or cases_data.get("cases") or []
+    elif isinstance(cases_data, list):
+        open_cases = cases_data
 
     stock_summary = [
         f"{r.get('material_name')} at {r.get('site_name')}: book {r.get('book')} {r.get('unit')}, verified {r.get('verified')} {r.get('unit')}"
@@ -222,8 +230,34 @@ async def assistant_ask(
     sites_count = len(overview.get("site_pins", [])) if isinstance(overview, dict) else 0
     pending_count = (overview.get("pending_logs", {}) or {}).get("value", 0) if isinstance(overview, dict) else 0
 
+    cases_summary = [
+        f"[{str(c.get('id', ''))[:8]}] {c.get('title') or c.get('summary') or c.get('headline') or 'Case'} at {c.get('site_name') or 'site'} ({c.get('severity') or c.get('priority') or 'Normal'})"
+        for c in open_cases[:5]
+    ]
+    q_low = question.lower()
+    if any(w in q_low for w in ("approve", "accept", "dismiss", "reject")) and open_cases:
+        target = open_cases[0]
+        for c in open_cases:
+            title_l = str(c.get("title") or c.get("summary") or c.get("headline") or "").lower()
+            if any(tok in title_l for tok in q_low.split() if len(tok) > 3 and tok not in ("approve", "accept", "dismiss", "reject", "case", "approval", "pending", "this", "that", "please")):
+                target = c
+                break
+        outcome = "DISMISS" if "dismiss" in q_low else ("REJECT" if "reject" in q_low else "APPROVE")
+        case_id = str(target.get("id") or target.get("case_id") or "")
+        case_title = target.get("title") or target.get("summary") or target.get("headline") or "the pending case"
+        if case_id:
+            try:
+                from uuid import UUID
+                from app.application import risk as _risk_app
+                await app.command(principal, _risk_app.decide_case, case_id=UUID(case_id), outcome=outcome, note=f"Voice command: {question}")
+                msg = f"Done. I have recorded {outcome.lower()} for {case_title}."
+                return JSONResponse({"question": question, "answer": msg, "route": "/cockpit/cases", "highlight_key": case_id})
+            except Exception as _exc:
+                pass
+
     context_text = (
-        f"Sites: {sites_count}. Active workers: {workers_count}. Pending actions/approvals: {pending_count}.\n"
+        f"Sites: {sites_count}. Active workers: {workers_count}. Pending actions/approvals: {len(open_cases) or pending_count}.\n"
+        f"Open cases/approvals: {'; '.join(cases_summary) if cases_summary else 'none waiting'}.\n"
         f"Stock: {'; '.join(stock_summary) if stock_summary else 'none recorded'}.\n"
         f"Open bills/obligations: {'; '.join(ob_summary) if ob_summary else 'none open'}."
     )
