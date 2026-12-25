@@ -34,7 +34,7 @@ type SpeechRecCtor = new () => SpeechRec;
 
 export function VoiceOrbOverlay() {
   const router = useRouter();
-  const { data: prefs } = usePreferences();
+  const { preferences: prefs } = usePreferences();
   const locale = (prefs?.voice_lang ?? 'en').toLowerCase();
   const rate = prefs?.voice_speed ?? 1;
 
@@ -145,17 +145,17 @@ export function VoiceOrbOverlay() {
           if (!listening) startMic();
         }}
         aria-label="Voice Assistant"
-        className="fixed bottom-6 left-1/2 z-40 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500/90 via-purple-500/90 to-violet-600/90 text-white shadow-[0_12px_36px_rgba(99,102,241,0.45)] ring-4 ring-white/40 backdrop-blur-md transition hover:scale-105 active:scale-95"
+        className="fixed bottom-6 left-1/2 z-40 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-br from-[#E85D4A]/95 via-[#D94E3B]/95 to-[#C2410C]/95 text-white shadow-[0_12px_36px_rgba(232,93,74,0.42)] ring-4 ring-white/40 backdrop-blur-md transition hover:scale-105 active:scale-95"
       >
         <Mic size={26} />
       </button>
 
       {/* Full-screen Voice Orb Overlay */}
       {open && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#ECE9FB]/95 via-[#F3F1FC]/95 to-[#E5E0FA]/95 px-6 py-8 backdrop-blur-xl">
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#FAF7F2]/95 via-[#F5EFE6]/95 to-[#EFE7DB]/95 px-6 py-8 backdrop-blur-xl">
           {/* Top bar */}
           <div className="flex w-full max-w-md items-center justify-between">
-            <span className="text-sm font-semibold tracking-wide text-indigo-950/80">
+            <span className="text-sm font-semibold tracking-wide text-stone-800/80">
               NirmaanOps Voice
             </span>
             <button
@@ -165,7 +165,7 @@ export function VoiceOrbOverlay() {
                 setOpen(false);
               }}
               aria-label="Close voice assistant"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-indigo-950 shadow-sm hover:bg-white"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-stone-900 shadow-sm hover:bg-white"
             >
               <X size={18} />
             </button>
@@ -173,7 +173,7 @@ export function VoiceOrbOverlay() {
 
           {/* Center headline + glowing orb + waveform */}
           <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
-            <h2 className="text-2xl font-medium text-indigo-950/90">
+            <h2 className="text-2xl font-medium text-stone-900">
               {listening
                 ? 'Listening...'
                 : ask.isPending
@@ -190,12 +190,12 @@ export function VoiceOrbOverlay() {
               className="relative flex h-44 w-44 items-center justify-center rounded-full focus:outline-none"
             >
               <span
-                className={`absolute inset-0 rounded-full bg-indigo-400/30 blur-xl transition-transform ${
+                className={`absolute inset-0 rounded-full bg-[#E85D4A]/30 blur-xl transition-transform ${
                   listening ? 'scale-125 animate-pulse' : 'scale-100'
                 }`}
               />
               <span
-                className={`absolute inset-3 rounded-full bg-gradient-to-tr from-violet-600 via-indigo-500 to-fuchsia-400 shadow-[0_0_50px_rgba(124,58,237,0.55)] ${
+                className={`absolute inset-3 rounded-full bg-gradient-to-tr from-[#C2410C] via-[#E85D4A] to-[#F97316] shadow-[0_0_50px_rgba(232,93,74,0.50)] ${
                   listening ? 'animate-pulse' : ''
                 }`}
               />
@@ -210,7 +210,7 @@ export function VoiceOrbOverlay() {
                 <span
                   key={i}
                   style={{ height: listening ? `${h}px` : '6px' }}
-                  className={`w-1 rounded-full bg-indigo-600/70 transition-all duration-300 ${
+                  className={`w-1 rounded-full bg-[#D94E3B]/80 transition-all duration-300 ${
                     listening ? 'animate-pulse' : ''
                   }`}
                 />
@@ -219,17 +219,17 @@ export function VoiceOrbOverlay() {
 
             {/* Live transcript or AI answer card */}
             {transcript && (
-              <p className="max-w-sm text-base font-medium text-indigo-950">
+              <p className="max-w-sm text-base font-medium text-stone-900">
                 “{transcript}”
               </p>
             )}
 
             {reply && (
-              <div className="w-full rounded-2xl bg-white/85 p-4 text-left shadow-sm ring-1 ring-indigo-200/70">
-                <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-indigo-600">
+              <div className="w-full rounded-2xl bg-white/85 p-4 text-left shadow-sm ring-1 ring-stone-300/70">
+                <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#C2410C]">
                   <Sparkles size={14} /> NirmaanOps AI
                 </div>
-                <p className="text-sm leading-relaxed text-indigo-950">{reply.answer}</p>
+                <p className="text-sm leading-relaxed text-stone-900">{reply.answer}</p>
               </div>
             )}
 
@@ -245,7 +245,7 @@ export function VoiceOrbOverlay() {
                 startMic();
               }}
               aria-label="Retry"
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-indigo-950 shadow-sm hover:bg-indigo-50"
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-stone-900 shadow-sm hover:bg-stone-100"
             >
               <RotateCcw size={18} />
             </button>
@@ -254,7 +254,7 @@ export function VoiceOrbOverlay() {
               type="button"
               onClick={() => (listening ? stopMic(true) : startMic())}
               aria-label={listening ? 'Pause and ask' : 'Start listening'}
-              className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-[0_10px_28px_rgba(99,102,241,0.45)] ring-8 ring-indigo-300/40"
+              className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#E85D4A] to-[#C2410C] text-white shadow-[0_10px_28px_rgba(232,93,74,0.42)] ring-8 ring-[#E85D4A]/30"
             >
               {listening ? <Pause size={28} /> : <Mic size={28} />}
             </button>
@@ -263,7 +263,7 @@ export function VoiceOrbOverlay() {
               type="button"
               onClick={resetAll}
               aria-label="Clear"
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-indigo-950 shadow-sm hover:bg-rose-50 hover:text-rose-600"
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-stone-900 shadow-sm hover:bg-rose-50 hover:text-rose-600"
             >
               <Trash2 size={18} />
             </button>
