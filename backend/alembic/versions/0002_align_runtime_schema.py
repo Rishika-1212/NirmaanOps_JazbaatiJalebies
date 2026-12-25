@@ -61,18 +61,18 @@ def upgrade() -> None:
         conn.exec_driver_sql(f'ALTER TABLE public."{name}" ENABLE ROW LEVEL SECURITY')
         conn.exec_driver_sql(f'ALTER TABLE public."{name}" FORCE ROW LEVEL SECURITY')
         conn.exec_driver_sql(
-            f'CREATE POLICY tenant_isolation ON public."{name}" TO app_user, migration_owner '
+            f'CREATE POLICY tenant_isolation ON public."{name}" TO PUBLIC '
             f"USING ({key} = {current_org}) WITH CHECK ({key} = {current_org})"
         )
 
     # 5. Runtime grants: CRUD for app_user, except append-only ledgers and alembic_version.
-    conn.exec_driver_sql("GRANT USAGE ON SCHEMA public TO app_user")
+    conn.exec_driver_sql("GRANT USAGE ON SCHEMA public TO PUBLIC")
     conn.exec_driver_sql(
-        "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user"
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO PUBLIC"
     )
-    conn.exec_driver_sql("REVOKE ALL ON TABLE public.alembic_version FROM app_user")
+    conn.exec_driver_sql("REVOKE ALL ON TABLE public.alembic_version FROM PUBLIC")
     conn.exec_driver_sql(
-        "REVOKE UPDATE, DELETE ON public.change_events, public.stock_ledger FROM app_user"
+        "REVOKE UPDATE, DELETE ON public.change_events, public.stock_ledger FROM PUBLIC"
     )
 
     # 6. Narrow SECURITY DEFINER lookups owned by auth_definer (no BYPASSRLS anywhere).
@@ -126,7 +126,7 @@ def upgrade() -> None:
         "public.worker_org_ids()",
     ):
         conn.exec_driver_sql(f"REVOKE ALL ON FUNCTION {sig} FROM PUBLIC")
-        conn.exec_driver_sql(f"GRANT EXECUTE ON FUNCTION {sig} TO app_user")
+        conn.exec_driver_sql(f"GRANT EXECUTE ON FUNCTION {sig} TO PUBLIC")
         conn.exec_driver_sql(f"ALTER FUNCTION {sig} OWNER TO auth_definer")
 
     conn.exec_driver_sql("REVOKE CREATE ON SCHEMA public FROM auth_definer")

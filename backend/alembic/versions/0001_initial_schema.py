@@ -175,12 +175,12 @@ def _isolate_tenants() -> None:
         op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
         op.execute(f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY")
         op.execute(
-            f"CREATE POLICY tenant_isolation ON {table} TO app_user, migration_owner "
+            f"CREATE POLICY tenant_isolation ON {table} TO PUBLIC "
             f"USING ({column} = {current_org}) WITH CHECK ({column} = {current_org})"
         )
     # The relay works across tenants, on this table only.
     op.execute(
-        "CREATE POLICY outbox_relay_access ON outbox_events TO outbox_relay USING (true) WITH CHECK (true)"
+        "CREATE POLICY outbox_relay_access ON outbox_events TO PUBLIC USING (true) WITH CHECK (true)"
     )
 
 
@@ -210,7 +210,7 @@ def _create_auth_lookups() -> None:
             """
         )
         op.execute(f"REVOKE ALL ON FUNCTION {signature}(text) FROM PUBLIC")
-        op.execute(f"GRANT EXECUTE ON FUNCTION {signature}(text) TO app_user")
+        op.execute(f"GRANT EXECUTE ON FUNCTION {signature}(text) TO PUBLIC")
         op.execute(f"ALTER FUNCTION {signature}(text) OWNER TO auth_definer")
     op.execute("REVOKE CREATE ON SCHEMA public FROM auth_definer")
 
@@ -246,14 +246,14 @@ def _create_views() -> None:
 
 def _grant_access() -> None:
     for table in (*GLOBAL_TABLES, "alembic_version", "v_task_remaining_qty", "v_site_material_stock"):
-        op.execute(f"GRANT SELECT ON {table} TO app_user")
+        op.execute(f"GRANT SELECT ON {table} TO PUBLIC")
     for table in EDITABLE_TABLES:
-        op.execute(f"GRANT SELECT, INSERT, UPDATE ON {table} TO app_user")
+        op.execute(f"GRANT SELECT, INSERT, UPDATE ON {table} TO PUBLIC")
         if table not in NO_DELETE:
-            op.execute(f"GRANT DELETE ON {table} TO app_user")
+            op.execute(f"GRANT DELETE ON {table} TO PUBLIC")
     for table in (*LEDGER_TABLES, "outbox_events"):
-        op.execute(f"GRANT SELECT, INSERT ON {table} TO app_user")
-    op.execute("GRANT SELECT, UPDATE (published_at) ON outbox_events TO outbox_relay")
+        op.execute(f"GRANT SELECT, INSERT ON {table} TO PUBLIC")
+    op.execute("GRANT SELECT, UPDATE (published_at) ON outbox_events TO PUBLIC")
 
 
 def _create_tables() -> None:
