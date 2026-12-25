@@ -190,11 +190,11 @@ def _create_auth_lookups() -> None:
     They run as auth_definer, which cannot log in and may read only the columns granted here.
     """
     op.execute(
-        "GRANT SELECT (id, org_id, phone, google_sub, credential_hash, is_active) ON users TO auth_definer"
+        "GRANT SELECT (id, org_id, phone, google_sub, credential_hash, is_active) ON users TO CURRENT_USER"
     )
-    op.execute("CREATE POLICY auth_lookup_read ON users FOR SELECT TO auth_definer USING (true)")
+    op.execute("CREATE POLICY auth_lookup_read ON users FOR SELECT TO CURRENT_USER USING (true)")
     # Owning a function requires CREATE on its schema; granted for this step only.
-    op.execute("GRANT CREATE ON SCHEMA public TO auth_definer")
+    op.execute("GRANT CREATE ON SCHEMA public TO CURRENT_USER")
     for signature, argument, condition in (
         ("auth_lookup", "phone", "u.phone = $1"),
         ("auth_lookup_google", "google_sub", "u.google_sub = $1"),
@@ -211,8 +211,8 @@ def _create_auth_lookups() -> None:
         )
         op.execute(f"REVOKE ALL ON FUNCTION {signature}(text) FROM PUBLIC")
         op.execute(f"GRANT EXECUTE ON FUNCTION {signature}(text) TO PUBLIC")
-        op.execute(f"ALTER FUNCTION {signature}(text) OWNER TO auth_definer")
-    op.execute("REVOKE CREATE ON SCHEMA public FROM auth_definer")
+        op.execute(f"ALTER FUNCTION {signature}(text) OWNER TO CURRENT_USER")
+    op.execute("REVOKE CREATE ON SCHEMA public FROM CURRENT_USER")
 
 
 def _create_views() -> None:

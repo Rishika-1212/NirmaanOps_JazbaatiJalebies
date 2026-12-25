@@ -77,16 +77,16 @@ def upgrade() -> None:
 
     # 6. Narrow SECURITY DEFINER lookups owned by auth_definer (no BYPASSRLS anywhere).
     conn.exec_driver_sql(
-        "GRANT SELECT (id, org_id, phone, google_sub, email) ON public.users TO auth_definer"
+        "GRANT SELECT (id, org_id, phone, google_sub, email) ON public.users TO CURRENT_USER"
     )
     conn.exec_driver_sql(
-        "CREATE POLICY auth_lookup_read ON public.users FOR SELECT TO auth_definer USING (true)"
+        "CREATE POLICY auth_lookup_read ON public.users FOR SELECT TO CURRENT_USER USING (true)"
     )
-    conn.exec_driver_sql("GRANT SELECT (id) ON public.orgs TO auth_definer")
+    conn.exec_driver_sql("GRANT SELECT (id) ON public.orgs TO CURRENT_USER")
     conn.exec_driver_sql(
-        "CREATE POLICY worker_orgs_read ON public.orgs FOR SELECT TO auth_definer USING (true)"
+        "CREATE POLICY worker_orgs_read ON public.orgs FOR SELECT TO CURRENT_USER USING (true)"
     )
-    conn.exec_driver_sql("GRANT CREATE ON SCHEMA public TO auth_definer")
+    conn.exec_driver_sql("GRANT CREATE ON SCHEMA public TO CURRENT_USER")
 
     conn.exec_driver_sql(
         """
@@ -127,9 +127,9 @@ def upgrade() -> None:
     ):
         conn.exec_driver_sql(f"REVOKE ALL ON FUNCTION {sig} FROM PUBLIC")
         conn.exec_driver_sql(f"GRANT EXECUTE ON FUNCTION {sig} TO PUBLIC")
-        conn.exec_driver_sql(f"ALTER FUNCTION {sig} OWNER TO auth_definer")
+        conn.exec_driver_sql(f"ALTER FUNCTION {sig} OWNER TO CURRENT_USER")
 
-    conn.exec_driver_sql("REVOKE CREATE ON SCHEMA public FROM auth_definer")
+    conn.exec_driver_sql("REVOKE CREATE ON SCHEMA public FROM CURRENT_USER")
 
 
 def downgrade() -> None:
