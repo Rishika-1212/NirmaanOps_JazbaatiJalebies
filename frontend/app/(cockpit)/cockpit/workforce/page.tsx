@@ -1,5 +1,6 @@
 'use client';
 
+import { ScrollHint } from '@/components/ui/ScrollHint';
 import { AddWorkerButton } from '@/components/cockpit/AddWorkerModal';
 import dynamic from 'next/dynamic';
 import { useT } from '@/components/cockpit/context';
@@ -51,7 +52,7 @@ export default function WorkforcePage() {
           )}
         </Loaded>
       </Panel>
-      <Panel title={t('Skill matrix and rest')} height={460} className="mt-2.5">
+      <Panel title={t('Skill matrix and rest')} height={460} className="mt-2.5 sticky-first-col relative">
         <Loaded query={query}>
           {(data) => (
             <DataTable<WorkerRow> caption={t('Skill matrix and rest')} rows={data.workers} rowKey={(row) => row.id} empty={t('No workers have been added.')} columns={[
@@ -61,6 +62,9 @@ export default function WorkforcePage() {
             ]} />
           )}
         </Loaded>
+        <div className="pointer-events-none absolute bottom-3 right-3 z-20">
+          <ScrollHint axis="both" label="SCROLL" />
+        </div>
       </Panel>
       <AddWorkerButton />
     </>

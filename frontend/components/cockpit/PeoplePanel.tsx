@@ -130,9 +130,34 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
       footer={<Button look="primary" pending={create.isPending} onClick={() => create.mutate({ path: `/users/${encodeURIComponent(user.id)}/enrolment` })}>{create.data ? t('Make a new code') : t('Show code')}</Button>}>
       <div className="grid min-h-72 place-content-center justify-items-center gap-4 text-center text-sm">
         {!create.data && <p className="max-w-sm">{t('Show this code only to {name}. Whoever scans it is signed in as them.', { name: user.name })}</p>}
-        {link && !expired && <><span className="rounded-2xl bg-white p-4"><QRCodeSVG value={new URL(link, window.location.origin).href} size={220} level="M" title={t('Enrolment code')} /></span><p>{t('Scan with the phone camera. Valid until {time}.', { time: formatDateTime(expiresAt, locale) ?? '' })}</p></>}
+        {link && !expired && (
+          <>
+            <span className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
+              <QRCodeSVG value={new URL(link, window.location.origin).href} size={200} level="M" title={t('Enrolment code')} />
+            </span>
+            {enrolCode && (
+              <div className="w-full max-w-sm rounded-xl bg-stone-100 px-3 py-2 text-xs text-stone-800">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500">Enrolment code</span>
+                <code className="mt-0.5 block break-all font-mono text-sm font-semibold text-[#E85D4A]">{enrolCode}</code>
+              </div>
+            )}
+            <a
+              href={link}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center rounded-full bg-[#E85D4A] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#D94E3B]"
+            >
+              Open enrolment link to set 6-digit PIN
+            </a>
+            <p className="text-xs text-stone-500">{t('Scan with the phone camera. Valid until {time}.', { time: formatDateTime(expiresAt, locale) ?? '' })}</p>
+          </>
+        )}
         {expired && <p role="status">{t('This code has expired.')}</p>}
-        {create.error && <Warning>{errorText(create.error)}</Warning>}
+        {create.error && (
+          <Warning>
+            {(create.error as { message?: string })?.message || errorText(create.error)}
+          </Warning>
+        )}
       </div>
     </Overlay>
   );

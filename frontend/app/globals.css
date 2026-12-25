@@ -356,3 +356,35 @@ dialog.modal {
   background-color: #ffffff;
   color: #111214;
 }
+
+/* Hide all native scrollbars globally */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Lock first column (Worker name) in sticky-first-col tables */
+.sticky-first-col table th:first-child,
+.sticky-first-col table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background-color: #141414;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.35);
+}
+.sticky-first-col table th:first-child {
+  z-index: 20;
+}
+
+@keyframes coralWheel {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  60% { transform: translateY(6px); opacity: 0.45; }
+}
+.animate-coral-wheel {
+  animation: coralWheel 1.5s ease-in-out infinite;
+}
