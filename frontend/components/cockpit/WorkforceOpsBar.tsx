@@ -103,7 +103,6 @@ export function WorkforceOpsBar({
         if (cleanSites[0]?.id) setSiteId((prev) => prev || cleanSites[0]!.id);
         if (cleanTasks[0]?.id) setTaskId((prev) => prev || cleanTasks[0]!.id);
       } catch {
-        // Leave dropdowns gracefully empty; inline warnings guide the user.
       }
     })();
     return () => {

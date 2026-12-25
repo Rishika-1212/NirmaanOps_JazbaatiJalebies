@@ -22,7 +22,7 @@ export function OriginBadge({ origin }: { origin: keyof typeof ORIGIN }) {
 
 const inForce = (item: Assumption): number => item.saved_value ?? item.default_value;
 
-/** Sliders preview; only the Owner's Save changes what everyone else sees. */
+
 export function AssumptionsPanel() {
   const role = useMe().data?.role;
   if (!canViewSection(role, 'assumptions')) return null;
@@ -49,7 +49,6 @@ function Editor({ set }: { set: AssumptionSet }) {
   const save = useAction(TOPICS);
   const preview = useQuery<AssumptionPreview, Error>({
     queryKey: ['assumption_preview', set.version, settled],
-    // The signal drops an answer that a newer slider position has overtaken.
     queryFn: ({ signal }) => apiRequest<AssumptionPreview>('/assumptions/preview', { method: 'POST', body: { values: settled }, signal }),
     enabled: Object.keys(settled).length > 0,
     placeholderData: keepPreviousData,

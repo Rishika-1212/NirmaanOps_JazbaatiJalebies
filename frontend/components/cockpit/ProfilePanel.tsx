@@ -107,7 +107,6 @@ export function ProfilePanel() {
 
   const shortId = (me?.id ?? '00000000').replace(/-/g, '').slice(0, 8).toUpperCase();
   const memberCode = `NMB-${shortId}-${roleKey}`;
-  // Strictly non-secret identity verification badge (never includes PINs or auth tokens).
   const badgePayload = useMemo(
     () =>
       JSON.stringify({

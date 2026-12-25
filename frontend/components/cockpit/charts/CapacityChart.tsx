@@ -4,7 +4,7 @@ import { Bar, BarChart, LabelList, ResponsiveContainer, XAxis, YAxis } from 'rec
 import type { CapacityRow } from '@/lib/api/types';
 import { formatNumber } from '@/lib/format';
 
-/** Percentages of the same whole, so the axis always runs from 0 to 100 or more. */
+
 export default function CapacityChart({ rows }: { rows: CapacityRow[] }) {
   const top = Math.max(100, ...rows.map((row) => row.percent ?? 0));
   return (

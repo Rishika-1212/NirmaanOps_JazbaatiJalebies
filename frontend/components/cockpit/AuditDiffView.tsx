@@ -11,7 +11,7 @@ function show(value: unknown): string {
   return typeof value === 'object' ? JSON.stringify(value, null, 1) : String(value);
 }
 
-/** Before and after, field by field. Money fields say they changed, not to what. */
+
 export function AuditDiffView({ changes }: { changes: FieldChange[] }) {
   const { t } = useT();
   const seesMoney = useCanSeeMoney();

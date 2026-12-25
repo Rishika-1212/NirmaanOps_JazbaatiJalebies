@@ -11,10 +11,7 @@ import { AsOf, Button, Loaded, Panel } from './ui_compat';
 
 export const BRIEF_MAX_WORDS = 110;
 
-/**
- * A brief over the limit is a server fault. It is shown whole with a note, not
- * cut, because the lost ending could be the part that mattered.
- */
+
 export function BriefPlayer({ height }: { height: number }) {
   const { t, locale } = useT();
   const { preferences } = usePreferences();

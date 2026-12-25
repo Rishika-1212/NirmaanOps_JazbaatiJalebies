@@ -209,7 +209,7 @@ export function defaultRouteForRole(role: Role | string | null | undefined): '/c
   return ROLE_POLICY[normalizeRole(role)].defaultRoute;
 }
 
-/** Matches a concrete pathname (including dynamic segments like `/cockpit/cases/[id]`). */
+
 export function matchCockpitRoute(pathname: string): CockpitRoute | null {
   const clean = pathname.split('?')[0]?.replace(/\/+$/, '') || '/cockpit';
   if (clean === '/cockpit') return '/cockpit';
@@ -228,7 +228,7 @@ export function isRouteAllowed(role: Role | string | null | undefined, pathname:
   return ROLE_POLICY[normalizeRole(role)].visibleRoutes.has(matched);
 }
 
-/** Fallback route when a user manually visits a restricted cockpit URL. */
+
 export function redirectTargetForRole(role: Role | string | null | undefined): string {
   const normalized = normalizeRole(role);
   const policy = ROLE_POLICY[normalized];
@@ -248,13 +248,13 @@ export type Section =
 const FINANCE_ROLES: ReadonlySet<Role> = new Set(['OWNER', 'ACCOUNTANT']);
 const MANAGER_OR_FINANCE_ROLES: ReadonlySet<Role> = new Set(['OWNER', 'PM', 'ACCOUNTANT']);
 
-/** Matches backend `@query(MONEY)` endpoints (`/cash/runway`, `/obligations`, `/tally/*`). */
+
 export function canViewFinance(role: Role | string | null | undefined): boolean {
   if (!role) return false;
   return FINANCE_ROLES.has(normalizeRole(role));
 }
 
-/** Widget/section visibility matching backend query guards and `visibleRoutes`. */
+
 export function canViewSection(role: Role | string | null | undefined, section: Section): boolean {
   if (!role) return false;
   const normalized = normalizeRole(role);

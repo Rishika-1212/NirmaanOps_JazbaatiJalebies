@@ -34,7 +34,7 @@ const HelpBotDrawer = dynamic(() => import('./HelpBotDrawer'), { ssr: false });
 const PreferencesModal = dynamic(() => import('./PreferencesModal'), { ssr: false });
 const InvariantsDrawer = dynamic(() => import('./ShellDrawers').then((m) => m.InvariantsDrawer), { ssr: false });
 const NoticesDrawer = dynamic(() => import('./ShellDrawers').then((m) => m.NoticesDrawer), { ssr: false });
-/** Removed from production bundles: the condition is a build-time constant. */
+
 const WhatsAppSimulatorDrawer = process.env.NODE_ENV === 'production'
   ? null
   : dynamic(() => import('./WhatsAppSimulatorDrawer'), { ssr: false });
@@ -124,7 +124,7 @@ function SignInNotice({ error, onRetry }: { error: Error; onRetry: () => void })
   );
 }
 
-/* -------------------------------------------------------------------------- */
+
 
 function Mark() {
   const me = useMe();
@@ -177,7 +177,7 @@ function TopBezel() {
   return (
     <header className="mb-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
       <Mark />
-      {/* A row of its own on narrower screens, whatever else has loaded. */}
+      {}
       <div className="order-last flex min-w-0 basis-full justify-center min-[1500px]:order-none min-[1500px]:basis-auto">
       <nav aria-label={t('Main')} className="max-w-full overflow-x-auto rounded-full bg-(--bezel) p-1 [scrollbar-width:none]">
         <ul className="flex w-max items-center">

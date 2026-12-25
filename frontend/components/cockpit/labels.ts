@@ -3,7 +3,7 @@ import type {
 } from '@/lib/api/types';
 import type { Tone } from './ui_compat';
 
-/** Codes to words and colours. The words are translation keys. */
+
 type Label = readonly [text: string, tone: Tone];
 
 export const INTERLOCK: Record<InterlockState, Label> = {
@@ -51,7 +51,7 @@ export const ROLE: Record<Role, string> = {
   OWNER: 'Owner', PM: 'Project manager', ENGINEER: 'Engineer', ACCOUNTANT: 'Accountant', SUPERVISOR: 'Supervisor', STOREKEEPER: 'Storekeeper',
 };
 
-/** The weakest of a worker's checks decides the row. */
+
 export function worstInterlock(assignment: Assignment): InterlockState {
   const order: InterlockState[] = ['LOCKED', 'HELD', 'REVIEW', 'PASS'];
   return order.find((state) => assignment.interlocks.some((item) => item.state === state)) ?? 'REVIEW';

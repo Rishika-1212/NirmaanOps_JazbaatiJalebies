@@ -41,7 +41,7 @@ export default function OverviewPage() {
         </>
       } />
 
-      {/* Shown only for finance roles (OWNER, ACCOUNTANT) so others see zero 403s or gaps. */}
+      {}
       {seesFinance && (
         <div role="status" className={`mb-3 flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-4 py-2 text-sm ${deficit ? 'bg-crimson/14' : 'bg-current/5'}`}>
           {!query.data && <Skeleton className="h-4 w-64" />}
@@ -97,7 +97,7 @@ export default function OverviewPage() {
   );
 }
 
-/** Mounted only for finance roles so `/cash/runway` is never fetched by other roles. */
+
 function DashboardRunway() {
   const runway = useApi<CashRunway>('cash', '/cash/runway?days=14');
   return <RunwayPanel query={runway} height={262} href="/cockpit/cash" />;
