@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useCockpit, useErrorText, useT } from '@/components/cockpit/context';
 import { SITE_STATUS, TASK_STATUS } from '@/components/cockpit/labels';
 import { Pill } from '@/components/cockpit/Pill';
+import { ReadOnlyBadge } from '@/components/cockpit/ReadOnlyBadge';
 import {
   AsOf,
   Button,
@@ -25,9 +26,10 @@ import {
   Warning,
 } from '@/components/cockpit/ui_compat';
 import { safeHref } from '@/lib/api/client';
-import { useAction, useApi } from '@/lib/api/hooks';
+import { useAction, useApi, useMe } from '@/lib/api/hooks';
 import type { SiteDetail, SiteSummary, StockRow } from '@/lib/api/types';
 import { formatDate, formatNumber } from '@/lib/format';
+import { canEdit, isReadOnly } from '@/lib/rbac';
 
 const CURING_TOPICS = ['sites', 'audit'];
 
@@ -46,6 +48,9 @@ export default function SitePage() {
   const query = useApi<SiteDetail>('sites', siteId ? `/sites/${encodeURIComponent(siteId)}` : null);
   const sites = useApi<SiteSummary[] | { items: SiteSummary[] }>('sites', '/sites', { staleTime: 60_000 });
   const siteRows = Array.isArray(sites.data) ? sites.data : sites.data?.items ?? [];
+  const role = useMe().data?.role;
+  const canStartCuring = canEdit(role, 'curing');
+  const siteReadOnly = isReadOnly(role, 'sites');
   const site = query.data;
   const [addingCuring, setAddingCuring] = useState(false);
 
@@ -141,10 +146,14 @@ export default function SitePage() {
               tone="kpi"
               height={190}
               action={
-                <Button small look="light" onClick={() => setAddingCuring(true)}>
-                  <Plus size={14} />
-                  {t('Start curing')}
-                </Button>
+                canStartCuring ? (
+                  <Button small look="light" onClick={() => setAddingCuring(true)}>
+                    <Plus size={14} />
+                    {t('Start curing')}
+                  </Button>
+                ) : (
+                  <ReadOnlyBadge />
+                )
               }
             >
               <Loaded query={query}>
@@ -184,7 +193,7 @@ export default function SitePage() {
           </div>
 
           <div className="mt-2.5 grid gap-2.5 xl:grid-cols-2">
-            <Panel title={t('Tasks')} height={360}>
+            <Panel title={t('Tasks')} height={360} action={siteReadOnly ? <ReadOnlyBadge /> : undefined}>
               <Loaded query={query}>
                 {({ tasks = [] }) => (
                   <DataTable
@@ -278,7 +287,7 @@ export default function SitePage() {
         </>
       )}
 
-      {addingCuring && (
+      {canStartCuring && addingCuring && (
         <StartCuringModal
           tasks={site?.tasks ?? []}
           onClose={() => setAddingCuring(false)}

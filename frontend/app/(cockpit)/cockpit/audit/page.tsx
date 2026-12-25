@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AuditDiffView } from '@/components/cockpit/AuditDiffView';
 import { useT } from '@/components/cockpit/context';
+import { ReadOnlyBadge } from '@/components/cockpit/ReadOnlyBadge';
 import { AsOf, Badge, Button, Empty, ErrorState, Labelled, PageTitle, Panel, SkeletonRows, TextInput } from '@/components/cockpit/ui_compat';
 import { apiRequest } from '@/lib/api/client';
 import { useMe } from '@/lib/api/hooks';
@@ -45,7 +46,7 @@ export default function AuditPage() {
         <Labelled label={t('To date')}><TextInput type="date" min={filters.from || undefined} {...field('to')} /></Labelled>
         <Button disabled={Object.values(filters).every((value) => value === '')} onClick={() => setFilters(EMPTY)}>{t('Clear')}</Button>
       </div>
-      <Panel title={t('Changes')} height={620}>
+      <Panel title={t('Changes')} height={620} action={<ReadOnlyBadge />}>
         {query.data ? events.length === 0 ? <Empty>{t('No changes match.')}</Empty> : (
           <>
             <ul className="divide-y divide-white/12">

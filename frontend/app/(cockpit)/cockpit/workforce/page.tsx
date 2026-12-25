@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useT } from '@/components/cockpit/context';
 import { FATIGUE, INTERLOCK, worstInterlock } from '@/components/cockpit/labels';
 import { Pill } from '@/components/cockpit/Pill';
+import { ReadOnlyBadge } from '@/components/cockpit/ReadOnlyBadge';
 import {
   AsOf,
   DataTable,
@@ -19,9 +20,10 @@ import {
   Panel,
   type Column,
 } from '@/components/cockpit/ui_compat';
-import { useApi, useCanSeeMoney } from '@/lib/api/hooks';
+import { useApi, useCanSeeMoney, useMe } from '@/lib/api/hooks';
 import type { Assignment, WorkerRow, Workforce } from '@/lib/api/types';
 import { formatNumber } from '@/lib/format';
+import { canEdit, isReadOnly } from '@/lib/rbac';
 
 const AssignmentBasisPopover = dynamic(() => import('@/components/cockpit/AssignmentBasisPopover'), {
   ssr: false,
@@ -45,6 +47,9 @@ function safeRestText(row: WorkerRow, t: (key: string, params?: Record<string, s
 export default function WorkforcePage() {
   const { t } = useT();
   const seesMoney = useCanSeeMoney();
+  const role = useMe().data?.role;
+  const editable = canEdit(role, 'workforce');
+  const readOnly = isReadOnly(role, 'workforce');
   const query = useApi<Workforce>('workforce', '/workforce');
   const [selectedRole, setSelectedRole] = useState('ALL');
 
@@ -100,9 +105,10 @@ export default function WorkforcePage() {
         selectedRole={selectedRole}
         onRoleChange={setSelectedRole}
         onMutated={() => void query.refetch()}
+        canMutate={editable}
       />
 
-      <Panel title={t('Assignments and interlocks')} height={380}>
+      <Panel title={t('Assignments and interlocks')} height={380} action={readOnly ? <ReadOnlyBadge /> : undefined}>
         <Loaded query={query}>
           {(data) => (
             <>
@@ -158,7 +164,7 @@ export default function WorkforcePage() {
         </Loaded>
       </Panel>
 
-      <Panel title={t('Skill matrix and rest')} height={460} className="relative mt-2.5 sticky-first-col">
+      <Panel title={t('Skill matrix and rest')} height={460} className="relative mt-2.5 sticky-first-col" action={readOnly ? <ReadOnlyBadge /> : undefined}>
         <Loaded query={query}>
           {(data) => (
             <DataTable<WorkerRow>
@@ -209,7 +215,7 @@ export default function WorkforcePage() {
         </div>
       </Panel>
 
-      <AddWorkerButton />
+      {editable && <AddWorkerButton />}
     </>
   );
 }

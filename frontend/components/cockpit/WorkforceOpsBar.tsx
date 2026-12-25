@@ -39,11 +39,13 @@ export function WorkforceOpsBar({
   selectedRole,
   onRoleChange,
   onMutated,
+  canMutate = true,
 }: {
   workers: OpsWorker[];
   selectedRole: string;
   onRoleChange: (role: string) => void;
   onMutated?: () => void;
+  canMutate?: boolean;
 }) {
   const [mode, setMode] = useState<'assign' | 'attendance' | 'audit' | null>(null);
   const [workerId, setWorkerId] = useState<string>(workers[0]?.id ?? '');
@@ -265,28 +267,32 @@ export function WorkforceOpsBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            setMode('assign');
-            setMsg(null);
-            setErr(null);
-          }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-medium hover:bg-white/20"
-        >
-          <Briefcase size={13} /> Assign task
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode('attendance');
-            setMsg(null);
-            setErr(null);
-          }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#E85D4A] px-3 py-1.5 text-xs font-semibold hover:bg-[#D94E3B]"
-        >
-          <CalendarCheck2 size={13} /> Mark attendance
-        </button>
+        {canMutate && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('assign');
+                setMsg(null);
+                setErr(null);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-medium hover:bg-white/20"
+            >
+              <Briefcase size={13} /> Assign task
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('attendance');
+                setMsg(null);
+                setErr(null);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#E85D4A] px-3 py-1.5 text-xs font-semibold hover:bg-[#D94E3B]"
+            >
+              <CalendarCheck2 size={13} /> Mark attendance
+            </button>
+          </>
+        )}
         <button
           type="button"
           onClick={() => {

@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 import { newId } from '@/lib/offline/db';
+import { normalizeRole } from '@/lib/rbac';
 import { ApiError, apiRequest, setClientRole, type RequestOptions } from './client';
 import { canSeeMoney } from './presentable';
 import { POLL_INTERVAL_MS, useIsLive } from './realtime';
@@ -12,7 +13,13 @@ export function useMe(): UseQueryResult<Me, Error> {
   return useQuery<Me, Error>({
     queryKey: ['me'],
     queryFn: async ({ signal }) => {
-      const me = await apiRequest<Me>('/me', { signal });
+      const raw = await apiRequest<Me & { full_name?: string }>('/me', { signal });
+      const me: Me = {
+        ...raw,
+        name: (raw.name || raw.full_name || '').trim(),
+        role: normalizeRole(raw.role),
+        avatar_url: raw.avatar_url ?? null,
+      };
       // Set before any other query runs: they all wait for this one.
       setClientRole(me.role);
       return me;

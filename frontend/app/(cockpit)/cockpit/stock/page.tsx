@@ -3,15 +3,20 @@
 import { ArrowLeftRight } from 'lucide-react';
 import { useState } from 'react';
 import { useCockpit, useErrorText, useT } from '@/components/cockpit/context';
+import { ReadOnlyBadge } from '@/components/cockpit/ReadOnlyBadge';
 import { AsOf, Button, DataTable, Labelled, Loaded, Overlay, PageTitle, Panel, Quantity, Select, TextInput, Warning } from '@/components/cockpit/ui_compat';
-import { useAction, useApi } from '@/lib/api/hooks';
+import { useAction, useApi, useMe } from '@/lib/api/hooks';
 import type { SiteSummary, StockRow } from '@/lib/api/types';
 import { formatNumber } from '@/lib/format';
+import { canEdit, isReadOnly } from '@/lib/rbac';
 
 const TOPICS = ['stock', 'sites', 'ledger', 'overview'];
 
 export default function StockPage() {
   const { t } = useT();
+  const role = useMe().data?.role;
+  const editable = canEdit(role, 'stock');
+  const readOnly = isReadOnly(role, 'stock');
   const [siteId, setSiteId] = useState('');
   const [moving, setMoving] = useState<StockRow | null>(null);
   const sites = useApi<SiteSummary[] | { items: SiteSummary[] }>('sites', '/sites', { staleTime: 60_000 });
@@ -25,7 +30,7 @@ export default function StockPage() {
           {siteRows.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
         </Select>
       }>{t('Book is what the entries add up to. Verified is what someone last counted.')}</PageTitle>
-      <Panel title={t('Stock')} height={620}>
+      <Panel title={t('Stock')} height={620} action={readOnly ? <ReadOnlyBadge /> : undefined}>
         <Loaded query={query}>
           {(rows) => <DataTable<StockRow> caption={t('Stock')} rows={rows} rowKey={(row) => row.id} empty={t('No stock is recorded.')} columns={[
             { key: 'material', header: t('Material'), render: (row) => <span className="font-medium">{row.material_name}</span> },
@@ -34,11 +39,11 @@ export default function StockPage() {
             { key: 'verified', header: t('Verified'), numeric: true, render: (row) => <><Quantity value={row.verified} unit={row.unit} /><AsOf at={row.verified_at} className="block" /></> },
             { key: 'gap', header: t('Difference'), numeric: true, render: (row) => <Quantity value={row.book === null || row.verified === null ? null : row.verified - row.book} unit={row.unit} /> },
             { key: 'transit', header: t('In transit'), numeric: true, render: (row) => <Quantity value={row.in_transit} unit={row.unit} /> },
-            { key: 'action', header: t('Action'), render: (row) => <Button small disabled={!row.book || row.book <= 0} onClick={() => setMoving(row)}><ArrowLeftRight size={14} />{t('Transfer')}</Button> },
+            ...(editable ? [{ key: 'action', header: t('Action'), render: (row: StockRow) => <Button small disabled={!row.book || row.book <= 0} onClick={() => setMoving(row)}><ArrowLeftRight size={14} />{t('Transfer')}</Button> }] : []),
           ]} />}
         </Loaded>
       </Panel>
-      {moving && <TransferModal row={moving} sites={siteRows.filter((site) => site.id !== moving.site_id)} onClose={() => setMoving(null)} />}
+      {editable && moving && <TransferModal row={moving} sites={siteRows.filter((site) => site.id !== moving.site_id)} onClose={() => setMoving(null)} />}
     </>
   );
 }

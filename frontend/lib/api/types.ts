@@ -16,6 +16,15 @@ export interface Me {
   name: string;
   role: Role;
   avatar_url: string | null;
+  full_name?: string;
+  org_id?: string | null;
+  site_scope_ids?: string[];
+  site_names?: string[];
+  org_wide?: boolean;
+  can_view_financials?: boolean;
+  phone_last4?: string | null;
+  enrolled_at?: string | null;
+  status?: string | null;
 }
 
 export interface Metric {

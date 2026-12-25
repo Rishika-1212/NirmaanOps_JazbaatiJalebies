@@ -6,10 +6,12 @@ import { useCockpit, useT } from '@/components/cockpit/context';
 import { MOVEMENT } from '@/components/cockpit/labels';
 import { ObligationsPanel } from '@/components/cockpit/ObligationsPanel';
 import { Pill } from '@/components/cockpit/Pill';
+import { ReadOnlyBadge } from '@/components/cockpit/ReadOnlyBadge';
 import { AsOf, Button, DataTable, Figure, Loaded, Money, MoneyGate, NotAvailable, PageTitle, Panel } from '@/components/cockpit/ui_compat';
-import { useApi } from '@/lib/api/hooks';
+import { useApi, useMe } from '@/lib/api/hooks';
 import type { CashMovement, CashRunway } from '@/lib/api/types';
 import { formatDate } from '@/lib/format';
+import { canEdit, isReadOnly } from '@/lib/rbac';
 
 export default function CashPage() {
   return <MoneyGate><Cash /></MoneyGate>;
@@ -18,10 +20,22 @@ export default function CashPage() {
 function Cash() {
   const { t, locale } = useT();
   const { open } = useCockpit();
+  const role = useMe().data?.role;
+  const canEditAssumptions = canEdit(role, 'assumptions');
+  const readOnly = isReadOnly(role, 'cash');
   const query = useApi<CashRunway>('cash', '/cash/runway?days=14');
   return (
     <>
-      <PageTitle title={t('Cash')} actions={<Button look="dark" onClick={() => open({ kind: 'assumptions' })}><SlidersHorizontal size={15} />{t('Assumptions')}</Button>}>
+      <PageTitle
+        title={t('Cash')}
+        actions={
+          canEditAssumptions ? (
+            <Button look="dark" onClick={() => open({ kind: 'assumptions' })}><SlidersHorizontal size={15} />{t('Assumptions')}</Button>
+          ) : readOnly ? (
+            <ReadOnlyBadge tone="paper" />
+          ) : undefined
+        }
+      >
         {t('Expected money is not counted as money in hand.')}
       </PageTitle>
       <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">

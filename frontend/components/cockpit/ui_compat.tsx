@@ -8,7 +8,8 @@ import { AlertTriangle, ArrowUpRight, Sigma, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useCanSeeMoney } from '@/lib/api/hooks';
+import { useCanSeeMoney, useMe } from '@/lib/api/hooks';
+import { canViewFinance } from '@/lib/rbac';
 import type { Metric } from '@/lib/api/types';
 import { formatDateTime, formatInr, formatMoment, formatNumber, formatValue } from '@/lib/format';
 import { useCockpit, useErrorText, useT } from './context';
@@ -368,10 +369,10 @@ export function Warning({ children }: { children: ReactNode }) {
   return <div role="alert" className="flex items-start gap-2 rounded-xl bg-amber/18 px-3 py-2.5 text-sm"><AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber" /><div>{children}</div></div>;
 }
 
-/** Shown to roles that may not open a screen about money. */
+/** Shown to roles that may not open a screen about finance/cash. */
 export function MoneyGate({ children }: { children: ReactNode }) {
   const { t } = useT();
-  const allowed = useCanSeeMoney();
+  const allowed = canViewFinance(useMe().data?.role);
   if (allowed) return <>{children}</>;
   return <Panel tone="paper" height={220}><Empty>{t('This screen is not part of your role.')}</Empty></Panel>;
 }

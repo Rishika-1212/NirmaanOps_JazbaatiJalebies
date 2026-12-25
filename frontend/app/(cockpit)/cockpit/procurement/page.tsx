@@ -6,10 +6,12 @@ import { ChartPanel } from '@/components/cockpit/charts/ChartPanel';
 import { useCockpit, useErrorText, useT } from '@/components/cockpit/context';
 import { HANDSHAKE } from '@/components/cockpit/labels';
 import { Pill } from '@/components/cockpit/Pill';
+import { ReadOnlyBadge } from '@/components/cockpit/ReadOnlyBadge';
 import { AsOf, Badge, Button, DataTable, Empty, Labelled, Loaded, Money, NotAvailable, Overlay, PageTitle, Panel, Quantity, Segmented, Select, TextInput, Warning } from '@/components/cockpit/ui_compat';
-import { useAction, useApi, useCanSeeMoney } from '@/lib/api/hooks';
+import { useAction, useApi, useCanSeeMoney, useMe } from '@/lib/api/hooks';
 import type { Handshake, PriceHistory, Procurement, ProcurementDoc, ThreeWayRow, VendorScore } from '@/lib/api/types';
 import { formatDate, formatDateTime, formatNumber, humanise } from '@/lib/format';
+import { canEdit, isReadOnly } from '@/lib/rbac';
 
 const TOPICS = ['procurement', 'stock', 'ledger', 'cases'];
 const DOCS = ['orders', 'receipts', 'bills'] as const;
@@ -21,6 +23,9 @@ const MIN_DELIVERIES = 5;
 export default function ProcurementPage() {
   const { t, locale } = useT();
   const seesMoney = useCanSeeMoney();
+  const role = useMe().data?.role;
+  const editable = canEdit(role, 'procurement');
+  const readOnly = isReadOnly(role, 'procurement');
   const [kind, setKind] = useState<(typeof DOCS)[number]>('orders');
   const [handshake, setHandshake] = useState<ThreeWayRow | null>(null);
   const query = useApi<Procurement>('procurement', '/procurement');
@@ -29,7 +34,7 @@ export default function ProcurementPage() {
   return (
     <>
       <PageTitle title={t('Procurement')}>{t('Ordered, received and billed, compared line by line.')}</PageTitle>
-      <Panel title={t('Order, receipt and bill')} height={340}>
+      <Panel title={t('Order, receipt and bill')} height={340} action={readOnly ? <ReadOnlyBadge /> : undefined}>
         <Loaded query={query}>
           {(data) => (
             <>
@@ -39,7 +44,7 @@ export default function ProcurementPage() {
                 { key: 'received', header: t('Received'), numeric: true, render: (row) => <DocQuantity value={row.received} unit={row.unit} reference={row.receipt_ref} /> },
                 { key: 'billed', header: t('Billed'), numeric: true, render: (row) => <DocQuantity value={row.billed} unit={row.unit} reference={row.bill_ref} /> },
                 { key: 'note', header: t('Comparison'), render: (row) => <span className="block max-w-64 whitespace-normal"><Comparison row={row} />{row.note && <span className="block text-xs opacity-85">{row.note}</span>}</span> },
-                { key: 'handshake', header: t('Handover'), render: (row) => <span className="flex items-center gap-2"><Pill of={HANDSHAKE[row.handshake_state]} />{row.receipt_id && row.handshake_state !== 'COMPLETE' && <Button small onClick={() => setHandshake(row)}>{t(row.handshake_state === 'NOT_STARTED' ? 'Start' : 'Enter code')}</Button>}</span> },
+                { key: 'handshake', header: t('Handover'), render: (row) => <span className="flex items-center gap-2"><Pill of={HANDSHAKE[row.handshake_state]} />{editable && row.receipt_id && row.handshake_state !== 'COMPLETE' && <Button small onClick={() => setHandshake(row)}>{t(row.handshake_state === 'NOT_STARTED' ? 'Start' : 'Enter code')}</Button>}</span> },
               ]} />
               <AsOf at={data.as_of} className="mt-2 block" />
             </>

@@ -7,6 +7,7 @@ import { useAction, useApi, useMe } from '@/lib/api/hooks';
 import type { Assumption, AssumptionPreview, AssumptionSet } from '@/lib/api/types';
 import { formatNumber } from '@/lib/format';
 import { useDebounced } from '@/lib/useDebounced';
+import { canViewSection } from '@/lib/rbac';
 import { useCockpit, useErrorText, useT } from './context';
 import { AsOf, Badge, Button, Empty, Loaded, MetricValue, SkeletonRows } from './ui_compat';
 
@@ -23,6 +24,12 @@ const inForce = (item: Assumption): number => item.saved_value ?? item.default_v
 
 /** Sliders preview; only the Owner's Save changes what everyone else sees. */
 export function AssumptionsPanel() {
+  const role = useMe().data?.role;
+  if (!canViewSection(role, 'assumptions')) return null;
+  return <AssumptionsPanelInner />;
+}
+
+function AssumptionsPanelInner() {
   const query = useApi<AssumptionSet>('assumptions', '/assumptions');
   return (
     <div className="min-h-96">
