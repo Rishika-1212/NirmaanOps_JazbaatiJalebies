@@ -221,7 +221,7 @@ export default function HelpBotDrawer({ voice, onClose }: { voice: boolean; onCl
           <VoiceOrb size={96} state={recording ? 'listening' : isPending ? 'working' : 'idle'} analyser={recording?.analyser ?? null} label={recording ? t('Stop') : t('Ask by voice')} onPress={() => (recording ? recording.stop() : void listen())} />
         </div>
         <form onSubmit={submit} className="flex gap-2">
-          <TextInput value={text} onChange={(event) => setText(event.target.value)} aria-label={t('Your question')} placeholder={t('Your question')} maxLength={500} />
+          <TextInput value={text} onChange={(event) => setText(event.target.value)} aria-label={t('Your question')} placeholder={t('e.g. What is my current cement stock?')} maxLength={500} />
           <Button look="primary" type="submit" disabled={!text.trim()} pending={isPending} aria-label={t('Ask')}><Send size={16} /></Button>
         </form>
       </div>

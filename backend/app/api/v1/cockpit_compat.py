@@ -261,7 +261,8 @@ async def assistant_ask(
                     .get("text", "")
                     .strip()
                 )
-        except Exception:
+        except Exception as exc:
+            print("ASSISTANT_GEMINI_ERR:", type(exc).__name__, exc, flush=True)
             answer_text = ""
 
     if not answer_text:
@@ -342,7 +343,8 @@ async def brief_today(
                     .get("text", "")
                     .strip()
                 )
-        except Exception:
+        except Exception as exc:
+            print("BRIEF_GEMINI_ERR:", type(exc).__name__, exc, flush=True)
             brief_text = ""
 
     if not brief_text:
