@@ -35,7 +35,8 @@ type SpeechRecCtor = new () => SpeechRec;
 export function VoiceOrbOverlay() {
   const router = useRouter();
   const { preferences: prefs } = usePreferences();
-  const locale = 'en' as 'en' | 'hi' | 'mr';
+  const rawLang = typeof document !== 'undefined' ? (document.documentElement.lang || 'en').slice(0, 2).toLowerCase() : 'en';
+  const locale = (rawLang === 'hi' ? 'hi' : rawLang === 'mr' ? 'mr' : 'en') as 'en' | 'hi' | 'mr';
   const rate = prefs?.voice_speed ?? 1;
 
   const [open, setOpen] = useState(false);

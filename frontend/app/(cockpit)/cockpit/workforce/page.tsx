@@ -1,5 +1,6 @@
 'use client';
 
+import { AddWorkerButton } from '@/components/cockpit/AddWorkerModal';
 import dynamic from 'next/dynamic';
 import { useT } from '@/components/cockpit/context';
 import { FATIGUE, INTERLOCK, worstInterlock } from '@/components/cockpit/labels';
@@ -61,6 +62,7 @@ export default function WorkforcePage() {
           )}
         </Loaded>
       </Panel>
+      <AddWorkerButton />
     </>
   );
 }
