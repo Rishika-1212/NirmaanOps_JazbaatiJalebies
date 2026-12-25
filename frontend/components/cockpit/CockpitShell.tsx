@@ -1,5 +1,6 @@
 'use client';
 
+import { VoiceOrbOverlay } from '@/components/cockpit/VoiceOrbOverlay';
 import { motion, MotionConfig } from 'framer-motion';
 import {
   BookOpenText, Bell, FileCheck2, FolderOpen, FolderSync, History, LogOut, MessageCircle, Mic, Moon, Search, Settings, ShoppingCart, Sun, UserRoundCog,
@@ -65,7 +66,8 @@ function Frame({ children }: { children: ReactNode }) {
           <main className="min-w-0">
             {me.data ? children : me.isError ? <SignInNotice error={me.error} onRetry={() => void me.refetch()} /> : <FirstLoad />}
           </main>
-        </div>
+          <VoiceOrbOverlay />
+    </div>
       </div>
       <button type="button" onClick={() => open({ kind: 'help', voice: true })} aria-label={t('Ask by voice')} title={t('Ask by voice')}
         className="fixed bottom-6 right-6 z-20 grid size-16 place-items-center rounded-full text-white shadow-[0_12px_36px_rgb(242_78_91/0.45)] transition-transform hover:scale-105"
