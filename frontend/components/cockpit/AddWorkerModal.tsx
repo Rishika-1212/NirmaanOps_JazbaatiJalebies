@@ -6,12 +6,12 @@ import { apiRequest } from '@/lib/api/client';
 
 type SiteRow = { id: string; name: string };
 
-const SKILL_OPTIONS = ['MASON', 'BAR_BENDER', 'HELPER', 'VIBRATOR_OP', 'CARPENTER', 'PLUMBER', 'ELECTRICIAN'];
+const SKILL_OPTIONS = ['mason', 'bar_bender', 'helper', 'vibrator_op', 'carpenter', 'plumber', 'electrician'];
 
 export function AddWorkerButton() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
-  const [skill, setSkill] = useState('MASON');
+  const [skill, setSkill] = useState('mason');
   const [dailyRate, setDailyRate] = useState('700');
   const [siteId, setSiteId] = useState('');
   const [sites, setSites] = useState<SiteRow[]>([]);
@@ -64,8 +64,12 @@ export function AddWorkerButton() {
         window.location.reload();
       }, 600);
     } catch (e: unknown) {
-      const err = e as { message?: string };
-      setError(err?.message ?? 'Could not add worker. Check details and try again.');
+      const err = e as { details?: Array<{ field?: string; issue?: string }>; message?: string };
+      if (Array.isArray(err?.details) && err.details.length > 0) {
+        setError(err.details.map((d) => `${d.field ? `${d.field}: ` : ''}${d.issue ?? ''}`).join(' | '));
+      } else {
+        setError(err?.message ?? 'Could not add worker. Check details and try again.');
+      }
     } finally {
       setSaving(false);
     }
@@ -115,7 +119,7 @@ export function AddWorkerButton() {
                   className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-[#E85D4A]"
                 >
                   {SKILL_OPTIONS.map((s) => (
-                    <option key={s} value={s}>{s.replace('_', ' ')}</option>
+                    <option key={s} value={s}>{s.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase())}</option>
                   ))}
                 </select>
               </div>
