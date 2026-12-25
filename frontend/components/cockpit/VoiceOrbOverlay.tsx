@@ -35,7 +35,7 @@ type SpeechRecCtor = new () => SpeechRec;
 export function VoiceOrbOverlay() {
   const router = useRouter();
   const { preferences: prefs } = usePreferences();
-  const locale = (prefs?.voice_lang ?? 'en').toLowerCase();
+  const locale = 'en' as 'en' | 'hi' | 'mr';
   const rate = prefs?.voice_speed ?? 1;
 
   const [open, setOpen] = useState(false);
@@ -104,7 +104,8 @@ export function VoiceOrbOverlay() {
     rec.onresult = (ev: SpeechResultEvent) => {
       let full = '';
       for (let i = 0; i < ev.results.length; i++) {
-        full += ev.results[i][0].transcript + ' ';
+        const text = ev.results[i]?.[0]?.transcript;
+        if (text) full += text + ' ';
       }
       finalTextRef.current = full.trim();
       setTranscript(full.trim());
@@ -145,7 +146,7 @@ export function VoiceOrbOverlay() {
           if (!listening) startMic();
         }}
         aria-label="Voice Assistant"
-        className="fixed bottom-6 left-1/2 z-40 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-br from-[#E85D4A]/95 via-[#D94E3B]/95 to-[#C2410C]/95 text-white shadow-[0_12px_36px_rgba(232,93,74,0.42)] ring-4 ring-white/40 backdrop-blur-md transition hover:scale-105 active:scale-95"
+        className="fixed top-1/2 left-1/2 z-40 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center opacity-85 hover:opacity-100 rounded-full bg-gradient-to-br from-[#E85D4A]/95 via-[#D94E3B]/95 to-[#C2410C]/95 text-white shadow-[0_12px_36px_rgba(232,93,74,0.42)] ring-4 ring-white/40 backdrop-blur-md transition hover:scale-105 active:scale-95"
       >
         <Mic size={26} />
       </button>
