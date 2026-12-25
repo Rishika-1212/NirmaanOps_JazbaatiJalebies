@@ -1,6 +1,7 @@
 """Funding, payment obligations and the cash runway."""
 
 from __future__ import annotations
+from app.application.notifications import format_payday_alert
 
 from datetime import date, timedelta
 from decimal import Decimal
@@ -123,6 +124,13 @@ async def pay_obligation(ctx: Ctx, p: ObligationPay) -> Done:
         status="PAID" if paid == before["amount"] else "OPEN")
     await ctx.record("payment_obligation", p.obligation_id, after, before=before,
                      site_id=before["site_id"])
+    payee_label = str(before.get("payee_name") or before.get("description") or before.get("title") or "Team Member")
+    alert_body = format_payday_alert(
+        worker_name=payee_label,
+        amount=p.amount,
+        obligation_id=str(p.obligation_id)[:8],
+    )
+    await ctx.tx.insert("whatsapp_outbound", user_id=ctx.principal.user_id, body=alert_body)
     return Done(after)
 
 
