@@ -274,6 +274,7 @@ export interface Column<T> {
 export function DataTable<T>({ caption, columns, rows, rowKey, empty }: { caption: string; columns: ReadonlyArray<Column<T>>; rows: readonly T[]; rowKey: (row: T) => string; empty: string }) {
   if (rows.length === 0) return <Empty>{empty}</Empty>;
   return (
+    <div className="w-full overflow-x-auto">
     <table className="w-full min-w-max border-collapse text-left text-sm">
       <caption className="sr-only">{caption}</caption>
       <thead>
@@ -293,6 +294,7 @@ export function DataTable<T>({ caption, columns, rows, rowKey, empty }: { captio
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 

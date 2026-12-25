@@ -30,7 +30,7 @@ function normalizeUser(raw: UserRow | Record<string, unknown>): UserRow {
     phone_last4: phoneLast4,
     site_names: Array.isArray(rec.site_names) ? rec.site_names.map(String) : [],
     enrolled_at: rec.enrolled_at ? String(rec.enrolled_at) : null,
-    active: typeof rec.active === 'boolean' ? rec.active : (rec.status ? String(rec.status) === 'ACTIVE' : true),
+    active: typeof rec.active === 'boolean' ? rec.active : !['DISABLED', 'REVOKED', 'SUSPENDED', 'INACTIVE'].includes(String(rec.status ?? '').toUpperCase()),
   };
 }
 
