@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://YOUR-RENDER-URL.onrender.com/api/:path*"
+      "destination": "https://nirmaanops-api-4usl.onrender.com/api/:path*"
     }
   ]
 }
