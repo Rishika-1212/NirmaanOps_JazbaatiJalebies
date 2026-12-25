@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import { ArrowRight, Send } from 'lucide-react';
 import Link from 'next/link';
@@ -32,11 +33,12 @@ export default function HelpBotDrawer({ voice, onClose }: { voice: boolean; onCl
   const [micProblem, setMicProblem] = useState(false);
   const attempt = useRef<AbortController | null>(null);
   const counter = useRef(0);
+  const router = useRouter();
   const { auto_speak: autoSpeak, voice_speed: rate, vad_threshold: vad } = preferences;
 
   const { mutate, isPending } = useMutation<HelpAnswer, Error, { question: string | null; audio: Blob | null }>({
     mutationFn: ({ question, audio }) => {
-      if (!audio) return apiRequest<HelpAnswer>('/help/ask', { method: 'POST', body: { question, locale } });
+      if (!audio) return apiRequest<HelpAnswer & { route?: string | null }>('/assistant/ask', { method: 'POST', body: { question, locale } });
       const form = new FormData();
       form.set('audio', audio, audio.type.includes('mp4') ? 'question.mp4' : 'question.webm');
       form.set('locale', locale);
@@ -44,6 +46,8 @@ export default function HelpBotDrawer({ voice, onClose }: { voice: boolean; onCl
     },
     onSuccess: (answer, { question }) => {
       setExchanges((current) => [...current, { id: ++counter.current, question: question ?? answer.question, answer, error: null }]);
+      const nav = (answer as { route?: string | null }).route;
+      if (nav) router.push(nav);
       if (autoSpeak) void playReadBack({ text: answer.answer }, locale, { rate });
     },
     onError: (error, { question }) => {

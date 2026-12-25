@@ -160,3 +160,125 @@ async def ripple_commits(_principal: CurrentPrincipal) -> JSONResponse:
 
 read(router, "/notifications", cockpit_compat.notifications)
 write(router, "POST", "/notifications/read-all", "notifications.read_all")
+
+
+import json as _json
+import urllib.request as _urlreq
+
+
+class _AssistantAskBody(Strict):
+    question: str
+    locale: str = "en"
+
+
+def _pick_route(q: str) -> tuple[str | None, str | None]:
+    ql = q.lower()
+    if any(k in ql for k in ("stock", "cement", "steel", "brick", "sand", "material", "godown", "maal")):
+        return "/cockpit/stock", "stock"
+    if any(k in ql for k in ("bill", "cash", "pay", "payment", "money", "runway", "tranche", "obligation", "paisa", "kharcha")):
+        return "/cockpit/cash", "cash"
+    if any(k in ql for k in ("approv", "case", "risk", "alert", "problem", "issue", "manzoori", "credit")):
+        return "/cockpit/cases", "cases"
+    if any(k in ql for k in ("worker", "workforce", "staff", "labour", "labor", "attendance", "present", "haazri", "hajri")):
+        return "/cockpit/workforce", "workforce"
+    if any(k in ql for k in ("ledger", "history", "entry", "entries", "reverse")):
+        return "/cockpit/ledger", "ledger"
+    if any(k in ql for k in ("spec", "mix", "curing", "m20", "m25", "grade")):
+        return "/cockpit/specs", "specs"
+    if any(k in ql for k in ("site", "map", "bandra", "andheri", "powai", "location")):
+        return "/cockpit", "sites"
+    if any(k in ql for k in ("audit", "change", "who")):
+        return "/cockpit/audit", "audit"
+    if any(k in ql for k in ("setting", "unit", "people", "user", "enrol", "pin")):
+        return "/cockpit/settings", "settings"
+    return None, None
+
+
+@router.post("/assistant/ask")
+async def assistant_ask(
+    body: _AssistantAskBody, request: Request, app: App, principal: CurrentPrincipal
+) -> JSONResponse:
+    question = body.question.strip()
+    locale = body.locale.strip().lower() or "en"
+    route, highlight_key = _pick_route(question)
+
+    # Gather live DB snapshot scoped to the user's org
+    overview = await app.query(principal, cockpit_compat.overview)
+    stock_rows = await app.query(principal, cockpit_compat.stock_list_view)
+    wf = await app.query(principal, cockpit_compat.workforce_view)
+    obligations = await app.query(principal, cockpit_compat.obligations_view, window="all")
+    cases_data = await app.query(principal, cockpit_compat.cases_view, page=None, state="active") if False else None
+
+    stock_summary = [
+        f"{r.get('material_name')} at {r.get('site_name')}: book {r.get('book')} {r.get('unit')}, verified {r.get('verified')} {r.get('unit')}"
+        for r in (stock_rows[:6] if isinstance(stock_rows, list) else [])
+    ]
+    ob_rows = obligations.get("items", []) if isinstance(obligations, dict) else []
+    ob_summary = [
+        f"{o.get('label')}: INR {o.get('amount_inr')} due {o.get('due_on')}"
+        for o in ob_rows[:5]
+    ]
+    workers_count = len(wf.get("workers", [])) if isinstance(wf, dict) else 0
+    sites_count = len(overview.get("site_pins", [])) if isinstance(overview, dict) else 0
+    pending_count = (overview.get("pending_logs", {}) or {}).get("value", 0) if isinstance(overview, dict) else 0
+
+    context_text = (
+        f"Sites: {sites_count}. Active workers: {workers_count}. Pending actions/approvals: {pending_count}.\n"
+        f"Stock: {'; '.join(stock_summary) if stock_summary else 'none recorded'}.\n"
+        f"Open bills/obligations: {'; '.join(ob_summary) if ob_summary else 'none open'}."
+    )
+
+    lang_name = {"en": "English", "hi": "Hindi", "mr": "Marathi"}.get(locale, "English")
+    settings = request.app.state.settings
+    api_key = getattr(settings, "gemini_api_key", None)
+    model = getattr(settings, "gemini_model", None) or "gemini-2.5-flash"
+
+    answer_text = ""
+    if api_key and str(getattr(settings, "ai_mode", "")).lower() == "live":
+        prompt = (
+            f"You are NirmaanOps, a friendly voice assistant for a construction site owner or worker.\n"
+            f"Reply strictly in simple, clear {lang_name} (2 to 3 short spoken sentences, no markdown, no bullet points).\n"
+            f"Use ONLY the live data below. Explain what it means in plain language.\n\n"
+            f"LIVE DATA:\n{context_text}\n\n"
+            f"USER QUESTION: {question}"
+        )
+        try:
+            key_str = api_key.get_secret_value() if hasattr(api_key, "get_secret_value") else str(api_key)
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key_str}"
+            payload = {"contents": [{"parts": [{"text": prompt}]}]}
+            req = _urlreq.Request(
+                url,
+                data=_json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with _urlreq.urlopen(req, timeout=12) as resp:
+                data = _json.loads(resp.read().decode("utf-8"))
+                answer_text = (
+                    data.get("candidates", [{}])[0]
+                    .get("content", {})
+                    .get("parts", [{}])[0]
+                    .get("text", "")
+                    .strip()
+                )
+        except Exception:
+            answer_text = ""
+
+    if not answer_text:
+        answer_text = (
+            f"You have {sites_count} sites, {workers_count} active workers, and {pending_count} pending approvals. "
+            + (f"Stock: {', '.join(stock_summary[:2])}. " if stock_summary else "")
+            + (f"Upcoming bills: {', '.join(ob_summary[:2])}." if ob_summary else "No open bills right now.")
+        )
+
+    links = [{"label": f"Open {highlight_key or 'dashboard'}", "path": route}] if route else []
+    return JSONResponse(
+        {
+            "question": question,
+            "answer": answer_text,
+            "route": route,
+            "highlight_key": highlight_key,
+            "links": links,
+        },
+        headers=NO_STORE,
+    )
