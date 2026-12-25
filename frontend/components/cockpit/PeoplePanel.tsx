@@ -67,7 +67,7 @@ function AddPerson({ onClose }: { onClose: () => void }) {
   const digits = phone.replace(/\D/g, '').slice(-10);
   return (
     <Overlay kind="modal" title={t('Add person')} onClose={onClose}
-      footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!name.trim() || digits.length !== 10} pending={add.isPending} onClick={() => add.mutate({ path: '/users', body: { name: name.trim(), phone: `+91${digits}`, role } }, { onSuccess: () => { notify('ok', t('Person added.')); onClose(); } })}>{t('Add')}</Button></>}>
+      footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!name.trim() || digits.length !== 10} pending={add.isPending} onClick={() => add.mutate({ path: '/users', body: { full_name: name.trim(), phone: `+91${digits}`, role } }, { onSuccess: () => { notify('ok', t('Person added.')); onClose(); } })}>{t('Add')}</Button></>}>
       <div className="space-y-4">
         <Labelled label={t('Name')}><TextInput value={name} maxLength={80} autoComplete="off" onChange={(event) => setName(event.target.value)} /></Labelled>
         <Labelled label={t('Mobile number')}><TextInput type="tel" value={phone} maxLength={16} autoComplete="off" onChange={(event) => setPhone(event.target.value)} className="num" /></Labelled>
