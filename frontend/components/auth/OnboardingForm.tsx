@@ -87,8 +87,6 @@ function Steps({ needsAccount, wantsImport }: { needsAccount: boolean; wantsImpo
     : ["company", "setup"];
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
-  // Retrying the same answers reuses the key, so a weak signal cannot create two
-  // companies. Changed answers are a new request and get a new one.
   const attempt = useRef<{ answers: string; key: string } | null>(null);
   const step = steps[index] ?? "company";
 
@@ -263,7 +261,7 @@ function Steps({ needsAccount, wantsImport }: { needsAccount: boolean; wantsImpo
   );
 }
 
-/** randomUUID needs https; plain http on a site network does not have it. */
+
 function createKey(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -288,7 +286,6 @@ function StepForm<Schema extends z.ZodType<FieldValues, FieldValues>>({
   body,
   children,
 }: StepFormProps<Schema>) {
-  // The resolver's generics cannot follow a schema passed as a type parameter.
   const form = useForm<FieldValues, unknown, FieldValues>({
     resolver: zodResolver(schema) as unknown as Resolver<FieldValues, unknown, FieldValues>,
     defaultValues: defaults as FieldValues,
@@ -297,6 +294,7 @@ function StepForm<Schema extends z.ZodType<FieldValues, FieldValues>>({
     <FormProvider {...form}>
       <form
         noValidate
+        autoComplete="off"
         method="post"
         onSubmit={form.handleSubmit((values) => onNext(values as z.output<Schema>))}
         className="grid gap-5"
