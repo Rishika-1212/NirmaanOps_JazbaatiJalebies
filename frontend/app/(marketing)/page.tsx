@@ -22,6 +22,7 @@ const structuredData = {
 export default function LandingPage() {
   return (
     <div data-surface="light" className="bg-surface">
+      <h1 className="sr-only">NirmaanOps ? Connected Construction Site Operations</h1>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
