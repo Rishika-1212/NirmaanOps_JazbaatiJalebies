@@ -19,6 +19,7 @@ class AIMode(StrEnum):
 
 class TTSProvider(StrEnum):
     NONE = "none"
+    BROWSER = "browser"
     GEMINI = "gemini"
 
 

@@ -29,10 +29,12 @@ from app.infrastructure.ai.factory import build_extractor
 from app.infrastructure.ai.help_bot import HelpBot
 from app.infrastructure.ai.ports import (
     AIError,
+    AIUnavailableError,
     ExtractionKind,
     ExtractionPort,
     ExtractionRequest,
     Media,
+    MediaRejectedError,
 )
 from app.infrastructure.ai.rules import RuleBasedAssistant
 from app.infrastructure.ai.schemas import DocumentCandidate, TurnCandidate
@@ -134,8 +136,10 @@ class _TurnMasterData:
 class VoiceAIAdapter:
     """Implements ``ConversationAndAIPort`` using the validated extraction pipeline."""
 
-    def __init__(self, extractor: ExtractionPort | None, help_bot: HelpBot | None = None) -> None:
+    def __init__(self, extractor: ExtractionPort | None, help_bot: HelpBot | None = None,
+                 mode: str | None = None) -> None:
         self._extractor = extractor
+        self.mode = mode
         self._rules = RuleBasedAssistant()
         self._help_bot = help_bot or HelpBot.load()
 
@@ -147,7 +151,8 @@ class VoiceAIAdapter:
             "grounded_in": list(ans.grounded_in),
         }
 
-    async def transcribe(self, audio: bytes, mime: str, language: str) -> str:
+    async def transcribe(self, audio: bytes, mime: str, language: str,
+                         duration_seconds: float | None = None) -> str:
         if self._extractor is None:
             return await self._rules.transcribe(audio, mime, language)
         try:
@@ -155,12 +160,21 @@ class VoiceAIAdapter:
                 ExtractionRequest(
                     kind=ExtractionKind.TURN,
                     language=to_language(language),
-                    media=Media(data=audio, mime_type=mime),
+                    media=Media(data=audio, mime_type=mime, duration_seconds=duration_seconds),
                 )
             )
-            candidate = res.candidate
-            if isinstance(candidate, TurnCandidate) and candidate.transcript:
-                return candidate.transcript
+        except MediaRejectedError as exc:
+            raise AppError(422, "VOICE_REJECTED", f"This recording cannot be used: {exc}.",
+                           "error.voice.rejected") from exc
+        except AIUnavailableError as exc:
+            if self.mode != AIMode.REPLAY.value:
+                raise AppError(503, "VOICE_EXTRACTION_FAILED",
+                               "The voice service did not answer. Please try again.",
+                               "error.voice.failed") from exc
+            raise AppError(
+                503, "VOICE_NOT_SIMULATED",
+                "Voice is simulated here and only knows its sample recordings. Nothing was saved.",
+                "error.voice.failed") from exc
         except AIError as exc:
             raise AppError(
                 503,
@@ -168,6 +182,14 @@ class VoiceAIAdapter:
                 f"Could not process voice note: {exc}",
                 "error.voice.failed",
             ) from exc
+        candidate = res.candidate
+        if isinstance(candidate, TurnCandidate) and candidate.transcript.strip():
+            if candidate.speech_clear:
+                return candidate.transcript
+            # A guess at unclear speech must never become an entry someone might confirm.
+            raise AppError(422, "VOICE_UNCLEAR",
+                           "The recording was not clear. Nothing was saved. Please say it again.",
+                           "error.voice.unclear")
         raise AppError(
             422,
             "VOICE_EMPTY",
@@ -264,7 +286,7 @@ def build_voice_ai_adapter(
     ai_settings = AISettings.from_env(ai_env)
     client = http or httpx.AsyncClient(timeout=20)
     extractor = build_extractor(ai_settings, client)
-    return VoiceAIAdapter(extractor=extractor)
+    return VoiceAIAdapter(extractor=extractor, mode=ai_settings.ai_mode.value)
 
 
 def export_conversation_manager_class() -> type[ConversationManager]:

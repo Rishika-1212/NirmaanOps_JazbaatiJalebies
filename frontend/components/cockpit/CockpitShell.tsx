@@ -1,7 +1,8 @@
 'use client';
 
 import { VoiceOrbOverlay } from '@/components/cockpit/VoiceOrbOverlay';
-import { motion, MotionConfig } from 'framer-motion';
+import { MotionConfig } from 'framer-motion';
+import * as m from 'framer-motion/m';
 import {
   BookOpenText, Bell, FileCheck2, FolderOpen, FolderSync, History, LogOut, MessageCircle, Mic, Moon, Search, Settings, ShoppingCart, Sun, UserRoundCog,
 } from 'lucide-react';
@@ -158,7 +159,7 @@ function TopBezel() {
             <li key={tab.key}>
               <Link href={tab.href ?? '/cockpit'} aria-current={tab.active ? 'page' : undefined} aria-disabled={tab.href === null || undefined} onClick={(event) => { if (tab.href === null) event.preventDefault(); }}
                 className={`relative block whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab.active ? 'text-white' : 'hover:bg-current/6'} ${tab.href === null ? 'opacity-50' : ''}`}>
-                {tab.active && <motion.span layoutId="cockpit-tab" aria-hidden className="absolute inset-0 rounded-full bg-(--accent)" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+                {tab.active && <m.span layoutId="cockpit-tab" aria-hidden className="absolute inset-0 rounded-full bg-(--accent)" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
                 <span className="relative">{t(tab.label)}</span>
               </Link>
             </li>
@@ -262,9 +263,9 @@ function Toasts() {
   return (
     <div aria-live="assertive" className="pointer-events-none fixed inset-x-0 bottom-6 z-30 grid justify-items-center gap-2 px-24">
       {toasts.map((toast) => (
-        <motion.p key={toast.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2.5 rounded-full bg-obsidian px-5 py-3 text-sm text-white shadow-xl ring-1 ring-white/15">
+        <m.p key={toast.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2.5 rounded-full bg-obsidian px-5 py-3 text-sm text-white shadow-xl ring-1 ring-white/15">
           <span aria-hidden className={`size-2 shrink-0 rounded-full ${toast.tone === 'ok' ? 'bg-emerald' : 'bg-amber'}`} />{toast.text}
-        </motion.p>
+        </m.p>
       ))}
     </div>
   );

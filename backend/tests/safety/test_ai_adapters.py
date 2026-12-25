@@ -374,10 +374,10 @@ def test_cloud_tts_failure_is_a_value(answer: httpx.Response | Exception, ok: bo
 @pytest.mark.parametrize(
     ("question", "language", "path"),
     [
-        ("Where do I see stock?", Language.EN, "/field/stock"),
-        ("haazri kahan lagani hai", Language.HI_LATN, "/field/attendance"),
+        ("Where do I see stock?", Language.EN, "/cockpit/stock"),
+        ("haazri kahan lagani hai", Language.HI_LATN, "/cockpit/workforce"),
         ("चालान कहाँ डालूँ", Language.HI, "/field/receive"),
-        ("हजेरी कुठे नोंदवू", Language.MR, "/field/attendance"),
+        ("हजेरी कुठे नोंदवू", Language.MR, "/cockpit/workforce"),
     ],
 )
 def test_help_is_grounded_in_the_catalog(question: str, language: Language, path: str) -> None:
@@ -391,7 +391,7 @@ def test_help_respects_roles_and_admits_ignorance() -> None:
     refused = bot.answer("cement ka rate", language=Language.EN, role=Role.STOREKEEPER)
     assert refused.pills == ()
     allowed = bot.answer("cement ka rate", language=Language.EN, role=Role.ACCOUNTANT)
-    assert allowed.pills[0].path == "/cockpit/finance"
+    assert allowed.pills[0].path == "/cockpit/cash"
     unknown = bot.answer("who won the match", language=Language.EN, role=Role.SUPERVISOR)
     assert unknown.grounded_in == ()
     assert all("cockpit" not in pill.path for pill in unknown.pills)

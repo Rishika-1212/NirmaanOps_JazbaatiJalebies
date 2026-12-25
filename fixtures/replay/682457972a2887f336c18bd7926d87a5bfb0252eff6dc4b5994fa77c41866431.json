@@ -1,7 +1,7 @@
 {
   "name": "challan_match",
   "kind": "DOCUMENT",
-  "input_sha256": "6aea299b205496faa420bf5f7ae9be1290348304c422c321793bf7a2925c5286",
+  "input_sha256": "682457972a2887f336c18bd7926d87a5bfb0252eff6dc4b5994fa77c41866431",
   "prompt_version": "document/1",
   "schema_version": "ai-extraction/1",
   "provider": "replay",

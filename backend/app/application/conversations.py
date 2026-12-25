@@ -23,7 +23,7 @@ from app.application.command_router import (
 from app.application.context import DEFAULT_PREFERENCES, Ctx, Done
 from app.application.errors import AppError, conflict, invalid, not_found
 from app.application.ports import Page, Row, TurnInput, TurnResult
-from app.application.principal import ALL, Principal
+from app.application.principal import ALL, Principal, present
 from app.application.schemas import CommandEnvelope, PageParams, Strict, Trigger
 from app.domain.common import DomainError
 from app.domain.risk import guard_wording
@@ -44,6 +44,7 @@ class TurnSave(Strict):
     reply: Annotated[str, StringConstraints(max_length=4000)]
     draft_command: str | None = None
     draft_payload: dict[str, Any] = {}
+    ai_mode: Literal["live", "replay"] | None = None  # how a recording was understood
 
 
 class DraftSave(Strict):
@@ -65,6 +66,8 @@ class DraftRef(Strict):
 class TurnRequest(Strict):
     text: Annotated[str, StringConstraints(min_length=1, max_length=4000)] | None = None
     media_id: UUID | None = None
+    # Browser recordings carry no length of their own, so the client states it.
+    duration_ms: Annotated[int, Field(ge=1, le=600_000)] | None = None
 
 
 class SyncItem(Strict):
@@ -125,16 +128,18 @@ async def save_turn(ctx: Ctx, p: TurnSave) -> Done:
     if p.draft_command:
         draft = await _save_draft(ctx, p.draft_command, p.draft_payload, conversation["channel"],
                                   p.reply[:500], p.conversation_id)
-    await ctx.tx.insert("conversation_turns", conversation_id=p.conversation_id, role="user",
-                        text=p.text, media_id=p.media_id)
+    said = await ctx.tx.insert("conversation_turns", conversation_id=p.conversation_id,
+                               role="user", text=p.text, media_id=p.media_id)
     reply = await ctx.tx.insert(
         "conversation_turns", id=uuid4(), conversation_id=p.conversation_id, role="assistant",
         text=p.reply, pending_action_id=draft["id"] if draft else None)
     await ctx.tx.update("conversations", p.conversation_id, last_turn_at=ctx.now,
                         title=conversation["title"] or p.text[:80])
     # The audit row notes that a turn happened. What was said stays only in the turn itself.
-    await ctx.record("conversation", p.conversation_id, {"has_draft": draft is not None})
-    return Done({"turn": reply, "pending_action": draft}, 201)
+    await ctx.record("conversation", p.conversation_id,
+                     {"has_draft": draft is not None, "ai_mode": p.ai_mode})
+    return Done({"turn": reply, "user_turn": said, "pending_action": draft,
+                 "ai_mode": p.ai_mode}, 201)
 
 
 @command("pending_action.create", DraftSave, ALL)
@@ -241,15 +246,18 @@ async def take_turn(app: Application, principal: Principal, conversation_id: UUI
         raise invalid("text", "send either text or a voice recording")
     page = PageParams(limit=1)
     await app.query(principal, turns, conversation_id=conversation_id, page=page)
+    if saved := await _saved_turn(app, principal, conversation_id, request, key):
+        return saved
     text = request.text
     if text is None:
         assert request.media_id is not None
-        text = await _transcribe(app, principal, request.media_id)
+        text = await _transcribe(app, principal, request.media_id, request.duration_ms)
     context = await _context(app, principal, text, conversation_id)
     result = await app.services.ai.understand(context)
     payload: dict[str, Any] = {
         "conversation_id": str(conversation_id), "text": text, "reply": result.reply_text,
-        "media_id": str(request.media_id) if request.media_id else None}
+        "media_id": str(request.media_id) if request.media_id else None,
+        "ai_mode": app.services.ai.mode if request.media_id else None}
     if result.command and not result.needs_clarification:
         problem = _problem(result, principal)
         if problem:
@@ -257,8 +265,38 @@ async def take_turn(app: Application, principal: Principal, conversation_id: UUI
         else:
             payload |= {"draft_command": result.command, "draft_payload": result.payload}
     payload["reply"] = guard_wording(payload["reply"])
-    return await app.execute(
-        _envelope(app, principal, "conversation.save_turn", payload, key, "voice"), principal)
+    try:
+        return await app.execute(
+            _envelope(app, principal, "conversation.save_turn", payload, key, "voice"), principal)
+    except AppError as exc:
+        # The same request may have finished first with a slightly different transcript.
+        if exc.code == "IDEMPOTENCY_CONFLICT" and (
+                saved := await _saved_turn(app, principal, conversation_id, request, key)):
+            return saved
+        raise
+
+
+async def _saved_turn(app: Application, principal: Principal, conversation_id: UUID,
+                      request: TurnRequest, key: str) -> Outcome | None:
+    """The answer already given to this request, so a retry never asks the model again.
+
+    A model may word the same recording differently the second time, so the usual comparison of
+    the whole payload would refuse an honest retry. What the person sent is compared instead.
+    """
+    async with app.services.db.tenant(principal.org_id) as tx:
+        rows = await tx.find("idempotency_keys", {"key": key})
+    if not rows or rows[0]["expires_at"] <= app.clock():
+        return None
+    body = rows[0]["response_json"]
+    said = body.get("user_turn") if isinstance(body, dict) else None
+    if said is None:
+        return None  # another command's key; ``execute`` refuses it
+    media_id = str(request.media_id) if request.media_id else None
+    if (said["conversation_id"] != str(conversation_id) or said["media_id"] != media_id
+            or (media_id is None and said["text"] != request.text)):
+        raise conflict("IDEMPOTENCY_CONFLICT",
+                       "This Idempotency-Key was already used for a different request.")
+    return Outcome(rows[0]["response_status"], present(body, principal), True)
 
 
 def _problem(result: TurnResult, principal: Principal) -> str | None:
@@ -281,7 +319,8 @@ async def _context(app: Application, principal: Principal, text: str,
                                 conversation_id=conversation_id)
 
 
-async def _transcribe(app: Application, principal: Principal, media_id: UUID) -> str:
+async def _transcribe(app: Application, principal: Principal, media_id: UUID,
+                      duration_ms: int | None = None) -> str:
     async with app.services.db.tenant(principal.org_id) as tx:
         media = await tx.get("media_assets", media_id)
     if media is None or media["created_by"] != principal.user_id:
@@ -292,7 +331,8 @@ async def _transcribe(app: Application, principal: Principal, media_id: UUID) ->
     if content is None:
         raise not_found("Recording")
     language = (await app.query(principal, _language))["language"]
-    return await app.services.ai.transcribe(content, media["mime"], language)
+    return await app.services.ai.transcribe(
+        content, media["mime"], language, duration_ms / 1000 if duration_ms else None)
 
 
 @query(ALL)

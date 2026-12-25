@@ -1,3 +1,5 @@
+import { ApiError, apiRequest } from "@/lib/api/client";
+
 /**
  * A small rule-based reader for the public voice preview. It runs in the
  * browser and only understands bag and worker counts; the product's own parser
@@ -118,4 +120,169 @@ export function speak(text: string, languageTag: string): void {
 
 export function stopSpeaking(): void {
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+
+export interface RecordedAudio {
+  blob: Blob;
+  mimeType: string;
+  durationMs: number;
+}
+
+const PREFERRED_AUDIO_MIME_TYPES = [
+  'audio/webm;codecs=opus',
+  'audio/webm',
+  'audio/mp4',
+  'audio/ogg;codecs=opus',
+  'audio/ogg',
+] as const;
+
+export function selectSupportedAudioMimeType(): string {
+  if (typeof MediaRecorder === 'undefined') return '';
+  for (const mime of PREFERRED_AUDIO_MIME_TYPES) {
+    if (MediaRecorder.isTypeSupported(mime)) return mime;
+  }
+  return '';
+}
+
+export interface AudioRecorderHandle {
+  stop: () => Promise<RecordedAudio>;
+  cancel: () => void;
+  mimeType: string;
+}
+
+/**
+ * Captures microphone audio via MediaRecorder for backend multimodal transcription.
+ * Browser SpeechRecognition is never used as an authoritative transaction source.
+ */
+export async function startAudioRecording(): Promise<AudioRecorderHandle> {
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    throw new DOMException('This browser cannot record audio.', 'NotSupportedError');
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    },
+  });
+  const mimeType = selectSupportedAudioMimeType();
+  const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+  const chunks: BlobPart[] = [];
+  const startedAt = Date.now();
+
+  recorder.ondataavailable = (event: BlobEvent) => {
+    if (event.data && event.data.size > 0) chunks.push(event.data);
+  };
+
+  recorder.start(250);
+
+  return {
+    mimeType: recorder.mimeType || mimeType || 'audio/webm',
+    stop: () =>
+      new Promise<RecordedAudio>((resolve, reject) => {
+        recorder.onerror = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          reject(new Error('Audio recording failed.'));
+        };
+        recorder.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const finalMime = recorder.mimeType || mimeType || 'audio/webm';
+          resolve({
+            blob: new Blob(chunks, { type: finalMime }),
+            mimeType: finalMime,
+            durationMs: Date.now() - startedAt,
+          });
+        };
+        if (recorder.state !== 'inactive') recorder.stop();
+      }),
+    cancel: () => {
+      if (recorder.state !== 'inactive') recorder.stop();
+      stream.getTracks().forEach((t) => t.stop());
+    },
+  };
+}
+
+/** What the server did with one recording. Only it reads quantities; the browser just shows them. */
+export interface VoiceTurn {
+  transcript: string;
+  /** The interpreted entry read back as a question, or a request to say it again. */
+  reply: string;
+  action: { id: string; command: string; expiresAt: string } | null;
+  simulated: boolean;
+}
+
+interface TurnResponse {
+  turn: { text: string };
+  user_turn: { text: string };
+  pending_action: { id: string; command: string; expires_at: string } | null;
+  ai_mode: 'live' | 'replay' | null;
+}
+
+/** The server refuses recordings over 30 seconds; stopping early leaves room for the last chunk. */
+export const MAX_VOICE_SECONDS = 28;
+/** Reading a recording may take a retry and a repair at the provider. */
+const TURN_TIMEOUT_MS = 90_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
+
+async function voiceConversation(key: string): Promise<string> {
+  // Only a voice conversation will do: its channel is what the audit trail records.
+  const { items } = await apiRequest<{ items: Array<{ id: string; channel: string }> }>(
+    '/conversations', { query: { limit: 50 } },
+  );
+  const existing = items.find((item) => item.channel === 'voice');
+  if (existing) return existing.id;
+  const created = await apiRequest<{ id: string }>('/conversations', {
+    method: 'POST', body: { channel: 'voice' }, idempotencyKey: `${key}-conversation`,
+  });
+  return created.id;
+}
+
+async function putAudio(url: string, headers: Record<string, string>, blob: Blob): Promise<void> {
+  let response: Response;
+  try {
+    // The signed link is the permission; the access token must not reach the object store.
+    response = await fetch(url, {
+      method: 'PUT', headers, body: blob, credentials: 'omit',
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+    });
+  } catch (cause) {
+    throw new ApiError({ status: 0, fallback: 'network', cause });
+  }
+  if (!response.ok) throw new ApiError(response.status, 'upload_failed');
+}
+
+/**
+ * Uploads one recording and asks the server what it means. Nothing is recorded in the books:
+ * the answer is at most a draft. Send the same `key` when retrying the same recording, so a
+ * lost reply can never create a second draft.
+ */
+export async function sendVoiceTurn(audio: RecordedAudio, key: string): Promise<VoiceTurn> {
+  const mime = (audio.mimeType.split(';')[0] || 'audio/webm').trim().toLowerCase();
+  const conversationId = await voiceConversation(key);
+  const upload = await apiRequest<{ media_id: string; upload_url: string; headers: Record<string, string> }>(
+    '/media/uploads',
+    { method: 'POST', body: { kind: 'AUDIO', mime, size: audio.blob.size }, idempotencyKey: `${key}-start` },
+  );
+  await putAudio(upload.upload_url, upload.headers, audio.blob);
+  await apiRequest(`/media/${upload.media_id}/complete`, { method: 'POST', idempotencyKey: `${key}-complete` });
+  const result = await apiRequest<TurnResponse>(`/conversations/${conversationId}/turns`, {
+    method: 'POST',
+    body: { media_id: upload.media_id, duration_ms: Math.max(1, Math.round(audio.durationMs)) },
+    idempotencyKey: `${key}-turn`,
+    timeoutMs: TURN_TIMEOUT_MS,
+  });
+  const draft = result.pending_action;
+  return {
+    transcript: result.user_turn.text,
+    reply: result.turn.text,
+    action: draft && { id: draft.id, command: draft.command, expiresAt: draft.expires_at },
+    simulated: result.ai_mode === 'replay',
+  };
+}
+
+/** One draft has one answer of each kind, so its id is the key: every retry is the same request. */
+export async function answerVoiceAction(id: string, answer: 'confirm' | 'cancel'): Promise<void> {
+  await apiRequest(`/pending-actions/${id}/${answer}`, {
+    method: 'POST', idempotencyKey: `voice-${answer}-${id}`,
+  });
 }

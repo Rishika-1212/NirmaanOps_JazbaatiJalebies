@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from itertools import pairwise
 from typing import Any
 
 from rapidfuzz import fuzz, process
@@ -18,7 +19,8 @@ from app.application.ports import Row, TurnInput, TurnResult, TwistResult
 
 ACTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("receipt.create", ("received", "receive", "came", "arrived", "aaya", "aya", "aaye", "aali",
-                        "aale", "ala", "mila", "milali", "utra", "आया", "आये", "आए", "मिला", "आले",
+                        "aale", "ala", "aayi", "ayi", "mila", "mili", "milali", "utra", "आया",
+                        "आई", "आयी", "मिली", "आये", "आए", "मिला", "आले",
                         "आली", "आला", "मिळाले")),
     ("stock.issue", ("issued", "issue", "used", "use", "gave", "diya", "laga", "lagaya", "vaparla",
                      "vaparle", "dila", "दिया", "लगा", "लगाया", "वापरले", "दिले", "दिला")),
@@ -39,15 +41,18 @@ TEXT = {
     "en": {"help": "Tell me what came or was used, for example: 40 bags cement received.",
            "material": "Which material was it?", "site": "Which site is this for?",
            "unit": "What unit is that quantity in?",
+           "quantity": "I heard more than one quantity. Please say one entry at a time.",
            "receipt.create": "Received {qty} {unit} of {material} at {site}. Save this?",
            "stock.issue": "Used {qty} {unit} of {material} at {site}. Save this?"},
     "hi": {"help": "बताइए क्या आया या क्या लगा, जैसे: 40 बोरी सीमेंट आया।",
            "material": "कौन सा सामान?", "site": "किस साइट के लिए?", "unit": "यह मात्रा किस यूनिट में है?",
+           "quantity": "एक से ज़्यादा मात्रा सुनाई दी। एक बार में एक ही एंट्री बोलिए।",
            "receipt.create": "{site} पर {qty} {unit} {material} आया। सेव करें?",
            "stock.issue": "{site} पर {qty} {unit} {material} लगा। सेव करें?"},
     "mr": {"help": "काय आले किंवा काय वापरले ते सांगा, उदा: 40 गोणी सिमेंट आले.",
            "material": "कोणते साहित्य?", "site": "कोणत्या साइटसाठी?",
            "unit": "हे प्रमाण कोणत्या युनिटमध्ये आहे?",
+           "quantity": "एकापेक्षा जास्त प्रमाण ऐकू आले. एका वेळी एकच नोंद सांगा.",
            "receipt.create": "{site} येथे {qty} {unit} {material} आले. सेव्ह करायचे?",
            "stock.issue": "{site} येथे {qty} {unit} {material} वापरले. सेव्ह करायचे?"},
 }
@@ -61,6 +66,22 @@ def _words(text: str) -> list[str]:
     return re.findall(r"[^\s,;:!?।()]+", text.casefold().translate(DIGITS))
 
 
+NUMBER = re.compile(r"[0-9]+(\.[0-9]{1,3})?")
+CLAUSE = re.compile(r"[,;!?।\n]|\.(?!\d)|\s(?:aur|and|ani|aani|और|आणि)\s")
+
+
+def _command(words: Sequence[str]) -> str | None:
+    return next((c for c, names in ACTIONS if set(names) & set(words)), None)
+
+
+def _amounts(words: Sequence[str]) -> list[tuple[str, str]]:
+    """Numbers said directly before a unit. "100 bori 50 kg wali" is 100 bags; 50 kg is the pack."""
+    pairs = [(a, UNIT_WORDS[b]) for a, b in pairwise(words)
+             if NUMBER.fullmatch(a) and b in UNIT_WORDS]
+    bags = [p for p in pairs if p[1] == "bag"]
+    return bags if bags and all(p[1] in ("bag", "kg") for p in pairs) else pairs
+
+
 def _best(text: str, rows: Sequence[Row]) -> Row | None:
     """The named record, only if one is clearly the best match."""
     hits = process.extract(text, [r["name"].casefold() for r in rows],
@@ -71,26 +92,43 @@ def _best(text: str, rows: Sequence[Row]) -> Row | None:
 
 
 class RuleBasedAssistant:
-    async def transcribe(self, audio: bytes, mime: str, language: str) -> str:
+    mode: str | None = None
+
+    async def transcribe(self, audio: bytes, mime: str, language: str,
+                         duration_seconds: float | None = None) -> str:
         raise AppError(503, "VOICE_NOT_CONFIGURED", "Voice is not set up yet. Please type instead.",
                        "error.voice.not_configured")
 
     async def understand(self, turn: TurnInput) -> TurnResult:
         say = TEXT.get("hi" if turn.language == "hinglish" else turn.language, TEXT["en"])
-        words = _words(turn.text)
-        command = next((c for c, names in ACTIONS if set(names) & set(words)), None)
-        number = next((w for w in words if re.fullmatch(r"[0-9]+(\.[0-9]{1,3})?", w)), None)
-        if command is None or number is None:
+        # "1,000" is one number, and its comma does not end a clause.
+        said = re.sub(r"(?<=\d),(?=\d)", "", turn.text.casefold().translate(DIGITS))
+        words = _words(said)
+        numbers = [w for w in words if NUMBER.fullmatch(w)]
+        if _command(words) is None or not numbers:
             return TurnResult(say["help"])
 
+        # The quantity must belong to the action: in "12 mazdoor aaye aur 100 bori cement aayi",
+        # 12 is people. Two possible entries, or two possible quantities, are asked about.
+        entries = [c for c in map(_words, CLAUSE.split(said)) if _command(c) and _amounts(c)]
+        clause = entries[0] if len(entries) == 1 else words
+        amounts = _amounts(clause)
+        if len(entries) > 1 or len(amounts) > 1 or (not amounts and len(numbers) > 1):
+            return TurnResult(say["quantity"], needs_clarification=True)
+        number, unit = amounts[0] if amounts else (
+            numbers[0], next((UNIT_WORDS[w] for w in words if w in UNIT_WORDS), None))
+        command = _command(clause)
+        assert command is not None
+
         text = " ".join(MATERIAL_WORDS.get(w, w) for w in words)
-        material = _best(text, turn.materials) or self._by_category(text, turn.materials)
+        near = " ".join(MATERIAL_WORDS.get(w, w) for w in clause)
+        material = next((m for t in (near, text) if (
+            m := _best(t, turn.materials) or self._by_category(t, turn.materials))), None)
         if material is None:
             return TurnResult(say["material"], needs_clarification=True)
         site = turn.sites[0] if len(turn.sites) == 1 else _best(text, turn.sites)
         if site is None:
             return TurnResult(say["site"], needs_clarification=True)
-        unit = next((UNIT_WORDS[w] for w in words if w in UNIT_WORDS), None)
         if unit is None:
             return TurnResult(say["unit"], needs_clarification=True)
 
