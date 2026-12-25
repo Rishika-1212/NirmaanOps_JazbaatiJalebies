@@ -96,6 +96,33 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       suppressHydrationWarning
       className={`${jakarta.variable} ${inter.variable} ${devanagari.variable} ${jetbrains.variable}`}
     >
+            <head>
+        <title>NirmaanOps ? Connected Construction Site Operations</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+          name="description"
+          content="NirmaanOps connects construction contractors, site engineers, and crews with voice-first reporting, live workforce scheduling, and cashflow control."
+        />
+        <meta property="og:title" content="NirmaanOps ? Connected Construction Site Operations" />
+        <meta
+          property="og:description"
+          content="Voice-first construction operations platform for attendance, materials, risk cases, and site cashflow."
+        />
+        <meta property="og:type" content="website" />
+        <link rel="canonical" href="https://nirmaanops.app/" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              name: "NirmaanOps",
+              applicationCategory: "BusinessApplication",
+              operatingSystem: "Web",
+            }),
+          }}
+        />
+      </head>
       <body>
         <Providers locale={locale} messages={messages}>
           {children}
