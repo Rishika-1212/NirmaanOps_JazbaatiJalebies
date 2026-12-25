@@ -48,6 +48,7 @@ export function AddWorkerButton() {
     try {
       await apiRequest('/workers', {
         method: 'POST',
+        idempotencyKey: crypto.randomUUID(),
         body: {
           name: name.trim(),
           skills: [skill],
