@@ -67,7 +67,6 @@ orgs = sa.Table(
     Col("created_at", TS, nullable=False, server_default=sa.func.now()),
 )
 
-# ---- identity
 users = table(
     "users", text("full_name"), Col("phone", sa.Text, nullable=False, unique=True),
     text("email", null=True), Col("google_sub", sa.Text, unique=True), text("role"),
@@ -90,7 +89,6 @@ refresh_tokens = table(
     Col("token_hash", sa.LargeBinary, nullable=False, unique=True), Col("used_at", TS),
 )
 
-# ---- write path
 table(
     "idempotency_keys", text("key"), Col("request_hash", sa.LargeBinary, nullable=False),
     Col("response_status", sa.Integer, nullable=False), Col("response_json", JSONB),
@@ -110,12 +108,10 @@ table(
 )
 table(
     "pending_actions", text("command"), json("payload"), text("status", "PENDING"),
-    # PENDING | CONFIRMED | CANCELLED | EXPIRED
     text("channel"), text("summary", null=True), by(), Col("conversation_id", sa.Uuid),
     Col("expires_at", TS, nullable=False), Col("decided_at", TS),
 )
 
-# ---- master data
 table("projects", text("name"), text("status", "ACTIVE"), text("client_name", null=True))
 table(
     "sites", fk("projects"), text("name"), num("lat", sa.Numeric(10, 7), True),
@@ -166,7 +162,6 @@ table(
     num("baseline_hours_per_unit", sa.Numeric(10, 3), True), text("status", "PLANNED"), assumed(),
 )
 
-# ---- media
 table(
     "media_assets", text("kind"), text("mime"), Col("size", sa.BigInteger, nullable=False),
     text("storage_key"), text("sha256", null=True), text("phash", null=True),
@@ -179,7 +174,6 @@ table(
     sa.UniqueConstraint("org_id", "media_id", "entity_type", "entity_id"),
 )
 
-# ---- buying and stock
 table(
     "purchase_orders", fk("sites"), fk("vendors"), text("status", "OPEN"),
     Col("eta", sa.Date), text("note", null=True), by(),
@@ -220,7 +214,6 @@ table(
     Col("decided_by", sa.Uuid), Col("decided_at", TS),
 )
 
-# ---- engineering
 table(
     "progress_logs", fk("sites"), fk("tasks", True), Col("on_date", sa.Date, nullable=False),
     num("qty", QTY, True), text("unit", null=True), Col("headcount", sa.Integer),
@@ -234,7 +227,6 @@ table(
     Col("cure_until", sa.Date, nullable=False), by(),
 )
 
-# ---- bills and review
 table(
     "bills", fk("vendors"), fk("sites"), fk("purchase_orders", True), text("invoice_no"),
     Col("invoice_date", sa.Date, nullable=False), num("subtotal", MONEY),
@@ -263,7 +255,6 @@ table(
     sa.UniqueConstraint("org_id", "dedupe_key"),
 )
 
-# ---- people
 table(
     "attendance", fk("sites"), fk("workers"), Col("on_date", sa.Date, nullable=False),
     text("shift"), num("hours", sa.Numeric(5, 2)), num("ot_hours", sa.Numeric(5, 2)), by(),
@@ -284,7 +275,6 @@ table(
     json("explanation"), by(),
 )
 
-# ---- cash
 table(
     "funding_tranches", fk("projects"), text("kind", "TRANCHE"), num("amount", MONEY),
     text("status", "EXPECTED"), Col("expected_on", sa.Date, nullable=False),
@@ -298,7 +288,6 @@ table(
     sa.UniqueConstraint("org_id", "type", "ref_id"),
 )
 
-# ---- planning and handovers
 table(
     "ripple_runs", text("snapshot_hash"), json("mutations", "[]"), json("result"),
     text("status", "OPEN"), Col("chosen_option", sa.Text), Col("expires_at", TS, nullable=False),
@@ -312,7 +301,6 @@ table(
     by(), Col("verified_by", sa.Uuid), Col("verified_at", TS),
 )
 
-# ---- conversations, briefs, exports, imports, messaging
 table("conversations", text("channel"), text("title", null=True), by(),
       Col("site_id", sa.Uuid), Col("last_turn_at", TS))
 table("conversation_turns", fk("conversations"), text("role"), text("text"),
@@ -351,7 +339,6 @@ def security_statements(app_role: str) -> list[str]:
             f"DROP POLICY IF EXISTS tenant ON {name}",
             f"CREATE POLICY tenant ON {name} USING ({same}) WITH CHECK ({same})",
         ]
-    # Audit rows can be added but never changed or removed by the application.
     out += [
         f'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "{app_role}"',
         f'REVOKE UPDATE, DELETE ON change_events, stock_ledger FROM "{app_role}"',

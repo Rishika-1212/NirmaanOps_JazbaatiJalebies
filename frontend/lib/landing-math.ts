@@ -1,16 +1,14 @@
-/* Sums behind the public previews. Pure, so the page and tests share them. */
-
 const CUBIC_M_PER_100_CUFT = 2.8317;
 const SQ_M_PER_100_SQFT = 9.2903;
 
-/** How many times larger a volume brass is than an area brass at this thickness. */
+
 export function brassGap(thicknessMm: number): string {
   return (CUBIC_M_PER_100_CUFT / (SQ_M_PER_100_SQFT * (thicknessMm / 1000))).toFixed(1);
 }
 
 export type BrassUnit = "area" | "volume";
 
-/** Material in one brass, in cubic metres. */
+
 export function brassVolume(unit: BrassUnit, thicknessMm: number): number {
   return unit === "volume" ? CUBIC_M_PER_100_CUFT : SQ_M_PER_100_SQFT * (thicknessMm / 1000);
 }
@@ -21,11 +19,10 @@ export const SAMPLE_WAGE = 700;
 export type ShockId = "ra" | "cement" | "rain";
 
 export interface Shock {
-  /** Friday cash under each option. */
+  
   optionA: number;
   optionB: number;
-  /** Profit difference of B over A. Not the same as the cash swing: a late
-      bill moves a lot of cash between weeks but changes profit only a little. */
+  
   pnl: number;
 }
 
@@ -56,7 +53,7 @@ export function cashSwing(shock: Shock): number {
 
 export type PlanId = "starter" | "growth";
 
-/** Per site, per month, before GST. */
+
 export const PLAN_PRICE: Record<PlanId, number> = { starter: 3_999, growth: 6_999 };
 const GST_RATE = 0.18;
 

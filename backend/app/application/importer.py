@@ -41,7 +41,6 @@ from app.domain.inventory import EventType
 OWNER = frozenset({"OWNER"})
 MAX_BYTES = 10 * 1024 * 1024
 
-# Used when the file has no "skill_synonyms" sheet. Rows in that sheet are added on top.
 DEFAULT_SKILL_SYNONYMS = json.loads("""{
   "mason": ["mistri", "mistry", "raj mistri", "rajmistri", "gavandi", "bricklayer",
             "राजमिस्त्री", "मिस्त्री", "गवंडी"],
@@ -81,7 +80,6 @@ class Sheet:
     defaults: tuple[str, ...] = ()  # filled in when blank, and flagged as assumed
 
 
-# In load order: a sheet only refers to sheets above it (tasks may also refer to other tasks).
 SHEETS: dict[str, Sheet] = {
     "projects": Sheet("projects", ProjectCreate),
     "sites": Sheet("sites", SiteCreate, {"project_key": "projects"}),
@@ -163,7 +161,6 @@ async def build_plan(ctx: Ctx, sheets: dict[str, list[Row]]) -> Plan:
         if name not in SHEETS and name != "skill_synonyms":
             plan.errors.append(_error(name, 0, "sheet", "unknown sheet"))
     resolve_skill = _skills(sheets)
-    # Ids are given to every row first, so rows can refer to each other in any order.
     known = {name: set(keys) for name, keys in plan.keys.items()}
     for name in SHEETS:
         seen: set[str] = set()
@@ -338,7 +335,6 @@ def _check_cycles(plan: Plan) -> None:
         plan.errors.append(_error("tasks", 0, "depends_on", "some tasks wait for each other"))
 
 
-# ---- commands
 
 class PreviewSave(Strict):
     filename: str
@@ -392,7 +388,6 @@ async def commit(ctx: Ctx, p: ImportRef) -> Done:
         await ctx.tx.insert("import_keys", entity=entity, external_key=key, record_id=record_id)
     writer = await StockWriter.lock(ctx, [(o["site_id"], o["material_id"]) for o in plan.opening])
     for o in plan.opening:
-        # The owner is declaring what is there, so opening stock starts as verified.
         event_id = await writer.post(EventType.OPENING, o["qty"], o["site_id"], o["material_id"],
                                      verified=True, ref_type="import_job", ref_id=p.import_id)
         await ctx.record("stock_event", event_id, o, site_id=o["site_id"])

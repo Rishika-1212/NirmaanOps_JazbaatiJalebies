@@ -51,7 +51,6 @@ from app.logs import configure_logging, describe_exception, request_id_var
 log = logging.getLogger("nirmaanops")
 
 
-# --------------------------------------------------------------------------- error envelope
 
 def error_response(
     status: int, code: str, message: str, speak_key: str,
@@ -89,7 +88,6 @@ async def handle_domain(_: Request, exc: Exception) -> JSONResponse:
 
 
 async def handle_validation(_: Request, exc: Exception) -> JSONResponse:
-    # Pydantic's ``input`` and ``ctx`` are left out: they would echo a PIN or phone number.
     details = [
         {"field": ".".join(str(p) for p in e["loc"][1:]) or str(e["loc"][0]), "issue": e["msg"]}
         for e in cast(RequestValidationError, exc).errors()
@@ -116,7 +114,6 @@ async def handle_http(_: Request, exc: Exception) -> JSONResponse:
     )
 
 
-# --------------------------------------------------------------------------- middleware
 
 class RequestContextMiddleware:
     """Assign ``X-Request-ID``, write one log line per request, turn crashes into the envelope."""
@@ -128,7 +125,6 @@ class RequestContextMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        # Only UUIDs are accepted from clients, so nobody can put personal data in our logs.
         try:
             request_id = str(UUID(Headers(scope=scope).get("x-request-id", "")))
         except ValueError:
@@ -159,7 +155,6 @@ class RequestContextMiddleware:
                 state = scope.get("state", {})
                 log.info("request", extra={
                     "method": scope["method"],
-                    # The template, never the raw path or query string.
                     "route": getattr(route, "path", "unmatched"),
                     "status": status,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
@@ -218,7 +213,6 @@ class RateLimitMiddleware:
         await self.app(scope, receive, send)
 
 
-# --------------------------------------------------------------------------- health
 
 health = APIRouter(tags=["health"])
 
@@ -268,7 +262,6 @@ async def readyz(request: Request) -> JSONResponse:
     )
 
 
-# --------------------------------------------------------------------------- local file links
 
 local_files = APIRouter(include_in_schema=False)
 
@@ -308,14 +301,12 @@ async def local_download(token: str, request: Request) -> Response:
         "Content-Security-Policy": "default-src 'none'"})
 
 
-# --------------------------------------------------------------------------- realtime
 
 WS_AUTH_TIMEOUT_S = 10
 WS_PING_S = 20
 WS_UNAUTHENTICATED = 4401
 WS_UNTRUSTED_ORIGIN = 4403
 
-# Even a bare id tells field users that a bill or cash record exists, so these are withheld.
 FINANCIAL_RESOURCES = frozenset({
     "bill", "payment_obligation", "funding_tranche", "payroll_run", "worker_advance",
     "tally_export", "org_tally_map", "org_assumptions", "contract_rate", "risk_signal",
@@ -406,7 +397,6 @@ async def websocket(ws: WebSocket) -> None:
                     last_sent = time.monotonic()
 
     async def drain() -> None:
-        # Client messages are ignored. Reading them is how a disconnect is noticed.
         while (await ws.receive())["type"] != "websocket.disconnect":
             pass
         raise WebSocketDisconnect
@@ -430,7 +420,6 @@ async def websocket(ws: WebSocket) -> None:
         await asyncio.gather(*tasks, return_exceptions=True)
 
 
-# --------------------------------------------------------------------------- application
 
 async def verify_dependencies(engine: AsyncEngine, redis: Redis, *, production: bool) -> None:
     down = [
@@ -479,7 +468,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     configure_logging(settings.log_level)
 
-    # Neither client connects until first use; lifespan checks them.
     engine = create_async_engine(
         settings.database_url, pool_size=10, max_overflow=10, pool_pre_ping=True,
         pool_timeout=10, hide_parameters=True,  # keeps bound values out of error text
@@ -519,8 +507,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(RequestValidationError, handle_validation)
     app.add_exception_handler(HTTPException, handle_http)
 
-    # Last added runs first: CORS, then request context, then rate limit. That way 429 and 500
-    # responses also carry CORS headers and a request id.
     app.add_middleware(
         RateLimitMiddleware, redis=redis, default=settings.rate_limit_per_minute,
         sensitive=settings.auth_rate_limit_per_minute,

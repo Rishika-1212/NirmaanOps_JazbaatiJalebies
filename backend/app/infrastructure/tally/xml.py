@@ -8,7 +8,6 @@ from typing import Any
 
 from lxml import etree
 
-# Tally replies are outside input: no entities, no network, no oversized documents.
 _PARSER = {"resolve_entities": False, "no_network": True, "huge_tree": False, "recover": False}
 
 
@@ -44,7 +43,6 @@ class TallyXml:
         _add(_add(request, "STATICVARIABLES"), "SVCURRENTCOMPANY", company)
         body = _add(data, "REQUESTDATA")
         for v in vouchers:
-            # REMOTEID makes Tally update the same voucher if the file is imported twice.
             node = _add(_add(body, "TALLYMESSAGE"), "VOUCHER", REMOTEID=v["remote_id"],
                         VCHTYPE="Purchase", ACTION="Create")
             _add(node, "DATE", v["date"].strftime("%Y%m%d"))

@@ -63,11 +63,8 @@ GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs"
 GOOGLE_ISSUERS = ("https://accounts.google.com", "accounts.google.com")
 
-# --------------------------------------------------------------------------- types
 
 def _bad_credentials() -> AppError:
-    # One message for unknown phone, wrong secret, locked, invited and disabled accounts. It
-    # states the lock rule so a locked-out user knows what to do without it revealing anything.
     return AppError(
         401, "INVALID_CREDENTIALS",
         "Phone number or PIN/password is incorrect. "
@@ -106,7 +103,6 @@ class AuthSettings:
         )
 
 
-# --------------------------------------------------------------------------- secrets and tokens
 
 _hasher = PasswordHasher()  # Argon2id, RFC 9106 low-memory profile
 _DUMMY_HASH = _hasher.hash(secrets.token_urlsafe(16))
@@ -150,7 +146,6 @@ def check_secret_policy(role: str, secret: str, phone: str) -> None:
 
 
 def _digest(value: str) -> bytes:
-    # Fine for 256-bit random tokens. PINs and passwords go through Argon2id instead.
     return hashlib.sha256(value.encode()).digest()
 
 
@@ -189,7 +184,6 @@ class HmacCodes:
         return hmac.new(self._key, value.encode(), "sha256").digest()
 
 
-# --------------------------------------------------------------------------- service
 
 class PostgresAuthService:
     def __init__(
@@ -214,7 +208,6 @@ class PostgresAuthService:
             await bind_tenant(conn, org_id)
             yield conn
 
-    # ---- onboarding, enrolment, login, sessions
 
     async def onboard(
         self, *, org_name: str, industry_template: str, payroll_cycle: str,
@@ -303,7 +296,6 @@ class PostgresAuthService:
                 or row.expires_at <= now
             ):
                 raise invalid
-            # User first, then enrolment: the same lock order as reissuing an invite.
             user = await self._lock_user(conn, org_id, row.user_id)
             used_at = await conn.scalar(
                 sa.select(enrolments.c.used_at).where(this_code).with_for_update()
@@ -311,7 +303,6 @@ class PostgresAuthService:
             if user is None or user.status != "INVITED" or used_at is not None:
                 raise invalid
 
-            # A weak secret raises here and rolls back, so the code can be tried again.
             check_secret_policy(user.role, secret, user.phone)
             await conn.execute(
                 users.update().where(users.c.id == user.id).values(
@@ -340,7 +331,6 @@ class PostgresAuthService:
             user = None
             if found is not None:
                 await bind_tenant(conn, found.org_id)
-                # The row lock makes parallel guesses count one by one.
                 user = await self._lock_user(conn, found.org_id, found.user_id)
 
             matches = await verify_secret(user.secret_hash if user else None, secret)
@@ -354,7 +344,6 @@ class PostgresAuthService:
                     session = await self._open_session(conn, user, "SECRET", now)
                 elif not locked:
                     await self._count_failure(conn, user, now)
-        # Raised after the transaction so the failed attempt is committed, not rolled back.
         if session is None:
             raise _bad_credentials()
         return session
@@ -415,7 +404,6 @@ class PostgresAuthService:
                             .values(used_at=now)
                         )
                         issued = await self._issue(conn, user, session.id, session.expires_at, now)
-        # Raised after the transaction so a reuse revocation is committed.
         if issued is None:
             raise unauthenticated()
         return issued
@@ -481,7 +469,6 @@ class PostgresAuthService:
             raise unauthenticated()
         return self._principal(user, session_id, expires_at)
 
-    # ---- Google OAuth (authorization code + PKCE)
 
     async def google_start(self) -> tuple[str, str]:
         """Return ``(authorize_url, state)``. The router also binds ``state`` to a cookie."""
@@ -587,7 +574,6 @@ class PostgresAuthService:
             raise ValueError("nonce mismatch")
         return claims
 
-    # ---- helpers
 
     @staticmethod
     async def _lock_user(conn: AsyncConnection, org_id: UUID, user_id: UUID) -> Any:

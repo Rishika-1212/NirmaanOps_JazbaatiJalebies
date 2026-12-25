@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
 
-/** Tower crane on a square grid. Strokes sit on half pixels at 32px to stay sharp. */
+
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg

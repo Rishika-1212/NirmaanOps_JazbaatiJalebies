@@ -104,7 +104,6 @@ class R2Storage:
                           retries={"max_attempts": 3}))
 
     async def upload_url(self, key: str, mime: str, size: int) -> str:
-        # Type and length are signed, so a different file is refused by R2 itself.
         return await asyncio.to_thread(
             self._s3.generate_presigned_url, "put_object", ExpiresIn=PUT_SECONDS,
             Params={"Bucket": self._bucket, "Key": key, "ContentType": mime,

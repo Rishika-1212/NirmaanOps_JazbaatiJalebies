@@ -23,7 +23,7 @@ export interface IconKeypadProps {
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'] as const;
 const MAX_LENGTH = 7;
 
-/** Picture, number, vendor: the whole entry without speaking or reading. */
+
 export function IconKeypad({ materials, vendors, locale, busy, onDone, onCancel }: IconKeypadProps) {
   const [material, setMaterial] = useState<FieldMaterial | null>(null);
   const [digits, setDigits] = useState('');

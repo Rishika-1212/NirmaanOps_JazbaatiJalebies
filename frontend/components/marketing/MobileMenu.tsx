@@ -12,7 +12,6 @@ export default function MobileMenu({ open, onClose }: { open: boolean; onClose: 
   const common = useTranslations("common");
   const target = useRef<string | null>(null);
 
-  // Scrolling waits for the drawer to go; focus returning would cancel it.
   const scrollToTarget = () => {
     if (!target.current) return;
     document.querySelector(target.current)?.scrollIntoView();

@@ -14,8 +14,6 @@ from typing import Any
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
-# Only these ``extra=`` keys are ever written. A transcript, phone number or wage passed by
-# mistake is dropped, because its key is not listed.
 LOG_FIELDS = (
     "method", "route", "status", "duration_ms", "org_id", "user_id", "error_type", "frames",
     "check", "resource_type", "resource_id", "job", "queue", "count",
@@ -59,6 +57,5 @@ def configure_logging(level: str) -> None:
     for name in ("uvicorn", "uvicorn.error"):
         logging.getLogger(name).handlers = []
         logging.getLogger(name).propagate = True
-    # Both of these write full URLs, whose query strings can hold the OAuth code.
     logging.getLogger("uvicorn.access").disabled = True
     logging.getLogger("httpx").setLevel(logging.WARNING)

@@ -23,20 +23,16 @@ export interface ReadBackCardProps {
   item: ReadBackItem;
   locale: Locale;
   voiceSpeed: number;
-  /** When false the person starts the read-back with the Listen button. */
+  
   autoSpeak: boolean;
-  /** An answer is on its way to the server or the phone's storage. */
+  
   busy: boolean;
   message: string | null;
   onYes: (readbackDoneAt: number) => void;
   onNo: (readbackDoneAt: number) => void;
 }
 
-/**
- * Give this a `key` that changes with the content: a new version must be heard
- * again. Yes and No stay disabled until `readback_done_at` exists, which only a
- * read-back that ran to its end produces.
- */
+
 export function ReadBackCard({
   item, locale, voiceSpeed, autoSpeak, busy, message, onYes, onNo,
 }: ReadBackCardProps) {
@@ -60,7 +56,6 @@ export function ReadBackCard({
       run.current += 1;
       stopPlayback();
     };
-    // Read once per card; `speak` changing with the speed must not restart it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

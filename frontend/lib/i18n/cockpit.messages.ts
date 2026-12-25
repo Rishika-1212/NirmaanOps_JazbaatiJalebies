@@ -1,4 +1,3 @@
-/** English text to [Marathi, Hindi]. Placeholders in braces must match. */
 export const TRANSLATIONS: Record<string, readonly [string, string]> = {
   '14-Day Cash Runway': ['१४ दिवसांची रोख स्थिती', '14 दिन की नकद स्थिति'],
   'Accent': ['ठळक रंग', 'मुख्य रंग'],
@@ -534,4 +533,8 @@ export const TRANSLATIONS: Record<string, readonly [string, string]> = {
   'No recorded changes in this period.': ['या कालावधीत कोणतेही बदल नोंदवलेले नाहीत.', 'इस अवधि में कोई बदलाव दर्ज नहीं है।'],
   'Copied': ['कॉपी झाले', 'कॉपी हुआ'],
   'Copy': ['कॉपी करा', 'कॉपी करें'],
+  'Reset PIN': ['पिन रीसेट करा', 'पिन रीसेट करें'],
+  'Re-enrol': ['पुन्हा नोंदणी करा', 'फिर से पंजीकृत करें'],
+  'Reset access & show code': ['प्रवेश रीसेट करून कोड दाखवा', 'पहुँच रीसेट करें और कोड दिखाएँ'],
+  'Passwords are one-way hashed and cannot be viewed. Issuing a new code signs {name} out everywhere so they can set a new password.': ['पासवर्ड एन्क्रिप्टेड असतात आणि पाहता येत नाहीत. नवीन कोड दिल्यास {name} सर्व ठिकाणांहून साइन आउट होतील आणि नवीन पासवर्ड ठेवू शकतील.', 'पासवर्ड एकतरफ़ा हैश होते हैं और देखे नहीं जा सकते। नया कोड जारी करने पर {name} हर जगह से साइन आउट हो जाएँगे ताकि वे नया पासवर्ड सेट कर सकें।'],
 };

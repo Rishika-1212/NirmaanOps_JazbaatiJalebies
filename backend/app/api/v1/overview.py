@@ -17,7 +17,6 @@ read(router, "/feed/threads", insights.feed)
 read(router, "/guide/checklist", insights.checklist)
 read(router, "/audit-events", insights.audit_events)
 read(router, "/health/invariants", invariants.check_invariants)
-# Frontend contract alias used by cockpit header pill
 read(router, "/invariants", cockpit_compat.invariants_report)
 
 

@@ -61,9 +61,6 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-# --------------------------------------------------------------------------
-# Vocabulary
-# --------------------------------------------------------------------------
 
 
 class Language(StrEnum):
@@ -171,9 +168,6 @@ class OutcomeStatus(StrEnum):
     UNKNOWN = "UNKNOWN"
 
 
-# --------------------------------------------------------------------------
-# Configuration
-# --------------------------------------------------------------------------
 
 
 class ConversationSettings(StrictModel):
@@ -194,9 +188,6 @@ class ConversationSettings(StrictModel):
         return cls.model_validate({field: env[name].strip() for field, name in names.items()})
 
 
-# --------------------------------------------------------------------------
-# Actor and master data
-# --------------------------------------------------------------------------
 
 
 class Principal(StrictModel):
@@ -238,12 +229,7 @@ class TaskRef(StrictModel):
     name: Identifier
 
 
-# --------------------------------------------------------------------------
-# Slots, clarification and command payload
-# --------------------------------------------------------------------------
 
-# The guard sits on the whole union: left alone, Pydantic would read a float as a
-# Unix timestamp and turn a quantity into a date.
 ScalarValue = Annotated[ExactDecimal | date | str, BeforeValidator(_reject_inexact)]
 
 
@@ -272,12 +258,9 @@ def _untag_fields(fields: Any) -> Any:
     return {key: _untag(value) for key, value in fields.items()}
 
 
-# Same lossless tagging for a single value, used by session slots.
 StoredScalar = Annotated[ScalarValue | None, BeforeValidator(_untag), PlainSerializer(_tag)]
 
 
-# JSON output is type-tagged, so a payload reloaded from a JSONB column hashes to
-# exactly the value that was confirmed.
 FrozenFields = Annotated[
     Mapping[str, ScalarValue | None],
     BeforeValidator(_untag_fields),
@@ -467,9 +450,6 @@ class SessionSnapshot(StrictModel):
     updated_at: AwareDatetime
 
 
-# --------------------------------------------------------------------------
-# Command dispatch
-# --------------------------------------------------------------------------
 
 
 class CommandEnvelope(StrictModel):

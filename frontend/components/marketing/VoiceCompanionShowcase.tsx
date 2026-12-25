@@ -77,7 +77,7 @@ function Level({ className }: { className: string }) {
   );
 }
 
-/** Marathi first, with the reader's own language underneath when it differs. */
+
 function Bilingual({
   native,
   local,

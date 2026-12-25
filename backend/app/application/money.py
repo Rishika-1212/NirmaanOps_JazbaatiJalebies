@@ -78,7 +78,6 @@ async def create_funding(ctx: Ctx, p: FundingCreate) -> Done:
             "formula_trace_json": split.formula_trace_json},
     )
     if split is not None and split.output_gst_payable:
-        # GST is owed once invoiced, whether or not the client has paid.
         await ctx.tx.insert(
             "payment_obligations", type="OUTPUT_GST", label="Output GST Payable",
             amount=split.output_gst_payable, due_on=split.gst_due_on, ref_type="funding",
@@ -191,7 +190,6 @@ async def obligation_ranking(ctx: Ctx) -> Row:
     settings = await ctx.settings()
     open_tasks = await ctx.tx.find("tasks", {"status__in": ["PLANNED", "ACTIVE", "ON_HOLD"]})
     vendors = {v["id"]: v for v in await ctx.tx.find("vendors")}
-    # Which tasks wait on each vendor: those needing a material still due on its open orders.
     waiting: dict[UUID, set[tuple[UUID, str]]] = {}
     for po in await ctx.tx.find("purchase_orders", {"status__in": ["OPEN", "PARTIAL"]}):
         for line in await ctx.tx.find("po_lines", {"po_id": po["id"]}):

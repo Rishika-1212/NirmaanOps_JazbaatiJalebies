@@ -60,7 +60,6 @@ def choose_spec(
     """The version pinned to the work wins. Otherwise the narrowest scope's latest approval."""
     approved = [s for s in specs if s.status == "APPROVED"]
     if pinned_id is not None:
-        # A superseded version stays valid for work that was pinned to it.
         for spec in specs:
             if spec.id == pinned_id and spec.status in ("APPROVED", "SUPERSEDED"):
                 return spec

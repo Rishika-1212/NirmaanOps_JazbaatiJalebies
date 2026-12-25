@@ -12,7 +12,6 @@ rollback and a pooled connection cannot carry one tenant into the next request.
 
     async with database.tenant_session(org_id) as session:
         session.add(...)
-        # commits on success, rolls back on error
 """
 
 from __future__ import annotations
@@ -39,7 +38,6 @@ from app.core.config import Settings
 
 ORG_ID_KEY = "org_id"
 
-# set_config(..., true) is SET LOCAL in a form that accepts a bound parameter.
 _SET_ORG = text("SELECT set_config('app.org_id', :org_id, true)")
 
 

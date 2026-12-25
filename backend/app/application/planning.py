@@ -63,7 +63,6 @@ async def load_plan(ctx: Ctx) -> ripple.Plan:
         tasks=[ripple.Task(
             str(t["id"]), str(t["site_id"]), t["name"], max(t["planned_start"], ctx.today),
             max(t["duration_days"] - worked.get(t["id"], 0), Decimal(1)), dict(t["gang"]),
-            # Material already issued to a task is no longer needed from the store.
             {} if t["id"] in started else {k: Decimal(v) for k, v in t["materials"].items()},
             list(t["equipment"]), [str(d) for d in t["depends_on"]], t["deadline"],
             t["delay_cost_per_day"], t["status"]) for t in tasks],
@@ -76,7 +75,6 @@ async def load_plan(ctx: Ctx) -> ripple.Plan:
         cash_opening=await cash_position(ctx),
         cash_items=[ripple.CashItem(str(f.id), "Funding", f.amount, f.on) for f in funding
                     if f.status in COUNTED_FUNDING]
-        # Future wages are left out: the simulation pays crews itself, day by day.
         + [ripple.CashItem(str(o.id), o.label, -o.amount, o.due_on) for o in out
            if not str(o.id).startswith("wages:")],
         material_names={str(m["id"]): m["name"] for m in await ctx.tx.find("materials")},
@@ -178,7 +176,6 @@ async def _move_task(ctx: Ctx, item: Row, hold: bool) -> None:
         return
     changes: dict[str, Any] = {"status": "ON_HOLD"} if hold else {}
     if item["finish_after"]:
-        # Start late enough to finish on the simulated date.
         finish = date.fromisoformat(item["finish_after"])
         start = finish - timedelta(days=max(int(before["duration_days"]) - 1, 0))
         if start > before["planned_start"] and before["status"] == "PLANNED":
@@ -192,5 +189,3 @@ async def _move_task(ctx: Ctx, item: Row, hold: bool) -> None:
 async def ripple_run(ctx: Ctx, run_id: UUID) -> Row:
     run = await ctx.ref("ripple_runs", run_id)
     return {**run, "expired": run["expires_at"] <= ctx.now}
-
-

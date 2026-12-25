@@ -29,7 +29,6 @@ from app.logs import configure_logging
 
 log = logging.getLogger("nirmaanops.worker")
 
-# job -> (queue, needs a record id)
 JOBS: dict[str, tuple[str, bool]] = {
     "extract_document": ("documents", True),
     "match_evidence": ("documents", True),
@@ -80,7 +79,6 @@ def _logging(**_: Any) -> None:
 
 
 async def _with_application(work: Callable[[Application], Awaitable[Any]]) -> Any:
-    # A fresh event loop per job, so connections must not outlive it.
     settings = Settings.from_env()
     engine = create_async_engine(settings.database_url, poolclass=NullPool, hide_parameters=True)
     try:
@@ -110,7 +108,6 @@ def _register(name: str, queue: str) -> None:
     if JOBS[name][1]:
         return
 
-    # The scheduled form starts one job per organisation, so one failure stays contained.
     @celery_app.task(name=f"{name}.all", queue=queue)
     def for_all() -> None:
         for org_id in asyncio.run(_with_application(lambda app: app.services.db.org_ids())):

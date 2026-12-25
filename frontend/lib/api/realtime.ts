@@ -4,10 +4,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 import { getAccessToken } from './client';
 
-/**
- * Live updates. The socket carries no sensitive payloads, only event types and
- * topic names to invalidate. While it is down every query polls every 30 seconds.
- */
+
 export const POLL_INTERVAL_MS = 30_000;
 const PING_INTERVAL_MS = 25_000;
 
@@ -85,7 +82,7 @@ function handleMessage(
   }
 }
 
-/** Mount once per app area. */
+
 export function useRealtime(enabled: boolean): void {
   const client = useQueryClient();
   useEffect(() => {

@@ -13,10 +13,7 @@ import { cn } from "@/lib/cn";
 
 const MobileMenu = dynamic(() => import("@/components/marketing/MobileMenu"), { ssr: false });
 
-/**
- * True while an element marked `data-band="dark"` sits under the header's
- * midline. The observer watches a one-pixel strip, so no scroll handler runs.
- */
+
 function useOverDarkBand(): [boolean, React.RefObject<HTMLElement | null>] {
   const header = useRef<HTMLElement>(null);
   const [dark, setDark] = useState(false);
@@ -69,7 +66,7 @@ export function SiteHeader() {
         data-surface={dark ? "dark" : "light"}
         className="sticky top-0 z-40 h-[72px] border-b rule-dashed"
       >
-        {/* Two stacked fills crossfade, so only opacity animates. */}
+        {}
         <span aria-hidden="true" className="absolute inset-0 bg-shell-light" />
         <span
           aria-hidden="true"

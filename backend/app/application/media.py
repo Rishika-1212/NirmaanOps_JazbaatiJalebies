@@ -25,7 +25,6 @@ MIMES: dict[str, set[str]] = {
     "DOCUMENT": {"image/jpeg", "image/png", "image/webp", "application/pdf"},
     "AUDIO": {"audio/ogg", "audio/webm", "audio/mpeg", "audio/mp4", "audio/wav"},
 }
-# How libmagic names formats that browsers label differently.
 SAME_MIME = {"audio/x-wav": "audio/wav", "video/webm": "audio/webm", "audio/x-m4a": "audio/mp4",
              "video/mp4": "audio/mp4", "application/ogg": "audio/ogg"}
 LINKABLE = {"receipt": "receipts", "bill": "bills", "progress_log": "progress_logs",

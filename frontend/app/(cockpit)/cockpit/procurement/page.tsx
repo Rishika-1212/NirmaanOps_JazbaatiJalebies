@@ -17,7 +17,7 @@ const TOPICS = ['procurement', 'stock', 'ledger', 'cases'];
 const DOCS = ['orders', 'receipts', 'bills'] as const;
 const DOC_LABEL = { orders: 'Purchase orders', receipts: 'Receipts', bills: 'Bills' } as const;
 const FLAG = { POSSIBLE_DUPLICATE: 'Possible duplicate', POSSIBLE_SPLIT: 'Possible split order' } as const;
-/** Fewer deliveries than this say nothing about a vendor. */
+
 const MIN_DELIVERIES = 5;
 
 export default function ProcurementPage() {
@@ -122,7 +122,7 @@ function PriceHistoryPanel({ materials }: { materials: Procurement['materials'] 
   );
 }
 
-/** Giver and receiver each type the code sent to their own phone. */
+
 function HandshakeModal({ row, onClose }: { row: ThreeWayRow; onClose: () => void }) {
   const { t, locale } = useT();
   const { notify } = useCockpit();

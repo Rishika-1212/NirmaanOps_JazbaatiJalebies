@@ -41,7 +41,7 @@ function Cash() {
       <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         <Panel title={t('Verified in hand')} tone="kpi" height={150}><Loaded query={query}>{(data) => <Figure metric={data.verified} size="text-3xl" />}</Loaded></Panel>
         <Panel title={t('Expected, not received')} tone="kpi" height={150}><Loaded query={query}>{(data) => <Figure metric={data.expected} size="text-3xl" />}</Loaded></Panel>
-        {/* The label comes from the payroll settings, whichever day that is. */}
+        {}
         <Panel title={query.data?.next_payroll_label ?? t('Next payroll')} tone="kpi" height={150}>
           <Loaded query={query}>{(data) => <><Figure metric={data.next_payroll} size="text-3xl" /><p className="text-sm">{formatDate(data.next_payroll_date, locale, true) ?? t('date not available')}</p></>}</Loaded>
         </Panel>

@@ -55,8 +55,6 @@ def _phrases(source: str) -> frozenset[Phrase]:
     return frozenset(_words(item) for item in source.split(","))
 
 
-# Spelling variants below are the same spoken phrase as different recognisers
-# write it. Do not add new phrases without a safety case.
 YES_PHRASES: Final = _phrases(
     "haan, han, haa, haan ji, ha, ho, hoy, barobar, sahi hai, sahi he, theek hai, thik hai, "
     "theek he, thik he, record karo, yes, "
@@ -85,7 +83,6 @@ _HALT_WORDS: Final = _phrases("cancel, ruko, thamba, stop, कैंसिल, �
 _NEGATORS: Final = frozenset(
     word[0] for word in _phrases("mat, nahi, nahin, nako, not, मत, नहीं, नाही, नको")
 )
-# Recogniser tags such as [cough] or <noise>.
 _NOISE_TAG = re.compile(r"\[[^\]]*\]|<[^>]*>|\([^)]*\)|\*[^*]*\*")
 
 

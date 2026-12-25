@@ -13,8 +13,6 @@ Words that are also ordinary words are guarded:
 * ``hajar`` (thousand / "present") and ``saath`` (sixty / "with") are guarded too.
 """
 
-# The cardinal tables read one decade per line, so they are allowed to run long.
-# ruff: noqa: E501
 
 from __future__ import annotations
 
@@ -82,9 +80,6 @@ class NormalisedUtterance(StrictModel):
     issues: tuple[NumberIssue, ...] = Field(default=())
 
 
-# --------------------------------------------------------------------------
-# Text canonicalisation (shared with yes_matcher)
-# --------------------------------------------------------------------------
 
 _VULGAR = {"½": " 1/2 ", "¼": " 1/4 ", "¾": " 3/4 "}
 _NUKTA = "\u093c"
@@ -97,7 +92,6 @@ def canonical_text(text: str) -> str:
     Drops the nukta, maps chandrabindu to anusvara and converts Devanagari
     digits, so differently typed forms of one spoken word compare equal.
     """
-    # Before NFKC, which would turn "2½" into "21⁄2".
     for glyph, plain in _VULGAR.items():
         text = text.replace(glyph, plain)
     text = unicodedata.normalize("NFKC", text).translate(_ZERO_WIDTH)
@@ -109,11 +103,7 @@ def canonical_text(text: str) -> str:
     return " ".join(text.split())
 
 
-# --------------------------------------------------------------------------
-# Number lexicon
-# --------------------------------------------------------------------------
 
-# One entry per value from 0 to 99, in order; "/" separates spelling variants.
 _HI_DEVA = """
 शून्य एक दो तीन चार पांच/पाँच छह/छः/छे/छ सात आठ नौ
 दस ग्यारह बारह तेरह चौदह पंद्रह/पन्द्रह सोलह सत्रह अठारह उन्नीस
@@ -212,8 +202,6 @@ _THREE_QUARTER_PREFIX = Decimal("-0.25")
 _HALF_PREFIX = Decimal("0.5")
 _HUNDRED = Decimal(100)
 
-# "she" means hundred only after a digit word. As a separate token it is never
-# looked up on its own, so the English pronoun stays a pronoun.
 _SHE = ("she", "शे")
 _SHE_STEMS: Final[Mapping[str, int | str]] = {
     "ek": 1, "don": 2, "tin": 3, "teen": 3, "char": 4, "chaar": 4, "pach": 5, "paach": 5,
@@ -260,9 +248,6 @@ def _build_numbers() -> dict[str, _Num]:
     return table
 
 
-# --------------------------------------------------------------------------
-# Units, materials, connectors
-# --------------------------------------------------------------------------
 
 
 def _lexicon(source: Mapping[str, str]) -> dict[str, str]:
@@ -309,7 +294,6 @@ _UNITS = _lexicon(
         UnitCode.HOUR: "ghanta, ghante, taas, tas, hour, hours, घंटा, घंटे, तास",
     }
 )
-# Counted building elements: unit NOS, with the noun kept for task matching.
 _COUNT_NOUNS = _lexicon(
     {
         "COLUMN": "column, columns, कॉलम",
@@ -378,9 +362,6 @@ _FILLERS = frozenset({"ji", "please", "जी"})
 _NUMBERS = _build_numbers()
 
 
-# --------------------------------------------------------------------------
-# Tokeniser
-# --------------------------------------------------------------------------
 
 _LETTER = r"a-z\u00df-\u00f6\u00f8-\u024f\u0900-\u0963\u0970-\u097f"
 _TOKEN = re.compile(
@@ -442,9 +423,6 @@ def _word_tokens(raw: str, start: int, end: int) -> Iterable[_Token]:
     return (_Token(raw, True, start, end, _NUMBERS.get(raw)),)
 
 
-# --------------------------------------------------------------------------
-# Number phrases
-# --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
@@ -482,7 +460,6 @@ class _Parser:
         self.bare: list[Decimal] = []
         self.issues: list[NumberIssue] = []
 
-    # -- token helpers ------------------------------------------------------
 
     def word(self, index: int) -> str:
         return self.tokens[index].text if 0 <= index < len(self.tokens) else ""
@@ -518,7 +495,6 @@ class _Parser:
     def slice(self, start: int, end: int) -> str:
         return self.text[self.tokens[start].start : self.tokens[end - 1].end]
 
-    # -- grammar ------------------------------------------------------------
 
     def multiplier(self, index: int, coefficient: Decimal | None) -> Decimal | None:
         if (entry := self.num(index)) and entry.kind is _Kind.MULTIPLIER:
@@ -644,7 +620,6 @@ class _Parser:
             phrase, bound = parsed
             unit = self.unit_at(phrase.end)
             material = self.lookup(_MATERIALS, phrase.end)
-            # Bricks and tiles are counted directly, so they anchor like a unit.
             before_unit = unit is not None or bool(material and material[0] in _DISCRETE_MATERIALS)
             anchored = before_unit or material is not None
             last = phrase.end - 1
@@ -653,7 +628,6 @@ class _Parser:
                 self.blocked.add(last)  # "10 hajar mazdoor": present, not thousand
                 continue
             if is_two and before in _GIVE_STEMS and anchored:
-                # "bhej do bori": "send two bags" or "send the bags"
                 rest = tuple(v / 2 for v in phrase.values if v >= 100)
                 return _Phrase(index, phrase.end, phrase.values + rest, IssueCode.AMBIGUOUS_NUMBER)
 
@@ -690,7 +664,6 @@ class _Parser:
             return _Phrase(phrase.start, phrase.end, phrase.values, IssueCode.AMBIGUOUS_NUMBER)
         return phrase
 
-    # -- quantities ---------------------------------------------------------
 
     def collect(self) -> None:
         index = 0
@@ -810,7 +783,6 @@ class _Parser:
             count, pack = weight.candidates
             guarded = (n := self.num(weight.start)) and n.guard is not _Guard.NONE
             if count == int(count) and 1 <= count < 10 and 20 <= pack <= 50 and not guarded:
-                # "ek 40 kilo ki bori" cannot be the range 1 to 40.
                 weight.value, weight.candidates, weight.number_issue = count, (), None
                 self._set_pack(weight, pack)
 
@@ -821,7 +793,6 @@ class _Parser:
             return
         said_before = self.word(at - 1) in _PACK_BEFORE
         said_after = self.word(weight.end) in _LINKS
-        # "100 bori 50 kg" alone might be a total, so it stays unresolved.
         if (said_before or said_after) and weight.value is not None:
             self._set_pack(bag, weight.value)
             bag.material = bag.material or self.material_between(bag.end, at)

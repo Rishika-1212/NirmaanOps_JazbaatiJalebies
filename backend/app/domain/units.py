@@ -14,7 +14,6 @@ CFT_M3 = Decimal("0.0283168")
 FT_M = Decimal("0.3048")
 REBAR_DIVISOR = Decimal("162.2")
 
-# unit -> (dimension, factor to the dimension's base unit)
 UNITS: dict[str, tuple[str, Decimal]] = {
     "g": ("kg", Decimal("0.001")), "kg": ("kg", Decimal(1)), "quintal": ("kg", Decimal(100)),
     "tonne": ("kg", Decimal(1000)),
@@ -60,7 +59,6 @@ def to_base(
         factor = pack_size
     else:
         if name == "brass":
-            # The word covers a volume and an area; the material's own unit settles which.
             brass = {"m3": "brass_vol", "m2": "brass_area"}
             if base_unit not in brass:
                 raise ClarificationNeeded(

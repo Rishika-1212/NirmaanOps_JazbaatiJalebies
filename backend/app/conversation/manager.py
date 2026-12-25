@@ -158,7 +158,6 @@ class ConversationManager:
         self._zone = ZoneInfo(site_timezone)
         self._new_id = new_id
 
-    # -- session plumbing -------------------------------------------------------
 
     async def start(self, principal: Principal, *, site_id: str, language: Language) -> TurnReply:
         session = SessionSnapshot(
@@ -235,7 +234,6 @@ class ConversationManager:
         message = PHRASE_BOOK.render_outcome(session.state, session.language)
         return self._reply(session, *before, message.outcome, message.next_prompt)
 
-    # -- incoming speech and text -------------------------------------------------
 
     async def listen(self, principal: Principal, session_id: str) -> TurnReply:
         """The microphone opened. Confirmation replies keep their state."""
@@ -257,7 +255,6 @@ class ConversationManager:
         except MediaRejectedError:
             began_at = received_at
         if session.state is S.AWAITING_CONFIRMATION:
-            # Transcribed without leaving the state; see states.py.
             candidate, problem = await self._transcribe(session, media=media)
             if candidate is None:
                 return self._reply(session, self._say(session, problem))
@@ -311,7 +308,6 @@ class ConversationManager:
         if candidate is None:
             session = await self._move(session, S.FAILED)
             return self._outcome(session, self._say(session, problem))
-        # The user's own text is the transcript; a model may not rewrite it.
         candidate = candidate.model_copy(update={"transcript": text})
         return await self._new_note(principal, session, candidate)
 
@@ -346,7 +342,6 @@ class ConversationManager:
             return None, PhraseKey.ERROR_NOT_HEARD
         return candidate, PhraseKey.ERROR_NOT_HEARD
 
-    # -- understanding --------------------------------------------------------------
 
     async def _new_note(
         self, principal: Principal, session: SessionSnapshot, candidate: TurnCandidate
@@ -392,7 +387,6 @@ class ConversationManager:
         question = await build_question(interpreter, drafts, failed_attempts=0)
         if question is not None:
             if previous is not None:
-                # The user rejected this version, so it must stop being confirmable.
                 await self._close(previous, PendingActionStatus.CANCELLED)
             if session.questions_asked >= MAX_QUESTIONS:
                 return await self._leave_draft(principal, session, drafts)
@@ -500,7 +494,6 @@ class ConversationManager:
             self._say(session, PhraseKey.NEXT_PROMPT),
         )
 
-    # -- proposing --------------------------------------------------------------------
 
     async def _propose(
         self,
@@ -615,7 +608,6 @@ class ConversationManager:
             status=status,
         )
 
-    # -- answering the read-back --------------------------------------------------------
 
     async def _answer_readback(
         self,
@@ -739,7 +731,6 @@ class ConversationManager:
             raise SessionAccessError("session not found")
         return fresh
 
-    # -- confirming and executing ---------------------------------------------------------
 
     async def _confirm(
         self,
@@ -763,8 +754,6 @@ class ConversationManager:
         if failures:
             logger.info("confirmation rejected: %s", ",".join(failures))
             return await self._reject(principal, session, action, _first_to_handle(failures))
-        # The session write is the gate: a simultaneous second yes loses the
-        # compare-and-swap here, before anything is dispatched.
         try:
             session = await self._move(session, S.EXECUTING, confirmed_at=confirmation.confirmed_at)
         except ConcurrentUpdateError:
@@ -809,7 +798,6 @@ class ConversationManager:
             return self._reply(session, waiting, action=self._view(session, action))
         if failure is ConfirmationFailure.NOT_ACTIVE:
             return self._reply(session, self._say(session, PhraseKey.CONFIRM_UNCLEAR))
-        # Stale version or not a clean yes: show the current version again.
         return self._read_back(session, action)
 
     def _envelope(
@@ -869,7 +857,6 @@ class ConversationManager:
             return await self._dispatch(principal, session, action)
         return await self._settle(session, outcome)
 
-    # -- offline ------------------------------------------------------------------------------
 
     async def mark_pending_sync(self, principal: Principal, session_id: str) -> TurnReply:
         """The phone reports that the user confirmed while it had no network."""
@@ -916,7 +903,6 @@ class ConversationManager:
         return await self._confirm(principal, session, action, confirmation, received_at)
 
 
-# Everything about the finished or abandoned note is forgotten together.
 _CLEARED: Final[dict[str, object]] = {
     "drafts": (),
     "not_included": (),

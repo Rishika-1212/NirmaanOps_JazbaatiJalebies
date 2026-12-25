@@ -38,7 +38,7 @@ export default function RipplePage() {
   const rollback = useAction(COMMIT_TOPICS);
   const run = simulate.data;
 
-  /** Any change to the question makes the old answer invalid, so it goes. */
+  
   const change = (next: Primitive[] | ((current: Primitive[]) => Primitive[])): void => {
     setPrimitives(next);
     simulate.reset();
@@ -63,7 +63,6 @@ export default function RipplePage() {
         notify('ok', t('Plan committed. You can roll it back below.'));
       },
       onError: (error) => {
-        // The site moved on since this was worked out: the figures are stale.
         if (error instanceof ApiError && error.status === 409) {
           setChosen(null);
           simulate.reset();
@@ -173,7 +172,7 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
   return <div className="flex items-center justify-between gap-3 border-b border-white/12 pb-1.5"><dt className="opacity-85">{label}</dt><dd className="flex items-center gap-1 text-base">{children}</dd></div>;
 }
 
-/** The form is drawn from the server's description of each building block. */
+
 function PartDialog({ specs, onAdd, onClose }: { specs: PrimitiveSpec[]; onAdd: (primitive: Primitive) => void; onClose: () => void }) {
   const { t } = useT();
   const [kind, setKind] = useState(specs[0]?.kind ?? '');

@@ -1,7 +1,3 @@
-/**
- * Quick checks on a small grey copy of the camera frame. They only advise: the
- * shutter always works, because a poor photo is better than none.
- */
 export type CaptureHint = 'camera_more_light' | 'camera_less_glare' | 'camera_show_edges' | 'camera_hold_still';
 
 export const SAMPLE_WIDTH = 160;
@@ -16,11 +12,11 @@ const EDGE_TOUCH_SHARE = 0.55;
 
 export interface FrameStats {
   mean: number;
-  /** Share of pixels burnt out to white in tight clumps. */
+  
   glare: number;
-  /** Variance of the Laplacian; low means blurred or featureless. */
+  
   sharpness: number;
-  /** How many frame sides the bright page runs off. */
+  
   sidesCutOff: number;
 }
 
@@ -33,7 +29,7 @@ function toGrey(rgba: Uint8ClampedArray): Uint8Array {
   return grey;
 }
 
-/** Otsu: the level that best splits the frame into page and background. */
+
 function splitLevel(grey: Uint8Array): number {
   const histogram = new Uint32Array(256);
   let total = 0;
@@ -111,7 +107,7 @@ export function measureFrame(rgba: Uint8ClampedArray, width: number, height: num
   };
 }
 
-/** The single most useful thing to fix. Light first: it causes the others. */
+
 export function chooseHint(stats: FrameStats): CaptureHint | null {
   if (stats.mean < DARK_MEAN) return 'camera_more_light';
   if (stats.glare > GLARE_SHARE) return 'camera_less_glare';

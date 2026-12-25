@@ -219,7 +219,6 @@ class PhraseBook:
         return self.render(key, language, summary="; ".join(lines))
 
 
-# Built from other lines or the speaker's own words, so length is not capped.
 _COMPOSED: Final = frozenset(
     {
         PhraseKey.CONFIRM_READBACK,

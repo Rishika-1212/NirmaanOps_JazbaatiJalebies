@@ -14,7 +14,7 @@ export const STATUS_VIEW: Record<DraftStatus, { key: FieldKey; Icon: typeof Aler
 };
 const ORDER = Object.keys(STATUS_VIEW) as DraftStatus[];
 
-/** `compact` shows the one state that matters most; otherwise all four. */
+
 export function SyncStrip({ drafts, locale, compact = false }: { drafts: Draft[]; locale: Locale; compact?: boolean }) {
   const counts = ORDER.map((status) => ({ status, count: drafts.filter((d) => d.status === status).length }));
   if (compact) {

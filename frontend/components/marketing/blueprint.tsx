@@ -8,7 +8,7 @@ const corners = {
   br: "bottom-0 right-0 translate-x-1/2 translate-y-1/2",
 } as const;
 
-/** The + where two rules cross. Place inside a `relative` box. */
+
 export function Crosshair({ at }: { at: keyof typeof corners }) {
   return (
     <svg
@@ -23,7 +23,7 @@ export function Crosshair({ at }: { at: keyof typeof corners }) {
   );
 }
 
-/** Page column with the two dashed side rules that run the length of the site. */
+
 export function Frame({ className, children, ...props }: ComponentProps<"div">) {
   return (
     <div className="px-3 sm:px-6">

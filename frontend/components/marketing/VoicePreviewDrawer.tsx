@@ -69,7 +69,6 @@ function PreviewBody() {
     const reply = parseSiteUpdate(text)
       .map((entry) => `${describe(entry)}: ${entry.count}`)
       .join(". ");
-    // The reply is worded in the page language, so it needs that voice.
     speak(reply || t("noMatch"), locale === "mr" ? "mr-IN" : locale === "en" ? "en-IN" : "hi-IN");
   };
 

@@ -1,16 +1,19 @@
-import { useId, type ComponentProps, type ReactNode } from "react";
+import { forwardRef, useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 interface InputProps extends ComponentProps<"input"> {
   label: string;
   hint?: string;
   error?: string;
-  /** Fixed content inside the field, such as ₹. */
+  
   prefix?: string;
   trailing?: ReactNode;
 }
 
-export function Input({ label, hint, error, prefix, trailing, className, id, ...props }: InputProps) {
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+  { label, hint, error, prefix, trailing, className, id, ...props },
+  ref,
+) {
   const generated = useId();
   const inputId = id ?? generated;
   const note = error ?? hint;
@@ -32,6 +35,7 @@ export function Input({ label, hint, error, prefix, trailing, className, id, ...
         )}
         <input
           {...props}
+          ref={ref}
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? `${inputId}-note` : undefined}
@@ -53,4 +57,4 @@ export function Input({ label, hint, error, prefix, trailing, className, id, ...
       )}
     </div>
   );
-}
+});

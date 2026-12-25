@@ -20,7 +20,6 @@ export function useMe(): UseQueryResult<Me, Error> {
         role: normalizeRole(raw.role),
         avatar_url: raw.avatar_url ?? null,
       };
-      // Set before any other query runs: they all wait for this one.
       setClientRole(me.role);
       return me;
     },
@@ -34,20 +33,16 @@ export function useCanSeeMoney(): boolean {
 
 export interface ApiQueryOptions {
   enabled?: boolean;
-  /** Overrides the 30-second fallback, for example while a job is running. */
+  
   pollMs?: number | false;
   staleTime?: number;
 }
 
-/**
- * Reads `/api/v1{path}`. `topic` is the first part of the query key and the
- * name the socket uses to invalidate it.
- */
+
 export function useApi<T>(topic: string, path: string | null, options: ApiQueryOptions = {}): UseQueryResult<T, Error> {
   const me = useMe();
   const live = useIsLive();
   return useQuery<T, Error>({
-    // The role is part of the key: one person's figures never serve another.
     queryKey: [topic, path, me.data?.id, me.data?.role],
     queryFn: ({ signal }) => apiRequest<T>(path ?? '', { signal }),
     enabled: me.data !== undefined && path !== null && options.enabled !== false,
@@ -64,11 +59,7 @@ export interface ActionRequest {
   timeoutMs?: number;
 }
 
-/**
- * A write. The idempotency key is kept while the same request is retried after
- * a lost connection, so pressing the button again cannot record it twice.
- * A 409 also refreshes `topics`, because the screen is showing an old version.
- */
+
 export function useAction<TResult = unknown>(topics: readonly string[]) {
   const client = useQueryClient();
   const pending = useRef<{ request: string; key: string } | null>(null);

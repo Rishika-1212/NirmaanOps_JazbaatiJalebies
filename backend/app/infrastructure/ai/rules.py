@@ -101,15 +101,12 @@ class RuleBasedAssistant:
 
     async def understand(self, turn: TurnInput) -> TurnResult:
         say = TEXT.get("hi" if turn.language == "hinglish" else turn.language, TEXT["en"])
-        # "1,000" is one number, and its comma does not end a clause.
         said = re.sub(r"(?<=\d),(?=\d)", "", turn.text.casefold().translate(DIGITS))
         words = _words(said)
         numbers = [w for w in words if NUMBER.fullmatch(w)]
         if _command(words) is None or not numbers:
             return TurnResult(say["help"])
 
-        # The quantity must belong to the action: in "12 mazdoor aaye aur 100 bori cement aayi",
-        # 12 is people. Two possible entries, or two possible quantities, are asked about.
         entries = [c for c in map(_words, CLAUSE.split(said)) if _command(c) and _amounts(c)]
         clause = entries[0] if len(entries) == 1 else words
         amounts = _amounts(clause)
