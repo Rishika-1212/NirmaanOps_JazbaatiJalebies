@@ -36,7 +36,10 @@ const WAVES: Record<Spoken, readonly number[]> = {
 
 function ProofCard({ title, body, children }: { title: string; body: string; children: ReactNode }) {
   return (
-    <Card className="flex flex-col p-5 sm:p-6">
+    <Card
+      interactive
+      className="group flex flex-col border-ink/25 p-5 transition-[border-color,box-shadow] duration-300 hover:border-primary-coral hover:shadow-[0_14px_0_rgb(242_78_91_/_0.16)] sm:p-6"
+    >
       <h3 className="font-mono text-base font-semibold">{title}</h3>
       <p className="mt-1 text-sm text-ink-soft">{body}</p>
       <div className="mt-6 flex flex-1 flex-col">{children}</div>

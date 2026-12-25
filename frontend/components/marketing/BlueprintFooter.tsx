@@ -13,13 +13,13 @@ const linkClass = "inline-flex min-h-10 items-center text-ink transition-colors 
 /** Decorative customer-supplied skyline, intentionally outside the reading order. */
 function CitySkyline() {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-[13rem] sm:h-[15.5rem]">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-[13rem] overflow-hidden sm:h-[15.5rem]">
       <Image
-        src="/media/footer/skyline.jpeg"
+        src="/media/footer/skyline1.jpeg"
         alt=""
         fill
         sizes="100vw"
-        className="object-fill mix-blend-multiply"
+        className="origin-top scale-y-[1.08] object-fill mix-blend-multiply"
       />
     </div>
   );
