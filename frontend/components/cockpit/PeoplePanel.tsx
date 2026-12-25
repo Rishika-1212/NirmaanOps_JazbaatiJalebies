@@ -64,15 +64,46 @@ function AddPerson({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<Role>('SUPERVISOR');
+  const [sites, setSites] = useState<Array<{ id: string; name: string }>>([]);
+  const [siteId, setSiteId] = useState('');
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/v1/sites', { credentials: 'include' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data?.items ?? data?.sites ?? []);
+        const clean = rows.map((s: { id?: string; site_id?: string; name?: string }) => ({ id: String(s.id ?? s.site_id ?? ''), name: String(s.name ?? 'Site') })).filter((s: { id: string }) => Boolean(s.id));
+        setSites(clean);
+        if (clean[0]?.id) setSiteId(clean[0].id);
+      } catch {}
+    })();
+  }, []);
+  const needsSite = role !== 'OWNER' && role !== 'ACCOUNTANT';
   const digits = phone.replace(/\D/g, '').slice(-10);
+  const errDetails = (() => {
+    const err = add.error as { details?: Array<{ field?: string; issue?: string }>; message?: string } | null;
+    if (!err) return null;
+    if (Array.isArray(err.details) && err.details.length > 0) {
+      return err.details.map((d) => `${d.field ? `${d.field}: ` : ''}${d.issue ?? ''}`).join(' | ');
+    }
+    return errorText(add.error);
+  })();
   return (
     <Overlay kind="modal" title={t('Add person')} onClose={onClose}
-      footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!name.trim() || digits.length !== 10} pending={add.isPending} onClick={() => add.mutate({ path: '/users', body: { full_name: name.trim(), phone: `+91${digits}`, role } }, { onSuccess: () => { notify('ok', t('Person added.')); onClose(); } })}>{t('Add')}</Button></>}>
+      footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!name.trim() || digits.length !== 10} pending={add.isPending} onClick={() => add.mutate({ path: '/users', body: { full_name: name.trim(), phone: `+91${digits}`, role, ...(needsSite && siteId ? { site_scope_ids: [siteId] } : {}) } }, { onSuccess: () => { notify('ok', t('Person added.')); onClose(); } })}>{t('Add')}</Button></>}>
       <div className="space-y-4">
         <Labelled label={t('Name')}><TextInput value={name} maxLength={80} autoComplete="off" onChange={(event) => setName(event.target.value)} /></Labelled>
         <Labelled label={t('Mobile number')}><TextInput type="tel" value={phone} maxLength={16} autoComplete="off" onChange={(event) => setPhone(event.target.value)} className="num" /></Labelled>
         <Labelled label={t('Role')} hint={t('Supervisors and storekeepers never see rates, wages or cash.')}><Select value={role} onChange={(event) => setRole(event.target.value as Role)}>{ROLES.map((item) => <option key={item} value={item}>{t(ROLE[item])}</option>)}</Select></Labelled>
-        {add.error && <Warning>{errorText(add.error)}</Warning>}
+        {needsSite && sites.length > 0 && (
+          <Labelled label={t('Site')}>
+            <Select value={siteId} onChange={(event) => setSiteId(event.target.value)}>
+              {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </Select>
+          </Labelled>
+        )}
+        {errDetails && <Warning>{errDetails}</Warning>}
       </div>
     </Overlay>
   );
