@@ -57,7 +57,7 @@ function SitesPanel({ canManage }: { canManage: boolean }) {
         {(data) => <DataTable<SiteSummary> caption={t('Sites')} rows={Array.isArray(data) ? data : data.items} rowKey={(row) => row.id} empty={t('No sites have been added yet.')} columns={[
           { key: 'name', header: t('Name'), render: (row) => <span className="font-medium">{row.name}</span> },
           { key: 'zone', header: t('Zone'), render: (row) => row.zone ?? <NotAvailable /> },
-          { key: 'location', header: t('Location'), render: (row) => row.lat === null || row.lng === null ? <NotAvailable /> : <span className="num">{row.lat.toFixed(4)}, {row.lng.toFixed(4)}</span> },
+          { key: 'location', header: t('Location'), render: (row) => row.lat == null || row.lng == null || Number.isNaN(Number(row.lat)) || Number.isNaN(Number(row.lng)) ? <NotAvailable /> : <span className="num">{Number(row.lat).toFixed(4)}, {Number(row.lng).toFixed(4)}</span> },
           { key: 'supervisor', header: t('Supervisor'), render: (row) => row.supervisor_name ?? <NotAvailable /> },
           { key: 'status', header: t('Status'), render: (row) => <Pill of={SITE_STATUS[row.status]} /> },
         ]} />}

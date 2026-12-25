@@ -53,6 +53,65 @@ export default function HelpBotDrawer({ voice, onClose }: { voice: boolean; onCl
 
   const listen = useCallback(async () => {
     if (attempt.current) return;
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+    };
+    const SR = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (SR) {
+      setMicProblem(false);
+      const controller = new AbortController();
+      attempt.current = controller;
+      const rec = new SR();
+      rec.lang = locale === 'mr' ? 'mr-IN' : locale === 'hi' ? 'hi-IN' : 'en-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      let heard = false;
+      rec.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+        if (transcript) {
+          heard = true;
+          mutate({ question: transcript, audio: null });
+        }
+      };
+      rec.onerror = () => {
+        if (!heard) setMicProblem(true);
+      };
+      rec.onend = () => {
+        attempt.current = null;
+        setRecording(null);
+      };
+      controller.signal.addEventListener('abort', () => {
+        try { rec.stop(); } catch {}
+      });
+      try {
+        rec.start();
+        setRecording({ stop: () => rec.stop(), result: Promise.resolve(null) } as unknown as RecordingHandle);
+      } catch {
+        setMicProblem(true);
+        attempt.current = null;
+        setRecording(null);
+      }
+      return;
+    }
     const controller = new AbortController();
     attempt.current = controller;
     setMicProblem(false);
@@ -68,7 +127,7 @@ export default function HelpBotDrawer({ voice, onClose }: { voice: boolean; onCl
       attempt.current = null;
       setRecording(null);
     }
-  }, [mutate, vad]);
+  }, [locale, mutate, vad]);
 
   const start = useRef(voice ? listen : null);
   useEffect(() => {
