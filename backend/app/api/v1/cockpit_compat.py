@@ -282,3 +282,87 @@ async def assistant_ask(
         },
         headers=NO_STORE,
     )
+
+
+@router.get("/brief/today")
+async def brief_today(
+    request: Request, app: App, principal: CurrentPrincipal, locale: str = "en"
+) -> JSONResponse:
+    loc = locale.strip().lower() or "en"
+    overview = await app.query(principal, cockpit_compat.overview)
+    stock_rows = await app.query(principal, cockpit_compat.stock_list_view)
+    wf = await app.query(principal, cockpit_compat.workforce_view)
+    obligations = await app.query(principal, cockpit_compat.obligations_view, window="all")
+
+    sites_count = len(overview.get("site_pins", [])) if isinstance(overview, dict) else 0
+    workers_count = len(wf.get("workers", [])) if isinstance(wf, dict) else 0
+    pending_count = (overview.get("pending_logs", {}) or {}).get("value", 0) if isinstance(overview, dict) else 0
+    stock_lines = [
+        f"{r.get('material_name')} at {r.get('site_name')}: book {r.get('book')} {r.get('unit')}, verified {r.get('verified')} {r.get('unit')}"
+        for r in (stock_rows[:5] if isinstance(stock_rows, list) else [])
+    ]
+    ob_rows = obligations.get("items", []) if isinstance(obligations, dict) else []
+    ob_lines = [
+        f"{o.get('title') or o.get('name') or o.get('label') or 'Bill'}: INR {o.get('amount_inr') or o.get('amount') or 0} due {o.get('due_date') or o.get('due_on') or 'soon'}"
+        for o in ob_rows[:4]
+    ]
+
+    context = (
+        f"Sites: {sites_count}. Active workers: {workers_count}. Pending actions: {pending_count}.\n"
+        f"Stock: {'; '.join(stock_lines) if stock_lines else 'none'}.\n"
+        f"Upcoming bills: {'; '.join(ob_lines) if ob_lines else 'none'}."
+    )
+    lang_name = {"en": "English", "hi": "Hindi", "mr": "Marathi"}.get(loc, "English")
+    settings = request.app.state.settings
+    api_key = getattr(settings, "gemini_api_key", None)
+    model = getattr(settings, "gemini_model", None) or "gemini-3.5-flash-lite"
+
+    brief_text = ""
+    if api_key and str(getattr(settings, "ai_mode", "")).lower() == "live":
+        prompt = (
+            f"You are NirmaanOps preparing the owner's daily morning brief.\n"
+            f"Write 3 to 4 short, clear, spoken sentences strictly in {lang_name}. No markdown or bullet points.\n"
+            f"Use ONLY these live facts:\n{context}"
+        )
+        try:
+            key_str = api_key.get_secret_value() if hasattr(api_key, "get_secret_value") else str(api_key)
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key_str}"
+            req = _urlreq.Request(
+                url,
+                data=_json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with _urlreq.urlopen(req, timeout=12) as resp:
+                data = _json.loads(resp.read().decode("utf-8"))
+                brief_text = (
+                    data.get("candidates", [{}])[0]
+                    .get("content", {})
+                    .get("parts", [{}])[0]
+                    .get("text", "")
+                    .strip()
+                )
+        except Exception:
+            brief_text = ""
+
+    if not brief_text:
+        brief_text = (
+            f"Today you have {sites_count} active sites, {workers_count} workers, and {pending_count} pending approvals. "
+            + (f"Key stock: {stock_lines[0]}. " if stock_lines else "")
+            + (f"Next bill: {ob_lines[0]}." if ob_lines else "No open bills right now.")
+        )
+
+    return JSONResponse(
+        {"text": brief_text, "audio_url": None, "as_of": overview.get("as_of") if isinstance(overview, dict) else None},
+        headers=NO_STORE,
+    )
+
+
+@router.get("/procurement/price-history")
+async def procurement_price_history(
+    material_id: UUID, _principal: CurrentPrincipal
+) -> JSONResponse:
+    return JSONResponse(
+        {"material_id": str(material_id), "unit": None, "points": []},
+        headers=NO_STORE,
+    )
