@@ -263,13 +263,12 @@ async def assistant_ask(
     )
 
     lang_name = {"en": "English", "hi": "Hindi", "mr": "Marathi"}.get(locale, "English")
-    from app.core.config import get_settings as _get_settings
-    settings = _get_settings()
-    api_key = getattr(settings, "gemini_api_key", None)
-    model = getattr(settings, "gemini_model", None) or "gemini-3.5-flash-lite"
+    import os as _os
+    api_key = _os.getenv("GEMINI_API_KEY")
+    model = _os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
 
     answer_text = ""
-    if api_key and str(getattr(settings, "ai_mode", "")).lower() == "live":
+    if api_key and (_os.getenv("AI_MODE") or "").lower() == "live":
         prompt = (
             f"You are NirmaanOps, a friendly voice assistant for a construction site owner or worker.\n"
             f"Reply strictly in simple, clear {lang_name} (2 to 3 short spoken sentences, no markdown, no bullet points).\n"
@@ -349,13 +348,12 @@ async def brief_today(
         f"Upcoming bills: {'; '.join(ob_lines) if ob_lines else 'none'}."
     )
     lang_name = {"en": "English", "hi": "Hindi", "mr": "Marathi"}.get(loc, "English")
-    from app.core.config import get_settings as _get_settings
-    settings = _get_settings()
-    api_key = getattr(settings, "gemini_api_key", None)
-    model = getattr(settings, "gemini_model", None) or "gemini-3.5-flash-lite"
+    import os as _os
+    api_key = _os.getenv("GEMINI_API_KEY")
+    model = _os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
 
     brief_text = ""
-    if api_key and str(getattr(settings, "ai_mode", "")).lower() == "live":
+    if api_key and (_os.getenv("AI_MODE") or "").lower() == "live":
         prompt = (
             f"You are NirmaanOps preparing the owner's daily morning brief.\n"
             f"Write 3 to 4 short, clear, spoken sentences strictly in {lang_name}. No markdown or bullet points.\n"
