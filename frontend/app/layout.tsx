@@ -5,8 +5,6 @@ import { Providers } from "@/components/providers";
 import { getRequestMessages } from "@/lib/messages";
 import "./globals.css";
 
-// Only the two faces in the first viewport are preloaded. The others are
-// fetched when a glyph needs them, which spares English readers ~100 KB.
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   display: "swap",
@@ -35,12 +33,37 @@ const OG_LOCALE: Record<string, string> = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, messages } = await getRequestMessages();
-  const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost");
+  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://nirmaanops.in";
+  const siteUrl = new URL(base);
   return {
-    title: { default: messages.meta.title, template: `%s · ${messages.common.brand}` },
-    description: messages.meta.description,
     metadataBase: siteUrl,
+    title: {
+      default: messages.meta.title,
+      template: `%s | ${messages.common.brand}`,
+    },
+    description: messages.meta.description,
+    keywords: [
+      "NirmaanOps",
+      "construction operations software",
+      "Indian construction management",
+      "voice-first site logging",
+      "cement stock tracking",
+      "labour attendance app",
+      "contractor payroll India",
+      "Tally XML export",
+      "material-gated dispatch",
+      "Marathi Hindi construction app",
+    ],
+    authors: [{ name: "NirmaanOps" }],
     alternates: { canonical: "/" },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+      },
+    },
     openGraph: {
       type: "website",
       url: "/",
