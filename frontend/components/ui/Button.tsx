@@ -22,7 +22,7 @@ const sizes: Record<Size, string> = {
 interface BaseProps {
   variant?: Variant;
   size?: Size;
-  
+  /** Coral arrow set into the top-right corner. */
   corner?: boolean;
   icon?: ReactNode;
   busy?: boolean;

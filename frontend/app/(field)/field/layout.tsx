@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: '#111214', viewportFit: 'cover' };
 
-
+/** Static on purpose: the service worker caches this HTML, so it holds no user data. */
 export const dynamic = 'force-static';
 
 export default function FieldLayout({ children }: { children: ReactNode }) {

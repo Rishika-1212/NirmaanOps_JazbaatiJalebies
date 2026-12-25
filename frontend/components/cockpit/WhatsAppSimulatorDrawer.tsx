@@ -8,7 +8,7 @@ import { formatDateTime } from '@/lib/format';
 import { useErrorText, useT } from './context';
 import { Button, Empty, Loaded, Overlay, TextInput } from './ui_compat';
 
-
+/** Development aid. CockpitShell never offers or loads it in production builds. */
 export default function WhatsAppSimulatorDrawer({ onClose }: { onClose: () => void }) {
   const { t, locale } = useT();
   const errorText = useErrorText();

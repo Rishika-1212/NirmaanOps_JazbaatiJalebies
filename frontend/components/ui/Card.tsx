@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { cardHover } from "@/lib/motion";
 
 interface CardProps extends HTMLMotionProps<"div"> {
-  
+  /** Lift on hover. Only for cards that lead somewhere. */
   interactive?: boolean;
 }
 

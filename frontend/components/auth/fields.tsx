@@ -1,13 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useState, type ComponentProps } from "react";
-import { useController, useFormContext } from "react-hook-form";
+import { useState, type ComponentProps } from "react";
+import { useFormContext } from "react-hook-form";
 import { Input } from "@/components/ui/Input";
 import { cn } from "@/lib/cn";
 import type { InvalidKey } from "@/lib/auth-schemas";
 
-
+/** Validation text for a field, in the current language. */
 export function useFieldError(name: string): string | undefined {
   const t = useTranslations("invalid");
   const { formState } = useFormContext();
@@ -24,31 +24,16 @@ export function FormInput({ name, ...props }: FormInputProps) {
 
 export function PhoneInput() {
   const t = useTranslations("field");
-  const { register } = useFormContext();
-  const error = useFieldError("phone");
   return (
-    <div className="grid gap-1.5">
-      <label htmlFor="login-phone-input" className="text-sm font-medium text-stone-900">
-        {t("phone")}
-      </label>
-      <input
-        id="login-phone-input"
-        type="text"
-        inputMode="tel"
-        autoComplete="one-time-code"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        maxLength={16}
-        {...register("phone")}
-        className="num w-full rounded-none border border-stone-900 bg-white px-3.5 py-3 text-base text-stone-900 outline-none focus:ring-2 focus:ring-stone-900"
-      />
-      {error ? (
-        <p role="alert" className="text-xs text-red-600">{error}</p>
-      ) : (
-        <p className="text-xs text-stone-500">{t("phoneHint")}</p>
-      )}
-    </div>
+    <FormInput
+      name="phone"
+      type="tel"
+      inputMode="tel"
+      autoComplete="tel"
+      label={t("phone")}
+      hint={t("phoneHint")}
+      className="num"
+    />
   );
 }
 
@@ -56,7 +41,7 @@ interface SecretInputProps {
   name: string;
   label: string;
   kind: "pin" | "password";
-  autoComplete: "current-password" | "new-password" | "one-time-code";
+  autoComplete: "current-password" | "new-password";
 }
 
 export function SecretInput({ name, label, kind, autoComplete }: SecretInputProps) {
@@ -124,7 +109,7 @@ export function Choice<Value extends string>({ name, legend, options, columns = 
   );
 }
 
-
+/** Failure that belongs to the whole form. */
 export function FormError({ message }: { message: string | null }) {
   return (
     <div role="alert">

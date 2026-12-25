@@ -1,7 +1,23 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://nirmaanops.app/</loc><priority>1.0</priority></url>
-  <url><loc>https://nirmaanops.app/login</loc><priority>0.8</priority></url>
-  <url><loc>https://nirmaanops.app/onboarding</loc><priority>0.8</priority></url>
-  <url><loc>https://nirmaanops.app/enrol</loc><priority>0.7</priority></url>
+  <url>
+    <loc>http://localhost/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>http://localhost/onboarding</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>http://localhost/login</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>http://localhost/enrol</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
 </urlset>

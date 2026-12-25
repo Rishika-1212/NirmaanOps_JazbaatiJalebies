@@ -22,7 +22,7 @@ interface Exchange {
   error: string | null;
 }
 
-
+/** Answers and links only. It sends no commands and changes no records. */
 export default function HelpBotDrawer({ voice, onClose }: { voice: boolean; onClose: () => void }) {
   const { t, locale } = useT();
   const errorText = useErrorText();
@@ -177,6 +177,7 @@ export default function HelpBotDrawer({ voice, onClose }: { voice: boolean; onCl
   const start = useRef(voice ? listen : null);
   useEffect(() => {
     const begin = start.current;
+    // One tick later, so React's development double-mount opens the mic once.
     const timer = window.setTimeout(() => void begin?.(), 0);
     return () => {
       window.clearTimeout(timer);
@@ -205,7 +206,7 @@ export default function HelpBotDrawer({ voice, onClose }: { voice: boolean; onCl
               {item.answer && (
                 <div className="max-w-[90%] rounded-2xl bg-current/6 px-4 py-2.5">
                   <p className="whitespace-pre-line leading-relaxed">{item.answer.answer}</p>
-                  {}
+                  {/* Only screens inside the cockpit; anything else is dropped. */}
                   {item.answer.links.filter((link) => /^\/cockpit(?:[/?#]|$)/.test(link.href)).map((link) => (
                     <Link key={link.href} href={link.href} onClick={onClose} className="mt-2 flex items-center gap-2 font-medium underline underline-offset-4">{link.label}<ArrowRight size={14} /></Link>
                   ))}

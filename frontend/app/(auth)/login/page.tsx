@@ -6,11 +6,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { messages } = await getRequestMessages();
-  return {
-    title: messages.login.title,
-    description: messages.login.body,
-    alternates: { canonical: "/login" },
-  };
+  return { title: messages.login.title };
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {

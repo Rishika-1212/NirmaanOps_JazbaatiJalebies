@@ -2,7 +2,17 @@ import { z } from "zod";
 import { presentable } from "./presentable";
 import type { Role } from "./types";
 
-
+/**
+ * Unified typed adapter for the NirmaanOps backend.
+ *
+ * Auth model
+ *  - The access token lives in a module variable, exposed to React through
+ *    `useSyncExternalStore(session.subscribe, session.get, session.getServer)`.
+ *    It is never written to storage, a cookie, or a URL.
+ *  - The refresh token is an HttpOnly cookie owned by the backend.
+ *  - Responses are passed through `presentable()` so wage/rate/cash redaction
+ *    and AC-10 wording guards hold on every screen.
+ */
 
 export const API_BASE = "/api/v1";
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -21,21 +31,25 @@ export const API_PATHS = {
 
 export const GOOGLE_SIGN_IN_URL = `${API_BASE}${API_PATHS.googleStart}`;
 
-
+/* ------------------------------------------------------------------ *
+ * Role-based client-side redaction gate
+ * ------------------------------------------------------------------ */
 
 let clientRole: Role | null = null;
 export function setClientRole(next: Role | null): void {
   clientRole = next;
 }
 
-
+/** Only same-site paths and http(s) links are allowed out of API data. */
 export function safeHref(href: string | null | undefined): string | undefined {
   if (!href) return undefined;
   if (href.startsWith("/") && !href.startsWith("//")) return href;
   return /^(https?:|blob:)/i.test(href) ? href : undefined;
 }
 
-
+/* ------------------------------------------------------------------ *
+ * Wire schemas (accepts canonical backend shapes seamlessly)
+ * ------------------------------------------------------------------ */
 
 const userSchema = z.preprocess(
   (raw) => {
@@ -114,7 +128,9 @@ export interface RefreshResult {
   user_id: string | null;
 }
 
-
+/* ------------------------------------------------------------------ *
+ * speak_key: backend key -> message key
+ * ------------------------------------------------------------------ */
 
 export const FALLBACK_KEYS = [
   "network",
@@ -166,7 +182,9 @@ export function mapSpeakKey(
   return { key: `speak.fallback.${fallback}`, params: {} };
 }
 
-
+/* ------------------------------------------------------------------ *
+ * Errors
+ * ------------------------------------------------------------------ */
 
 interface ApiErrorInit {
   status: number;
@@ -231,6 +249,7 @@ async function errorFromResponse(
   try {
     body = presentable(await response.json(), clientRole);
   } catch {
+    // HTML or empty body; status alone is enough.
   }
 
   const root = isRecord(body) ? body : {};
@@ -261,7 +280,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-
+/* ------------------------------------------------------------------ *
+ * Session store
+ * ------------------------------------------------------------------ */
 
 export type SessionState =
   | { status: "unknown"; user: null }
@@ -336,7 +357,9 @@ export const session = {
   },
 };
 
-
+/* ------------------------------------------------------------------ *
+ * Transport
+ * ------------------------------------------------------------------ */
 
 let requestLocale = "en";
 
@@ -385,7 +408,9 @@ async function send(path: string, init: RequestInit, timeoutMs: number): Promise
   }
 }
 
-
+/* ------------------------------------------------------------------ *
+ * Refresh (single flight across tabs via Web Locks)
+ * ------------------------------------------------------------------ */
 
 let refreshInFlight: Promise<boolean> | null = null;
 
@@ -422,7 +447,9 @@ export function refreshSession(): Promise<RefreshResult> {
   return refreshInFlight.then(() => ({ user_id: state.user?.id ?? null }));
 }
 
-
+/* ------------------------------------------------------------------ *
+ * Requests
+ * ------------------------------------------------------------------ */
 
 export interface RequestOptions<T = unknown> {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -520,7 +547,9 @@ export async function apiRequest<T = unknown>(
   return parseBody(response, schema);
 }
 
-
+/* ------------------------------------------------------------------ *
+ * Auth and onboarding
+ * ------------------------------------------------------------------ */
 
 export async function restoreSession(): Promise<SessionUser | null> {
   if (state.status === "unknown") await refreshSession();
@@ -583,7 +612,9 @@ export const onboardingApi = {
   },
 };
 
-
+/* ------------------------------------------------------------------ *
+ * Where to go after sign-in
+ * ------------------------------------------------------------------ */
 
 const FIELD_ROLES: ReadonlySet<string> = new Set(["SUPERVISOR", "STOREKEEPER", "STORE_KEEPER"]);
 
@@ -600,6 +631,7 @@ export function destinationFor(user: SessionUser, next?: string | null): string 
       const inside = url.pathname === home || url.pathname.startsWith(`${home}/`);
       if (url.origin === "http://internal.invalid" && inside) return `${url.pathname}${url.search}`;
     } catch {
+      // Malformed: fall through to default.
     }
   }
   return home;

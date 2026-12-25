@@ -53,7 +53,7 @@ function FieldHome() {
     if (linked) router.replace('/field');
   }, [linked, router]);
 
-  
+  /** Runs inside the tap: `startRecording` unlocks audio before its first await. */
   const speak = useCallback(async () => {
     if (attempt.current) return;
     const controller = new AbortController();

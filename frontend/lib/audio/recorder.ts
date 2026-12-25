@@ -1,5 +1,13 @@
-export const MAX_RECORDING_MS = 30_000;
+/**
+ * Voice capture for /field.
+ *
+ * Call `startRecording()` directly from a click handler: the AudioContext is
+ * created and resumed synchronously, before the first `await`, which is the
+ * only moment iOS Safari allows it.
+ */
 
+export const MAX_RECORDING_MS = 30_000;
+/** Decimal 2 MB, so the file passes whether the server counts MB or MiB. */
 export const MAX_RECORDING_BYTES = 2_000_000;
 export const SILENCE_STOP_MS = 1_500;
 export const NO_SPEECH_STOP_MS = 8_000;
@@ -9,9 +17,9 @@ const METER_INTERVAL_MS = 50;
 const AUDIO_BITS_PER_SECOND = 32_000;
 const FFT_SIZE = 1024;
 
-
-
-
+/* -------------------------------------------------------------------------- */
+/* Errors and results                                                         */
+/* -------------------------------------------------------------------------- */
 
 export type RecorderErrorCode =
   | 'unsupported'
@@ -45,21 +53,21 @@ export interface RecordingResult {
   blob: Blob;
   mimeType: string;
   durationMs: number;
-  
+  /** Epoch milliseconds at which capture began. */
   capturedAt: number;
   stopReason: StopReason;
-  
+  /** `null` when the level meter never produced a signal, so nothing is known. */
   speechDetected: boolean | null;
 }
 
 export interface RecordingHandle {
-  
+  /** Feed this to `<VoiceOrb analyser>`; `null` if Web Audio is unavailable. */
   readonly analyser: AnalyserNode | null;
   readonly mimeType: string;
   readonly capturedAt: number;
-  
+  /** Finish and keep the audio. */
   stop(): void;
-  
+  /** Finish and discard the audio; `result` resolves to `null`. */
   cancel(): void;
   readonly result: Promise<RecordingResult | null>;
 }
@@ -69,17 +77,17 @@ export interface RecorderOptions {
   maxBytes?: number;
   silenceMs?: number;
   noSpeechMs?: number;
-  
+  /** Set `false` for a hands-on mode where only the button ends the recording. */
   autoStop?: boolean;
-  
+  /** Minimum RMS (0..1) treated as speech; wired to the VAD slider. */
   minSpeechRms?: number;
-  
+  /** Abandons the attempt, including while the permission prompt is open. */
   signal?: AbortSignal;
 }
 
-
-
-
+/* -------------------------------------------------------------------------- */
+/* Shared AudioContext                                                        */
+/* -------------------------------------------------------------------------- */
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 type AudioSessionType = 'auto' | 'playback' | 'play-and-record';
@@ -87,7 +95,7 @@ type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
 let sharedContext: AudioContext | null = null;
 
-
+/** The one AudioContext used for metering and prompt playback. */
 export function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (sharedContext && sharedContext.state !== 'closed') return sharedContext;
@@ -101,7 +109,7 @@ export function getAudioContext(): AudioContext | null {
   return sharedContext;
 }
 
-
+/** Call synchronously inside the first tap. Safe to call repeatedly. */
 export function unlockAudio(): AudioContext | null {
   const context = getAudioContext();
   if (!context) return null;
@@ -113,12 +121,13 @@ export function unlockAudio(): AudioContext | null {
       source.connect(context.destination);
       source.start(0);
     } catch {
+      // The resume() above is enough on every engine that rejects this.
     }
   }
   return context;
 }
 
-
+/** Safari 16.4+. Keeps prompts audible on the loudspeaker; ignored elsewhere. */
 export function setAudioSession(type: AudioSessionType): void {
   if (typeof navigator === 'undefined') return;
   const session = (navigator as AudioSessionNavigator).audioSession;
@@ -126,16 +135,17 @@ export function setAudioSession(type: AudioSessionType): void {
   try {
     session.type = type;
   } catch {
+    // Unsupported value on this Safari release.
   }
 }
 
-
-
-
+/* -------------------------------------------------------------------------- */
+/* Playback coordination                                                      */
+/* -------------------------------------------------------------------------- */
 
 const playbackStoppers = new Set<() => void>();
 
-
+/** Register something that must go quiet before the microphone opens. */
 export function onBeforeRecording(stop: () => void): () => void {
   playbackStoppers.add(stop);
   return () => {
@@ -146,13 +156,14 @@ export function onBeforeRecording(stop: () => void): () => void {
 function pauseAllPlayback(): void {
   playbackStoppers.forEach((stop) => stop());
   document.querySelectorAll<HTMLMediaElement>('audio, video').forEach((element) => {
+    // A muted element is a camera preview, which must keep running.
     if (!element.paused && !element.muted) element.pause();
   });
 }
 
-
-
-
+/* -------------------------------------------------------------------------- */
+/* Levels                                                                     */
+/* -------------------------------------------------------------------------- */
 
 export function createSampleBuffer(analyser: AnalyserNode) {
   return new Float32Array(analyser.fftSize);
@@ -160,7 +171,7 @@ export function createSampleBuffer(analyser: AnalyserNode) {
 
 export type SampleBuffer = ReturnType<typeof createSampleBuffer>;
 
-
+/** Root-mean-square level of the analyser's current window, 0..1. */
 export function readRms(analyser: AnalyserNode, samples: SampleBuffer): number {
   analyser.getFloatTimeDomainData(samples);
   let sum = 0;
@@ -182,7 +193,10 @@ const SPEECH_ONSET_MS = 150;
 const SPEECH_OVER_FLOOR = 2;
 const RELEASE_RATIO = 0.8;
 
-
+/**
+ * Decides when the speaker has finished. The threshold follows the background
+ * level, because a site with a running mixer is never literally silent.
+ */
 export class SilenceDetector {
   private readonly options: SilenceDetectorOptions;
   private readonly recent: Array<{ at: number; rms: number }> = [];
@@ -213,6 +227,7 @@ export class SilenceDetector {
 
     let threshold = Math.max(this.options.minSpeechRms, floor * SPEECH_OVER_FLOOR);
     if (this.spoke) {
+      // Someone talking without a pause must not raise the bar above themselves.
       threshold = Math.min(threshold, Math.max(this.options.minSpeechRms, this.peak * 0.5));
       threshold *= RELEASE_RATIO;
     }
@@ -230,14 +245,15 @@ export class SilenceDetector {
       this.quietSince ??= now;
       return now - this.quietSince >= this.options.silenceMs ? 'silence' : 'continue';
     }
+    // A meter stuck at exactly zero proves nothing, so it never ends a recording.
     if (this.signalSeen && now - this.startedAt >= this.options.noSpeechMs) return 'no_speech';
     return 'continue';
   }
 }
 
-
-
-
+/* -------------------------------------------------------------------------- */
+/* Recording                                                                  */
+/* -------------------------------------------------------------------------- */
 
 const MIME_PREFERENCE = ['audio/webm;codecs=opus', 'audio/mp4'] as const;
 
@@ -249,7 +265,7 @@ export function isRecordingSupported(): boolean {
   );
 }
 
-
+/** Empty string means "let the browser choose"; the real type is read back later. */
 export function pickMimeType(): string {
   if (typeof MediaRecorder === 'undefined') return '';
   return MIME_PREFERENCE.find((type) => MediaRecorder.isTypeSupported(type)) ?? '';
@@ -286,6 +302,7 @@ function createMeter(context: AudioContext, stream: MediaStream): Meter | null {
     const analyser = context.createAnalyser();
     analyser.fftSize = FFT_SIZE;
     analyser.smoothingTimeConstant = 0;
+    // Older Safari only pulls audio through nodes that reach the destination.
     const mute = context.createGain();
     mute.gain.value = 0;
     source.connect(analyser);
@@ -310,7 +327,11 @@ export function isRecording(): boolean {
   return busy;
 }
 
-
+/**
+ * Opens the microphone and records until silence, the button, or a limit.
+ * Rejects with `RecorderError`; resolves to `null` if `signal` was aborted
+ * before recording began.
+ */
 export async function startRecording(
   options: RecorderOptions = {},
 ): Promise<RecordingHandle | null> {
@@ -320,6 +341,7 @@ export async function startRecording(
   if (busy) throw new RecorderError('already_recording', 'A recording is already in progress.');
   busy = true;
 
+  // Everything up to the first await runs inside the user's tap.
   const context = unlockAudio();
   pauseAllPlayback();
   setAudioSession('play-and-record');
@@ -338,6 +360,7 @@ export async function startRecording(
       releaseMicrophone(stream);
       return null;
     }
+    // A prompt may have started while the permission dialog was open.
     pauseAllPlayback();
     return beginCapture(stream, context, options);
   } catch (error) {
@@ -389,6 +412,7 @@ function beginCapture(
     resolveResult = resolve;
     rejectResult = reject;
   });
+  // Callers may attach their handler later; that must not look unhandled.
   result.catch(() => undefined);
 
   const capturedAt = Date.now();
@@ -408,6 +432,7 @@ function beginCapture(
   };
 
   const onHidden = (): void => {
+    // A call or the lock screen takes the microphone; keep what was said.
     if (document.visibilityState === 'hidden') finish('interrupted');
   };
   const onTrackEnded = (): void => finish('interrupted');
@@ -420,6 +445,7 @@ function beginCapture(
     }
     if (!meter || !samples || !context) return;
     if (context.state !== 'running') {
+      // No trustworthy level right now; the button and time limit still work.
       void context.resume().catch(() => undefined);
       return;
     }
@@ -441,6 +467,7 @@ function beginCapture(
     chunks.push(event.data);
     bytes += event.data.size;
     largestChunk = Math.max(largestChunk, event.data.size);
+    // Leave room for the chunk being filled now and the closing one.
     if (bytes + largestChunk * 2 >= maxBytes) finish('max_bytes');
   });
 
@@ -448,6 +475,7 @@ function beginCapture(
 
   recorder.addEventListener('stop', () => {
     if (!stopping) {
+      // The browser ended it on its own, for example when the device vanished.
       stopping = true;
       stopReason = 'interrupted';
       stoppedAt = performance.now();

@@ -3,13 +3,13 @@
 import dynamic from 'next/dynamic';
 import { SkeletonRows } from '../ui_compat';
 
-
+/** Recharts loads in its own chunk, after the page is already usable. */
 const loading = () => <SkeletonRows />;
 export const RunwayChart = dynamic(() => import('./RunwayChart'), { ssr: false, loading });
 export const PriceChart = dynamic(() => import('./PriceChart'), { ssr: false, loading });
 export const CapacityChart = dynamic(() => import('./CapacityChart'), { ssr: false, loading });
 
-
+/** A trace of recent values. Drawn only when the server sent at least two. */
 export function Sparkline({ series, tone }: { series: number[] | null | undefined; tone: 'good' | 'warn' }) {
   if (!series || series.length < 2) return null;
   const low = Math.min(...series);

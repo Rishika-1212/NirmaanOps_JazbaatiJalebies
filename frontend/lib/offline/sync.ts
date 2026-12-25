@@ -1,3 +1,15 @@
+/**
+ * Sends queued drafts when there is a network.
+ *
+ * One pass, held under a lock so two tabs never send the same draft:
+ *   refresh the session -> upload photos, then audio -> submit the draft.
+ *
+ * A draft the server refuses (409, 422 and similar) is set aside for its owner
+ * and the rest carry on. A lost connection or a server fault is retried with
+ * jittered backoff from 2 to 300 seconds. Nothing is called recorded until the
+ * server answers COMMITTED.
+ */
+
 import { ApiError, apiRequest, refreshSession } from '@/lib/api/client';
 import type { DraftSubmission, ServerDraft, UploadTicket } from '@/lib/api/types';
 import {
@@ -21,27 +33,27 @@ const LEASE_RENEW_MS = 10_000;
 const BACKOFF_MIN_MS = 2_000;
 const BACKOFF_MAX_MS = 300_000;
 const UPLOAD_TIMEOUT_MS = 120_000;
-
+/** How often to ask about a draft the server has accepted but not finished reading. */
 const PROCESSING_POLL_MS = 3_000;
 
-
+/** Problem codes this engine sets itself; the rest come from the server. */
 export const AWAITING_CONFIRMATION = 'awaiting_confirmation';
 export const NOT_UNDERSTOOD = 'not_understood';
 export const FILE_MISSING = 'file_missing';
 
 export type SyncOutcome = 'done' | 'busy' | 'offline' | 'signed_out' | 'retry_later';
 
-
+/** Random within the upper half of the window, so a site's phones spread out. */
 export function backoffMs(attempt: number, random: () => number = Math.random): number {
   const ceiling = Math.min(BACKOFF_MAX_MS, BACKOFF_MIN_MS * 2 ** Math.max(0, attempt));
   return Math.round(Math.max(BACKOFF_MIN_MS, ceiling / 2 + random() * (ceiling / 2)));
 }
 
+/* -------------------------------------------------------------------------- */
+/* Lock                                                                       */
+/* -------------------------------------------------------------------------- */
 
-
-
-
-
+/** Resolves to `null` without running `work` if another tab is syncing. */
 async function withSyncLock<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T | null> {
   const controller = new AbortController();
   if (navigator.locks) {
@@ -66,9 +78,9 @@ async function withSyncLock<T>(work: (signal: AbortSignal) => Promise<T>): Promi
   }
 }
 
-
-
-
+/* -------------------------------------------------------------------------- */
+/* Sending one draft                                                          */
+/* -------------------------------------------------------------------------- */
 
 class MissingFileError extends Error {}
 
@@ -79,6 +91,7 @@ async function putObject(ticket: UploadTicket, blob: Blob, signal: AbortSignal):
   signal.addEventListener('abort', abort, { once: true });
   let response: Response;
   try {
+    // Straight to the object store: no cookies, only the headers that were signed.
     response = await fetch(ticket.upload_url, {
       method: 'PUT',
       headers: ticket.headers,
@@ -92,6 +105,7 @@ async function putObject(ticket: UploadTicket, blob: Blob, signal: AbortSignal):
     clearTimeout(timer);
     signal.removeEventListener('abort', abort);
   }
+  // 403 is usually an expired signature. The next attempt asks for a new one.
   if (!response.ok) throw new ApiError(503, 'upload_failed', 'The upload was not accepted.');
 }
 
@@ -114,6 +128,7 @@ async function uploadAttachment(
     signal,
   });
   if (!ticket.exists) await putObject(ticket, blob, signal);
+  // Remembered at once, so a retry does not upload the same photo again.
   await updateDraft(draftId, (draft) => ({
     ...draft,
     attachments: draft.attachments.map((item) =>
@@ -167,7 +182,7 @@ function setAside(id: string, code: string, httpStatus: number | null, serverRef
   }));
 }
 
-
+/** Files the server's answer. Only COMMITTED counts as recorded. */
 export async function applyServerDraft(draftId: string, server: ServerDraft): Promise<void> {
   switch (server.state) {
     case 'COMMITTED':
@@ -217,6 +232,7 @@ async function sendDraft(draft: Draft, signal: AbortSignal): Promise<Verdict> {
       error.status === 0 || error.status === 408 || error.status === 425 ||
       error.status === 429 || error.status >= 500;
     if (!temporary) {
+      // 409, 422 and other refusals concern this draft alone.
       await setAside(draft.id, error.code, error.status);
       return 'continue';
     }
@@ -229,9 +245,9 @@ async function sendDraft(draft: Draft, signal: AbortSignal): Promise<Verdict> {
   }
 }
 
-
-
-
+/* -------------------------------------------------------------------------- */
+/* One pass                                                                   */
+/* -------------------------------------------------------------------------- */
 
 let authFailures = 0;
 let authRetryAt = 0;
@@ -247,6 +263,7 @@ export async function syncNow(ownerId: string): Promise<SyncOutcome> {
 
     try {
       const session = await refreshSession();
+      // Site phones are shared: never send one person's drafts as another.
       if (session.user_id && session.user_id !== ownerId) return 'signed_out';
       authFailures = 0;
       authRetryAt = 0;
@@ -259,6 +276,7 @@ export async function syncNow(ownerId: string): Promise<SyncOutcome> {
       return 'retry_later';
     }
 
+    // Read the queue again after each draft: one may have been added or deleted.
     const tried = new Set<string>();
     for (;;) {
       if (signal.aborted) return 'busy';
@@ -275,9 +293,9 @@ export async function syncNow(ownerId: string): Promise<SyncOutcome> {
   return outcome ?? 'busy';
 }
 
-
-
-
+/* -------------------------------------------------------------------------- */
+/* Background engine                                                          */
+/* -------------------------------------------------------------------------- */
 
 let signedOutOwner: string | null = null;
 const signedOutListeners = new Set<() => void>();
@@ -288,7 +306,7 @@ function setSignedOut(ownerId: string | null): void {
   signedOutListeners.forEach((listener) => listener());
 }
 
-
+/** For the "sign in again to send" notice. */
 export function subscribeSignedOut(listener: () => void): () => void {
   signedOutListeners.add(listener);
   return () => {
@@ -297,7 +315,7 @@ export function subscribeSignedOut(listener: () => void): () => void {
 }
 export const isSyncSignedOut = (): boolean => signedOutOwner !== null;
 
-
+/** Runs until the returned function is called. Mount once per signed-in user. */
 export function startSyncEngine(ownerId: string): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running = false;
@@ -312,6 +330,7 @@ export function startSyncEngine(ownerId: string): () => void {
     if (disposed || waiting.length === 0) return;
     const earliest = Math.min(...waiting.map((draft) => draft.next_attempt_at));
     const due = Math.max(earliest, authRetryAt);
+    // The floor covers a pass that found the lock taken by another tab.
     const wait = Math.min(BACKOFF_MAX_MS, Math.max(BACKOFF_MIN_MS, due - Date.now()));
     timer = setTimeout(() => void run(), wait);
   };
@@ -332,6 +351,7 @@ export function startSyncEngine(ownerId: string): () => void {
       if (outcome === 'done') setSignedOut(null);
       if (outcome !== 'offline') await schedule();
     } catch {
+      // Storage failed; the next trigger tries again.
     } finally {
       running = false;
       if (rerun) {
@@ -348,7 +368,7 @@ export function startSyncEngine(ownerId: string): () => void {
   const onVisible = (): void => {
     if (document.visibilityState === 'visible') void run();
   };
-  
+  /** A newly queued draft goes out now; a draft in backoff keeps its wait. */
   const onDraftsChanged = (): void => {
     if (running) {
       rerun = true;
@@ -377,7 +397,7 @@ export function startSyncEngine(ownerId: string): () => void {
   };
 }
 
-
+/** Asks the browser not to evict drafts when the phone runs low on space. */
 export async function requestPersistentStorage(): Promise<boolean> {
   try {
     if (!navigator.storage?.persist) return false;
@@ -387,11 +407,11 @@ export async function requestPersistentStorage(): Promise<boolean> {
   }
 }
 
+/* -------------------------------------------------------------------------- */
+/* Signing out                                                                */
+/* -------------------------------------------------------------------------- */
 
-
-
-
-
+/** Drafts that exist only on this phone, or that still need their owner. */
 export async function countUnsynced(ownerId: string): Promise<number> {
   const drafts = await listDrafts(ownerId).catch(() => [] as Draft[]);
   return drafts.filter((draft) => draft.status !== 'RECORDED_CENTRALLY').length;
@@ -399,7 +419,10 @@ export async function countUnsynced(ownerId: string): Promise<number> {
 
 export type SignOutResult = { signedOut: true } | { signedOut: false; unsynced: number };
 
-
+/**
+ * Refuses while drafts are unsent, unless the person has seen the warning.
+ * Drafts stay on the phone for the same user until their seven days are up.
+ */
 export async function signOut(
   ownerId: string,
   options: { warned: boolean },

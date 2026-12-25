@@ -1,3 +1,13 @@
+/**
+ * Spoken guidance for /field, with three channels tried in order:
+ *   1. a recorded file at /public/prompts/{mr,hi,en}/{id}.mp3
+ *   2. the browser's speech synthesis, if it has a suitable voice
+ *   3. the on-screen card alone, held long enough to be read
+ *
+ * Every call resolves; none rejects. `completedAt` is what a read-back card
+ * stores as `readback_done_at`, and it is `null` if playback was cut short.
+ */
+
 import { getAudioContext, onBeforeRecording, setAudioSession } from './recorder';
 
 export type VoiceLocale = 'mr' | 'hi' | 'en';
@@ -71,19 +81,19 @@ const PROMPTS = {
 } as const satisfies Record<string, Record<VoiceLocale, string>>;
 
 export type PromptId = keyof typeof PROMPTS;
-
+/** Every prompt that may be spoken without proof of a central commit. */
 export type OpenPromptId = Exclude<PromptId, 'recorded_centrally'>;
 
 export type PlaybackChannel = 'recording' | 'speech' | 'card';
 
 export interface PlaybackOutcome {
   channel: PlaybackChannel;
-  
+  /** Epoch milliseconds when the message finished, or `null` if interrupted. */
   completedAt: number | null;
 }
 
 export interface PlaybackOptions {
-  
+  /** Voice speed preference, clamped to 0.7..1.4. */
   rate?: number;
 }
 
@@ -105,9 +115,9 @@ export function promptUrl(id: PromptId, locale: VoiceLocale): string {
   return `/prompts/${locale}/${id}.mp3`;
 }
 
-
-
-
+/* -------------------------------------------------------------------------- */
+/* Playback state                                                             */
+/* -------------------------------------------------------------------------- */
 
 const IDLE_STATE: PlaybackState = { playing: false, channel: null };
 let state: PlaybackState = IDLE_STATE;
@@ -119,7 +129,7 @@ function setState(next: PlaybackState): void {
   stateListeners.forEach((listener) => listener());
 }
 
-
+/** Pair with `getPlaybackState` in `useSyncExternalStore`. */
 export function subscribePlayback(listener: () => void): () => void {
   stateListeners.add(listener);
   return () => {
@@ -137,7 +147,7 @@ export function getServerPlaybackState(): PlaybackState {
 
 let playbackAnalyser: AnalyserNode | null = null;
 
-
+/** Levels of recorded prompts, so the orb can move with the reply. */
 export function getPlaybackAnalyser(): AnalyserNode | null {
   const context = getAudioContext();
   if (!context) return null;
@@ -149,9 +159,9 @@ export function getPlaybackAnalyser(): AnalyserNode | null {
   return playbackAnalyser;
 }
 
-
-
-
+/* -------------------------------------------------------------------------- */
+/* One message at a time                                                      */
+/* -------------------------------------------------------------------------- */
 
 let current: AbortController | null = null;
 
@@ -209,7 +219,7 @@ async function play(message: Message, options: PlaybackOptions): Promise<Playbac
   return outcome;
 }
 
-
+/** Plays a fixed prompt. The "done" prompt has its own function below. */
 export function playPrompt(
   id: OpenPromptId,
   locale: VoiceLocale,
@@ -221,7 +231,10 @@ export function playPrompt(
   return play({ text: promptText(id, locale), locale, url: promptUrl(id, locale) }, options);
 }
 
-
+/**
+ * The only way to say "Ho gaya". The server state is checked at run time as
+ * well as by the compiler, because it usually arrives as unvalidated JSON.
+ */
 export function announceCommitted(
   receipt: { state: 'COMMITTED' },
   locale: VoiceLocale,
@@ -240,7 +253,7 @@ export function announceCommitted(
   );
 }
 
-
+/** Reads back a server-composed sentence, using its audio when supplied. */
 export function playReadBack(
   readBack: { text: string; audioUrl?: string | null },
   locale: VoiceLocale,
@@ -249,9 +262,9 @@ export function playReadBack(
   return play({ text: readBack.text, locale, url: readBack.audioUrl ?? null }, options);
 }
 
-
-
-
+/* -------------------------------------------------------------------------- */
+/* Channel 1: recorded audio                                                  */
+/* -------------------------------------------------------------------------- */
 
 const decoded = new Map<string, AudioBuffer>();
 const missing = new Set<string>();
@@ -283,6 +296,7 @@ async function loadBuffer(url: string, context: AudioContext): Promise<AudioBuff
 
 async function contextIsRunning(context: AudioContext): Promise<boolean> {
   if (context.state === 'running') return true;
+  // Before the first tap resume() may stay pending forever, so bound the wait.
   await Promise.race([context.resume().catch(() => undefined), delay(300)]);
   return (context.state as AudioContextState) === 'running';
 }
@@ -317,9 +331,11 @@ async function playRecording(
       try {
         source.stop();
       } catch {
+        // Already stopped.
       }
       settle('interrupted');
     };
+    // If the system suspends audio midway, `ended` never fires.
     const watchdog = window.setTimeout(
       () => settle('unavailable'),
       (buffer.duration / rate) * 1000 + 2_000,
@@ -331,18 +347,21 @@ async function playRecording(
   });
 }
 
-
+/** Warms the prompts a screen is about to need. Missing files are ignored. */
 export async function preloadPrompts(ids: readonly PromptId[], locale: VoiceLocale): Promise<void> {
   const context = getAudioContext();
   if (!context) return;
   await Promise.all(ids.map((id) => loadBuffer(promptUrl(id, locale), context)));
 }
 
+/* -------------------------------------------------------------------------- */
+/* Channel 2: speech synthesis                                                */
+/* -------------------------------------------------------------------------- */
 
-
-
-
-
+/**
+ * Many phones ship no Marathi voice. A Hindi voice reads the same script and is
+ * understood; an English voice skips Devanagari, so it is never substituted.
+ */
 const VOICE_LANGUAGES: Record<VoiceLocale, readonly string[]> = {
   mr: ['mr', 'hi'],
   hi: ['hi'],
@@ -412,6 +431,7 @@ async function playSpeech(
     };
     const onAbort = (): void => settle('interrupted');
 
+    // Some engines accept an utterance and then never report anything.
     watchdog = window.setTimeout(() => settle('unavailable'), SPEECH_START_TIMEOUT_MS);
     utterance.onstart = () => {
       window.clearTimeout(watchdog);
@@ -428,11 +448,11 @@ async function playSpeech(
   });
 }
 
+/* -------------------------------------------------------------------------- */
+/* Channel 3: the card                                                        */
+/* -------------------------------------------------------------------------- */
 
-
-
-
-
+/** Time a slow reader needs; the read-back buttons stay disabled for this long. */
 export function cardReadingMs(text: string): number {
   const words = text.trim().split(/\s+/).length;
   return Math.min(12_000, Math.max(1_500, words * 450));

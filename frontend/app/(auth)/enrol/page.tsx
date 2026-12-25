@@ -6,12 +6,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { messages } = await getRequestMessages();
-  return {
-    title: messages.enrol.title,
-    description: messages.enrol.body,
-    referrer: "no-referrer",
-    alternates: { canonical: "/enrol" },
-  };
+  return { title: messages.enrol.title, referrer: "no-referrer" };
 }
 
 export default async function EnrolPage({ searchParams }: { searchParams: SearchParams }) {

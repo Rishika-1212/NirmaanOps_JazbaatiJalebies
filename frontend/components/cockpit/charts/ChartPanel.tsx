@@ -13,7 +13,7 @@ export interface ChartPanelProps extends Omit<PanelProps, 'children' | 'height'>
   table: ReactNode;
 }
 
-
+/** Every chart has the same numbers as a table, one press away. */
 export function ChartPanel({ asOf, traceId, chart, table, action, ...panel }: ChartPanelProps) {
   const { t } = useT();
   const [asTable, setAsTable] = useState(false);

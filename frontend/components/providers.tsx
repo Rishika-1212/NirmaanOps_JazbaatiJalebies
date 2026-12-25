@@ -19,6 +19,7 @@ function createQueryClient(): QueryClient {
         retry: (failures, error) =>
           failures < 2 && (!(error instanceof ApiError) || error.retryable),
       },
+      // A repeated write could double-log stock; the person decides to retry.
       mutations: { retry: false },
     },
   });

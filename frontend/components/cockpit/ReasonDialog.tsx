@@ -6,7 +6,7 @@ import { Button, Labelled, Overlay, TextArea, Warning } from './ui_compat';
 
 const MIN_REASON = 3;
 
-
+/** Asks for the reason that is stored beside a decision. */
 export function ReasonDialog({ title, confirmLabel, pending, error, onConfirm, onClose, children }: { title: string; confirmLabel: string; pending: boolean; error: Error | null; onConfirm: (reason: string) => void; onClose: () => void; children?: ReactNode }) {
   const { t } = useT();
   const errorText = useErrorText();

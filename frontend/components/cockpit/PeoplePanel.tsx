@@ -27,11 +27,6 @@ function normalizeUser(raw: UserRow | Record<string, unknown>): UserRow {
   const phoneLast4 = rec.phone_last4 != null
     ? String(rec.phone_last4)
     : (phoneStr && phoneStr.length >= 4 ? phoneStr.slice(-4) : null);
-  const statusUpper = String(rec.status ?? '').toUpperCase();
-  const phoneEnrolled =
-    typeof rec.phone_enrolled === 'boolean'
-      ? rec.phone_enrolled
-      : Boolean(rec.enrolled_at) || statusUpper === 'ACTIVE';
   return {
     id: String(rec.id ?? ''),
     name: String(rec.name ?? rec.full_name ?? 'User'),
@@ -39,8 +34,7 @@ function normalizeUser(raw: UserRow | Record<string, unknown>): UserRow {
     phone_last4: phoneLast4,
     site_names: Array.isArray(rec.site_names) ? rec.site_names.map(String) : [],
     enrolled_at: rec.enrolled_at ? String(rec.enrolled_at) : null,
-    phone_enrolled: phoneEnrolled,
-    active: typeof rec.active === 'boolean' ? rec.active : !['DISABLED', 'REVOKED', 'SUSPENDED', 'INACTIVE'].includes(statusUpper),
+    active: typeof rec.active === 'boolean' ? rec.active : !['DISABLED', 'REVOKED', 'SUSPENDED', 'INACTIVE'].includes(String(rec.status ?? '').toUpperCase()),
   };
 }
 
@@ -56,26 +50,9 @@ export function PeoplePanel({ canManage }: { canManage: boolean }) {
           { key: 'name', header: t('Name'), render: (row) => <span className="font-medium">{row.name}</span> },
           { key: 'role', header: t('Role'), render: (row) => t(ROLE[row.role]) },
           { key: 'phone', header: t('Phone'), render: (row) => <span className="num">{row.phone_last4 ? `•••• ${row.phone_last4}` : '–'}</span> },
-          { key: 'sites', header: t('Sites'), render: (row) => row.site_names.join(', ') || (row.role === 'OWNER' || row.role === 'ACCOUNTANT' ? t('All sites') : '–') },
-          { key: 'enrolled', header: t('Phone enrolled'), render: (row) => {
-            const isEnrolled = Boolean(row.phone_enrolled || row.enrolled_at);
-            return isEnrolled ? (
-              <span className="flex flex-col items-start gap-0.5">
-                <StatusPill tone="good">{t('Enrolled')}</StatusPill>
-                {row.enrolled_at && <span className="num text-[11px] opacity-70">{formatDateTime(row.enrolled_at, locale)}</span>}
-              </span>
-            ) : <StatusPill tone="warn">{t('Not yet')}</StatusPill>;
-          } },
-          ...(canManage ? [{ key: 'action', header: t('Action'), render: (row: UserRow) => {
-            const isEnrolled = Boolean(row.phone_enrolled || row.enrolled_at);
-            const isField = row.role === 'SUPERVISOR' || row.role === 'STOREKEEPER';
-            return (
-              <Button small disabled={!row.active} onClick={() => setEnrolling(row)}>
-                <QrCode size={14} />
-                {isEnrolled ? t(isField ? 'Reset PIN' : 'Re-enrol') : t('Enrol phone')}
-              </Button>
-            );
-          } }] : []),
+          { key: 'sites', header: t('Sites'), render: (row) => row.site_names.join(', ') || '–' },
+          { key: 'enrolled', header: t('Phone enrolled'), render: (row) => row.enrolled_at ? <span className="num text-[13px]">{formatDateTime(row.enrolled_at, locale)}</span> : <StatusPill tone="warn">{t('Not yet')}</StatusPill> },
+          ...(canManage ? [{ key: 'action', header: t('Action'), render: (row: UserRow) => <Button small disabled={!row.active} onClick={() => setEnrolling(row)}><QrCode size={14} />{t('Enrol phone')}</Button> }] : []),
         ]} />}
       </Loaded>
       {adding && <AddPerson onClose={() => setAdding(false)} />}
@@ -120,7 +97,7 @@ function AddPerson({ onClose }: { onClose: () => void }) {
       footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!name.trim() || digits.length !== 10} pending={add.isPending} onClick={() => add.mutate({ path: '/users', body: { full_name: name.trim(), phone: `+91${digits}`, role: apiRole(role), ...(needsSite && siteId ? { site_scope_ids: [siteId] } : {}) } }, { onSuccess: () => { notify('ok', t('Person added.')); onClose(); } })}>{t('Add')}</Button></>}>
       <div className="space-y-4">
         <Labelled label={t('Name')}><TextInput value={name} maxLength={80} autoComplete="off" onChange={(event) => setName(event.target.value)} /></Labelled>
-        <Labelled label={t('Mobile number')}><TextInput type="text" inputMode="tel" name="nirmaan_member_contact" value={phone} maxLength={16} autoComplete="one-time-code" autoCorrect="off" autoCapitalize="none" spellCheck={false} data-lpignore="true" data-form-type="other" onChange={(event) => setPhone(event.target.value.replace(/[^\d+\s-]/g, '').slice(0, 16))} className="num" /></Labelled>
+        <Labelled label={t('Mobile number')}><TextInput type="tel" value={phone} maxLength={16} autoComplete="off" onChange={(event) => setPhone(event.target.value)} className="num" /></Labelled>
         <Labelled label={t('Role')} hint={t('Supervisors and storekeepers never see rates, wages or cash.')}><Select value={role} onChange={(event) => setRole(event.target.value as Role)}>{ROLES.map((item) => <option key={item} value={item}>{t(ROLE[item])}</option>)}</Select></Labelled>
         {needsSite && sites.length > 0 && (
           <Labelled label={t('Site')}>
@@ -135,10 +112,12 @@ function AddPerson({ onClose }: { onClose: () => void }) {
   );
 }
 
+const NONE: string[] = [];
+
 function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
   const { t, locale } = useT();
   const errorText = useErrorText();
-  const create = useAction<Enrolment>(TOPICS);
+  const create = useAction<Enrolment>(NONE);
   const [expired, setExpired] = useState(false);
   const [copied, setCopied] = useState(false);
   const rawPayload = create.data as { enrol_url?: string; enrolment?: { qr_payload?: string; expires_at?: string } } | undefined;
@@ -150,7 +129,7 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
       (enrolCode ? `/enrol?code=${encodeURIComponent(enrolCode)}&role=${roleHint}` : undefined),
   );
   const expiresAt = create.data?.expires_at ?? rawPayload?.enrolment?.expires_at;
-  const alreadyEnrolled = Boolean(user.phone_enrolled || user.enrolled_at);
+  const alreadyEnrolled = Boolean(user.enrolled_at);
 
   useEffect(() => {
     if (!expiresAt) return;
@@ -192,7 +171,7 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
           pending={create.isPending}
           onClick={() => create.mutate({ path: `/users/${encodeURIComponent(user.id)}/enrolment` })}
         >
-          {create.data ? t('Make a new code') : alreadyEnrolled ? t(isFieldRole ? 'Reset PIN & show code' : 'Reset access & show code') : t('Show code')}
+          {create.data ? t('Make a new code') : alreadyEnrolled ? t('Reset PIN & show code') : t('Show code')}
         </Button>
       }
     >
@@ -200,9 +179,7 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
         {!create.data && (
           <p className="max-w-sm">
             {alreadyEnrolled
-              ? t(isFieldRole
-                ? 'PINs are one-way hashed and cannot be viewed. Issuing a new code signs {name} out everywhere so they can set a new 6-digit PIN.'
-                : 'Passwords are one-way hashed and cannot be viewed. Issuing a new code signs {name} out everywhere so they can set a new password.', { name: user.name })
+              ? t('PINs are one-way hashed and cannot be viewed. Issuing a new code signs {name} out everywhere so they can set a new 6-digit PIN.', { name: user.name })
               : t('Show this code only to {name}. Whoever scans it is signed in as them.', { name: user.name })}
           </p>
         )}

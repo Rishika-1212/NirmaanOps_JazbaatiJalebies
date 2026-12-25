@@ -1,6 +1,6 @@
 import type { ReactNode, SVGProps } from 'react';
 
-
+/** Hand-drawn 24 px outlines, so /field does not carry an icon library. */
 function icon(children: ReactNode) {
   return function Icon(props: SVGProps<SVGSVGElement>) {
     return (
@@ -44,7 +44,7 @@ const MATERIALS = {
   box: icon(<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />),
 } as const;
 
-
+/** Unknown names get a plain box, never a guess at another material. */
 export function MaterialIcon({ name, ...props }: { name: string } & SVGProps<SVGSVGElement>) {
   const Glyph = Object.hasOwn(MATERIALS, name) ? MATERIALS[name as keyof typeof MATERIALS] : MATERIALS.box;
   return <Glyph {...props} />;

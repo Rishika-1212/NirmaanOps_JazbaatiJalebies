@@ -2,9 +2,11 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-
+/* ------------------------------------------------------------------ *
+ * Locked tokens. Hex values are fixed; do not tune them here.
+ * ------------------------------------------------------------------ */
 @theme {
-  
+  /* Surfaces */
   --color-shell-light: #f0f1f3;
   --color-shell: #f0f1f3;
   --color-card-white: #ffffff;
@@ -17,7 +19,8 @@
   --color-card-slate-glass: #5f6267;
   --color-slate-card: #5f6267;
 
-  
+  /* Accents. On light surfaces these fall below 4.5:1 as small text, so use
+     them for dots, icons, fills and rules, and set the words in ink. */
   --color-primary-coral: #f24e5b;
   --color-coral: #f24e5b;
   --color-safe-emerald: #22c55e;
@@ -27,16 +30,16 @@
   --color-danger-crimson: #ef4444;
   --color-crimson: #ef4444;
 
-  
+  /* Text */
   --color-ink-dark: #111214;
   --color-ink-muted: #525760;
   --color-ink-light: #f4f5f7;
   --color-ink-light-muted: #9ca3af;
 
-  
+  /* Label on a coral fill: 5.4:1. White on coral is 3.5:1 and fails AA. */
   --color-on-coral: var(--color-ink-dark);
 
-  
+  /* Motion, mirrored from lib/motion.ts for CSS-only transitions */
   --ease-page: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-orb-breathe: orb-breathe 2.8s ease-in-out infinite;
   --animate-skeleton: skeleton-pulse 1.6s ease-in-out infinite;
@@ -88,13 +91,14 @@
   }
 }
 
-
+/* next/font sets the --font-* source variables on <html> in app/layout.tsx.
+   Devanagari follows each Latin face, so mixed MR/EN lines resolve per glyph. */
 @theme inline {
   --font-display: var(--font-jakarta), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), var(--font-devanagari), ui-monospace, monospace;
 
-  
+  /* Semantic colours: follow the nearest data-surface, else the theme. */
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-line: var(--line);
@@ -102,7 +106,11 @@
   --color-ink-soft: var(--ink-soft);
 }
 
-
+/* ------------------------------------------------------------------ *
+ * Polarity. `data-surface` pins a region regardless of the app theme, so
+ * landing bands stay fixed and the sticky header can invert by changing
+ * one attribute.
+ * ------------------------------------------------------------------ */
 @layer base {
   :root,
   [data-surface="light"] {
@@ -124,7 +132,7 @@
     --ink-soft: var(--color-ink-light-muted);
   }
 
-  
+  /* Muted grey is only 2.4:1 on slate, so secondary text stays full light. */
   [data-surface="slate"] {
     color-scheme: dark;
     --surface: var(--color-card-slate-glass);
@@ -143,7 +151,7 @@
     scroll-padding-top: 5.5rem;
   }
 
-  
+  /* Hold the page still behind an open modal or drawer. */
   html:has(dialog[open]) {
     overflow: hidden;
   }
@@ -185,7 +193,9 @@
   }
 }
 
-
+/* ------------------------------------------------------------------ *
+ * Cockpit surfaces. `data-theme` and `data-accent` are set by CockpitShell.
+ * ------------------------------------------------------------------ */
 .cockpit {
   --shell: #f0f1f3;
   --bezel: #ffffff;
@@ -220,7 +230,9 @@
   --accent: #4b5563;
 }
 
-
+/* ------------------------------------------------------------------ *
+ * Overlays: native <dialog>, animated on transform and opacity only.
+ * ------------------------------------------------------------------ */
 dialog.overlay {
   transition:
     opacity 0.2s ease,
@@ -254,15 +266,17 @@ dialog.modal {
   }
 }
 
+/* ------------------------------------------------------------------ *
+ * Utilities
+ * ------------------------------------------------------------------ */
 
-
-
+/* Every rupee amount, quantity and count. */
 @utility num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-
+/* Mono label above headings and on cards. */
 @utility eyebrow {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -272,14 +286,14 @@ dialog.modal {
   text-transform: uppercase;
 }
 
-
+/* Dashed blueprint rules. Combine with border-b, border-x and so on. */
 @utility rule-dashed {
   --tw-border-style: dashed;
   border-style: dashed;
   border-color: var(--line);
 }
 
-
+/* Faint square grid behind the dark band. */
 @utility bg-crosshair-grid {
   background-image:
     linear-gradient(to right, var(--line) 1px, transparent 1px),
@@ -288,25 +302,28 @@ dialog.modal {
   background-position: center top;
 }
 
-
+/* Frosted card over the hero photo. Tint is dense enough to hold text
+   contrast in browsers that skip backdrop-filter. */
 @utility glass-slate {
   background-color: color-mix(in srgb, var(--color-card-slate-glass) 88%, transparent);
   backdrop-filter: blur(14px);
 }
 
-
+/* Skip layout and paint for bands below the fold. Pass the band's expected
+   height, e.g. cv-auto-[960px], per breakpoint: header links scroll by it. */
 @utility cv-auto-* {
   content-visibility: auto;
   contain-intrinsic-size: auto --value([length]);
 }
 
-
+/* Devanagari: tracking pulls conjuncts and matras apart, and tight leading
+   clips them. Romanised Hindi (hi-Latn) is Latin script and is left alone. */
 :lang(mr),
 :lang(hi):not(:lang(hi-Latn)) {
   letter-spacing: 0;
 }
 
-
+/* Mono spaces are far too wide between Devanagari words. */
 :is(.eyebrow, .font-mono):is(:lang(mr), :lang(hi):not(:lang(hi-Latn))) {
   font-family: var(--font-inter), var(--font-devanagari), sans-serif;
 }
@@ -340,7 +357,7 @@ dialog.modal {
   color: #111214;
 }
 
-
+/* Hide all native scrollbars globally */
 * {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -351,7 +368,7 @@ dialog.modal {
   height: 0;
 }
 
-
+/* Lock first column (Worker name) in sticky-first-col tables */
 .sticky-first-col table th:first-child,
 .sticky-first-col table td:first-child {
   position: sticky;

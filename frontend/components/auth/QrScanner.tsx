@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { readSiteCode } from "@/lib/auth-schemas";
 
-
+/* BarcodeDetector is missing from TypeScript's DOM types. */
 interface Detector {
   detect: (source: HTMLVideoElement) => Promise<ReadonlyArray<{ rawValue: string }>>;
 }
@@ -41,6 +41,7 @@ function CameraView({ onCode }: { onCode: (code: string) => void }) {
   const t = useTranslations("enrol");
   const video = useRef<HTMLVideoElement>(null);
   const [problem, setProblem] = useState<"scanDenied" | "scanUnsupported" | null>(null);
+  // Kept current without restarting the camera when the parent re-renders.
   const report = useRef(onCode);
   useEffect(() => {
     report.current = onCode;
@@ -62,6 +63,7 @@ function CameraView({ onCode }: { onCode: (code: string) => void }) {
         stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "environment" },
         });
+        // Closed while the permission prompt was up: release the camera.
         if (!active) {
           stream.getTracks().forEach((track) => track.stop());
           return;

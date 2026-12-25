@@ -24,10 +24,10 @@ interface FieldSession {
   setLocale: (locale: Locale) => void;
   preferences: FieldPreferences;
   drafts: Draft[];
-  
+  /** False until the phone's storage has been read once. */
   draftsLoaded: boolean;
   online: boolean;
-  
+  /** Drafts are waiting but the session has ended. */
   syncSignedOut: boolean;
   reload: () => void;
 }
@@ -53,6 +53,7 @@ function storeLocale(locale: Locale): void {
   try {
     localStorage.setItem(LOCALE_KEY, locale);
   } catch {
+    // Private mode: the choice lasts for this visit.
   }
 }
 
@@ -65,7 +66,7 @@ function subscribeOnline(listener: () => void): () => void {
   };
 }
 
-
+/** Falls back to the copy on the phone when the server cannot be reached. */
 async function loadContext(): Promise<FieldContext> {
   try {
     const context = await apiRequest<FieldContext>('/field/context', { timeoutMs: 8_000 });
@@ -98,6 +99,7 @@ function registerServiceWorker(): void {
 export function FieldProvider({ children }: { children: ReactNode }) {
   const [client] = useState(
     () => new QueryClient({
+      // `always`: queries fall back to the phone's own copy while offline.
       defaultOptions: { queries: { networkMode: 'always', retry: 1, staleTime: 5_000 } },
     }),
   );
@@ -133,11 +135,13 @@ function SessionGate({ children }: { children: ReactNode }) {
     staleTime: 60_000,
   });
 
+  // The phone's own choice wins, so the language is right before any network.
   useEffect(() => {
     const stored = readStoredLocale();
     if (stored) setLocaleState(stored);
     else if (preferences.data) {
       setLocaleState(preferences.data.locale);
+      // Kept, so the next start without a network is in the same language.
       storeLocale(preferences.data.locale);
     }
   }, [preferences.data]);

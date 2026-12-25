@@ -1,19 +1,21 @@
 'use client';
 
-
+/**
+ * Local stand-ins for `components/ui/*`. Every cockpit file imports primitives
+ * from here, so the integration step is to re-point this one module.
+ */
 import { AlertTriangle, ArrowUpRight, Sigma, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useCanSeeMoney, useMe } from '@/lib/api/hooks';
-import { canViewFinance } from '@/lib/rbac';
+import { useCanSeeMoney } from '@/lib/api/hooks';
 import type { Metric } from '@/lib/api/types';
 import { formatDateTime, formatInr, formatMoment, formatNumber, formatValue } from '@/lib/format';
 import { useCockpit, useErrorText, useT } from './context';
 
 const cx = (...parts: Array<string | false | null | undefined>): string => parts.filter(Boolean).join(' ');
 
-
+/* Buttons ------------------------------------------------------------------- */
 
 const BUTTON = {
   primary: 'bg-(--accent) text-white hover:brightness-95',
@@ -45,7 +47,7 @@ export function IconButton({ label, className, children, ...rest }: ButtonHTMLAt
   );
 }
 
-
+/* Panels -------------------------------------------------------------------- */
 
 const TONE = {
   kpi: 'bg-(--kpi) text-white backdrop-blur-md',
@@ -56,7 +58,7 @@ const TONE = {
 export interface PanelProps {
   title?: ReactNode;
   tone?: keyof typeof TONE;
-  
+  /** Fixed height in pixels: content scrolls inside and the page never jumps. */
   height?: number;
   action?: ReactNode;
   href?: string;
@@ -94,7 +96,7 @@ export function PageTitle({ title, actions, children }: { title: string; actions
   );
 }
 
-
+/* Loading, failure, nothing ------------------------------------------------- */
 
 export function Skeleton({ className }: { className?: string }) {
   return (
@@ -104,7 +106,7 @@ export function Skeleton({ className }: { className?: string }) {
   );
 }
 
-
+/** Fills its panel exactly, whatever height the panel was given. */
 export function SkeletonRows() {
   const { t } = useT();
   return (
@@ -130,14 +132,14 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => 
   );
 }
 
-
+/** Keeps showing the last good data if a refresh fails. */
 export function Loaded<T>({ query, children }: { query: UseQueryResult<T, Error>; children: (data: T) => ReactNode }) {
   if (query.data !== undefined) return <>{children(query.data)}</>;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   return <SkeletonRows />;
 }
 
-
+/* Figures ------------------------------------------------------------------- */
 
 export function AsOf({ at, className }: { at: string | null | undefined; className?: string }) {
   const { t, locale } = useT();
@@ -160,7 +162,7 @@ export function MathButton({ traceId }: { traceId: string | null | undefined }) 
   );
 }
 
-
+/** Rupees for roles that may see them; the word "hidden" for the rest. */
 export function Money({ value, compact = false, signed = false }: { value: number | null | undefined; compact?: boolean; signed?: boolean }) {
   const { t } = useT();
   const allowed = useCanSeeMoney();
@@ -187,7 +189,7 @@ export function MetricValue({ metric, compact = true }: { metric: Metric | null 
   return <span className="num">{text}{unit && <span className="font-sans text-[0.6em] opacity-85"> {unit === 'days' ? t('days') : unit}</span>}</span>;
 }
 
-
+/** A headline number with its label, time and working. */
 export function Figure({ metric, label, size = 'text-2xl' }: { metric: Metric | null | undefined; label?: string; size?: string }) {
   return (
     <div className="min-w-0">
@@ -202,7 +204,7 @@ export function Figure({ metric, label, size = 'text-2xl' }: { metric: Metric | 
   );
 }
 
-
+/* Status -------------------------------------------------------------------- */
 
 export type Tone = 'good' | 'warn' | 'bad' | 'plain';
 const DOT: Record<Tone, string> = { good: 'bg-emerald', warn: 'bg-amber', bad: 'bg-crimson', plain: 'bg-current/50' };
@@ -220,7 +222,7 @@ export function Badge({ children }: { children: ReactNode }) {
   return <span className="whitespace-nowrap rounded-md border border-current/25 px-1.5 py-0.5 text-xs">{children}</span>;
 }
 
-
+/* Forms --------------------------------------------------------------------- */
 
 const CONTROL = 'min-h-10 w-full rounded-xl border border-current/25 bg-transparent px-3 text-sm placeholder:text-current/60';
 
@@ -261,7 +263,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
   );
 }
 
-
+/* Table --------------------------------------------------------------------- */
 
 export interface Column<T> {
   key: string;
@@ -329,9 +331,9 @@ export function DataTable<T>({
   );
 }
 
+/* Overlays ------------------------------------------------------------------ */
 
-
-
+/** Native dialog: focus trap, Escape and background inertness come with it. */
 export function Overlay({ kind, title, onClose, wide = false, children, footer }: { kind: 'drawer' | 'modal'; title: string; onClose: () => void; wide?: boolean; children: ReactNode; footer?: ReactNode }) {
   const { t } = useT();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -366,10 +368,10 @@ export function Warning({ children }: { children: ReactNode }) {
   return <div role="alert" className="flex items-start gap-2 rounded-xl bg-amber/18 px-3 py-2.5 text-sm"><AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber" /><div>{children}</div></div>;
 }
 
-
+/** Shown to roles that may not open a screen about money. */
 export function MoneyGate({ children }: { children: ReactNode }) {
   const { t } = useT();
-  const allowed = canViewFinance(useMe().data?.role);
+  const allowed = useCanSeeMoney();
   if (allowed) return <>{children}</>;
   return <Panel tone="paper" height={220}><Empty>{t('This screen is not part of your role.')}</Empty></Panel>;
 }

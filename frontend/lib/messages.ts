@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { LOCALE_COOKIE, resolveLocale, type Locale } from "@/lib/locales";
 
-
+/** Language and copy for this request, shared by the layout and page metadata. */
 export const getRequestMessages = cache(
   async (): Promise<{ locale: Locale; messages: Messages }> => {
     const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);

@@ -13,7 +13,7 @@ export interface DialogProps {
   onClose: () => void;
   title: string;
   description?: string;
-  
+  /** Runs once the panel has gone and focus is back on the page. */
   onClosed?: () => void;
   children: ReactNode;
 }
@@ -24,7 +24,10 @@ interface DialogShellProps extends DialogProps {
   panelClassName: string;
 }
 
-
+/**
+ * Shared base for Modal and Drawer. The native <dialog> supplies the focus
+ * trap, focus return, Escape and top layer; Framer Motion only moves the panel.
+ */
 export function DialogShell({ open, onClosed, ...props }: DialogShellProps) {
   return (
     <AnimatePresence onExitComplete={() => onClosed && requestAnimationFrame(onClosed)}>
@@ -46,6 +49,8 @@ function OpenDialog({
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
 
+  // A layout effect, because its cleanup runs while the dialog is still in the
+  // page. Closing it then is what returns focus to the button that opened it.
   useLayoutEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
@@ -58,6 +63,7 @@ function OpenDialog({
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-description` : undefined}
       onCancel={(event) => {
+        // Close through state, so the exit animation can run.
         event.preventDefault();
         onClose();
       }}

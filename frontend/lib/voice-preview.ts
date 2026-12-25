@@ -1,6 +1,10 @@
 import { ApiError, apiRequest } from "@/lib/api/client";
 
-
+/**
+ * A small rule-based reader for the public voice preview. It runs in the
+ * browser and only understands bag and worker counts; the product's own parser
+ * lives in the backend.
+ */
 export type BagMovement = "in" | "used" | "left" | "unknown";
 export type SpokenLang = "mr" | "hi" | "en";
 
@@ -27,6 +31,7 @@ const WORKERS = /^(मजूर|मजुर|मज़दूर|मजदूर|
 
 const MOVEMENTS: ReadonlyArray<[Exclude<BagMovement, "unknown">, RegExp]> = [
   ["left", /^(शिल्लक|उरल|बच|बाकी|left|remaining|balance|bach|baaki|baki|shillak)/],
+  // Not लागतील or लगेंगी, which mean "will be needed".
   ["used", /^(वापर|लग(?!ें)|लाग(?!त)|खर्च|इस्तेमाल|used|consumed|lagi|lage$|laga$|istemal|vapar)/],
   ["in", /^(आल|आई|आए|आय|मिल|received|arrived|came|delivered|aaya|aayi|aaye|aali|aale)/],
 ];
@@ -54,6 +59,7 @@ export function parseSiteUpdate(text: string): PreviewEntry[] {
   const entries: PreviewEntry[] = [];
   starts.forEach((start, index) => {
     const count = toNumber(tokens[start] ?? "") ?? 0;
+    // Everything up to the next number belongs to this one.
     const phrase = tokens.slice(start + 1, starts[index + 1]);
     if (phrase.some((word) => WORKERS.test(word))) {
       entries.push({ kind: "workers", count });
@@ -61,13 +67,14 @@ export function parseSiteUpdate(text: string): PreviewEntry[] {
     }
     const movement = MOVEMENTS.find(([, pattern]) => phrase.some((word) => pattern.test(word)))?.[0];
     const named = phrase.some((word) => BAGS.test(word));
+    // "29 bags used, 26 left": the second count is still about bags.
     const implied = movement !== undefined && entries.at(-1)?.kind === "bags";
     if (named || implied) entries.push({ kind: "bags", count, movement: movement ?? "unknown" });
   });
   return entries;
 }
 
-
+/* Browser speech APIs. Recognition is missing from TypeScript's DOM types. */
 
 interface RecognitionResultEvent {
   results: ArrayLike<ArrayLike<{ transcript: string }>>;
@@ -96,7 +103,7 @@ export function createRecognition(): Recognition | null {
   return Constructor ? new Constructor() : null;
 }
 
-
+/** Speaks only when the device has a voice for the language; a wrong accent is worse than silence. */
 export function speak(text: string, languageTag: string): void {
   if (!("speechSynthesis" in window)) return;
   const base = languageTag.split("-")[0] ?? languageTag;
@@ -143,7 +150,10 @@ export interface AudioRecorderHandle {
   mimeType: string;
 }
 
-
+/**
+ * Captures microphone audio via MediaRecorder for backend multimodal transcription.
+ * Browser SpeechRecognition is never used as an authoritative transaction source.
+ */
 export async function startAudioRecording(): Promise<AudioRecorderHandle> {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
     throw new DOMException('This browser cannot record audio.', 'NotSupportedError');
@@ -192,10 +202,10 @@ export async function startAudioRecording(): Promise<AudioRecorderHandle> {
   };
 }
 
-
+/** What the server did with one recording. Only it reads quantities; the browser just shows them. */
 export interface VoiceTurn {
   transcript: string;
-  
+  /** The interpreted entry read back as a question, or a request to say it again. */
   reply: string;
   action: { id: string; command: string; expiresAt: string } | null;
   simulated: boolean;
@@ -208,13 +218,14 @@ interface TurnResponse {
   ai_mode: 'live' | 'replay' | null;
 }
 
-
+/** The server refuses recordings over 30 seconds; stopping early leaves room for the last chunk. */
 export const MAX_VOICE_SECONDS = 28;
-
+/** Reading a recording may take a retry and a repair at the provider. */
 const TURN_TIMEOUT_MS = 90_000;
 const UPLOAD_TIMEOUT_MS = 60_000;
 
 async function voiceConversation(key: string): Promise<string> {
+  // Only a voice conversation will do: its channel is what the audit trail records.
   const { items } = await apiRequest<{ items: Array<{ id: string; channel: string }> }>(
     '/conversations', { query: { limit: 50 } },
   );
@@ -229,6 +240,7 @@ async function voiceConversation(key: string): Promise<string> {
 async function putAudio(url: string, headers: Record<string, string>, blob: Blob): Promise<void> {
   let response: Response;
   try {
+    // The signed link is the permission; the access token must not reach the object store.
     response = await fetch(url, {
       method: 'PUT', headers, body: blob, credentials: 'omit',
       signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
@@ -239,7 +251,11 @@ async function putAudio(url: string, headers: Record<string, string>, blob: Blob
   if (!response.ok) throw new ApiError(response.status, 'upload_failed');
 }
 
-
+/**
+ * Uploads one recording and asks the server what it means. Nothing is recorded in the books:
+ * the answer is at most a draft. Send the same `key` when retrying the same recording, so a
+ * lost reply can never create a second draft.
+ */
 export async function sendVoiceTurn(audio: RecordedAudio, key: string): Promise<VoiceTurn> {
   const mime = (audio.mimeType.split(';')[0] || 'audio/webm').trim().toLowerCase();
   const conversationId = await voiceConversation(key);
@@ -264,7 +280,7 @@ export async function sendVoiceTurn(audio: RecordedAudio, key: string): Promise<
   };
 }
 
-
+/** One draft has one answer of each kind, so its id is the key: every retry is the same request. */
 export async function answerVoiceAction(id: string, answer: 'confirm' | 'cancel'): Promise<void> {
   await apiRequest(`/pending-actions/${id}/${answer}`, {
     method: 'POST', idempotencyKey: `voice-${answer}-${id}`,

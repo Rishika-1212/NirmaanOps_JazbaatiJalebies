@@ -3,7 +3,7 @@
 import * as m from "framer-motion/m";
 import { Check, CircleCheck, Mic, Plus, RotateCcw, Square, Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type PointerEvent, type ReactNode } from "react";
 import { Crosshair, Frame, PreviewChip } from "@/components/marketing/blueprint";
 import { useVoicePreview } from "@/components/marketing/VoicePreview";
 import { Badge } from "@/components/ui/Badge";
@@ -15,10 +15,28 @@ import { orbBreathing } from "@/lib/motion";
 const LEVELS = [14, 30, 52, 38, 70, 92, 60, 84, 44, 66, 34, 50, 22, 12];
 
 function Phone({ label, children }: { label: string; children: ReactNode }) {
+  const [rotation, setRotation] = useState({ x: 0, y: 0 });
+
+  function followPointer(event: PointerEvent<HTMLElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const horizontal = (event.clientX - bounds.left) / bounds.width;
+    const vertical = (event.clientY - bounds.top) / bounds.height;
+    // Hovering at the top brings the phone's bottom forward; hovering at the
+    // bottom brings its top forward, like tilting a physical phone in space.
+    setRotation({ x: (0.5 - vertical) * 16, y: (horizontal - 0.5) * 10 });
+  }
+
   return (
-    <figure className="w-[17.5rem] shrink-0 snap-center sm:w-72">
+    <m.figure
+      animate={{ rotateX: rotation.x, rotateY: rotation.y }}
+      transition={{ type: "spring", stiffness: 280, damping: 24, mass: 0.7 }}
+      style={{ perspective: 1200 }}
+      className="group w-[17.5rem] shrink-0 snap-center [transform-style:preserve-3d] sm:w-72"
+      onPointerMove={followPointer}
+      onPointerLeave={() => setRotation({ x: 0, y: 0 })}
+    >
       <figcaption className="eyebrow mb-4 text-center text-ink">{label}</figcaption>
-      <div className="rounded-[2.6rem] border border-ink-muted bg-panel-charcoal p-2.5">
+      <div className="rounded-[2.6rem] border border-ink-muted bg-panel-charcoal p-2.5 shadow-[0_16px_0_rgb(17_18_20_/_0.14)]">
         <div
           data-surface="dark"
           className="relative flex h-[34rem] flex-col overflow-hidden rounded-[2.1rem] bg-surface px-4 pb-5 pt-4"
@@ -27,7 +45,7 @@ function Phone({ label, children }: { label: string; children: ReactNode }) {
           {children}
         </div>
       </div>
-    </figure>
+    </m.figure>
   );
 }
 
@@ -77,7 +95,7 @@ function Level({ className }: { className: string }) {
   );
 }
 
-
+/** Marathi first, with the reader's own language underneath when it differs. */
 function Bilingual({
   native,
   local,

@@ -1,9 +1,3 @@
-﻿User-agent: *
-Allow: /
-Allow: /login
-Allow: /enrol
-Allow: /onboarding
-Disallow: /cockpit/
-Disallow: /field/
+User-agent: *
 Disallow: /api/
-Sitemap: https://nirmaanops.app/sitemap.xml
+Sitemap: http://localhost/sitemap.xml

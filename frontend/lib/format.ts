@@ -1,6 +1,6 @@
 import type { Locale } from "./api/types";
 
-
+/** Sites run on Indian time wherever the reader's laptop is. */
 const TIME_ZONE = "Asia/Kolkata";
 const TAG: Record<Locale, string> = {
   en: "en-IN",
@@ -15,14 +15,14 @@ const rupees = new Intl.NumberFormat("en-IN", {
 });
 const quantity = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
 
-
+/** ₹1,71,380. With `signed`, +₹11,200 and −₹53,220 (true minus sign). */
 export function formatINR(amount: number, options: { signed?: boolean } = {}): string {
   const rounded = Math.round(amount);
   const sign = rounded < 0 ? "−" : options.signed && rounded > 0 ? "+" : "";
   return `${sign}${rupees.format(Math.abs(rounded))}`;
 }
 
-
+/** ₹1.71L. Truncated, so a cash buffer is never overstated. */
 export function formatLakh(amount: number): string {
   return `₹${(Math.trunc(amount / 1_000) / 100).toFixed(2)}L`;
 }
@@ -46,7 +46,7 @@ export function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(value);
 }
 
-
+/** The unit is returned apart when it reads better as a small label. */
 export function formatValue(
   value: number,
   unit: string,
@@ -96,7 +96,7 @@ export function formatDateTime(
 const dayKey = (date: Date): string =>
   new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(date);
 
-
+/** The time alone for today, otherwise the date as well. */
 export function formatMoment(
   value: string | null | undefined,
   locale: Locale,
@@ -111,7 +111,7 @@ export function formatMoment(
   }).format(date);
 }
 
-
+/** Round axis marks that always include zero. */
 export function niceTicks(values: readonly number[], count: number): number[] {
   const low = Math.min(0, ...values);
   const high = Math.max(0, ...values);
@@ -124,7 +124,7 @@ export function niceTicks(values: readonly number[], count: number): number[] {
   return Array.from({ length: last - first + 1 }, (_, index) => (first + index) * step);
 }
 
-
+/** Turns `POSSIBLE_DUPLICATE` into "Possible duplicate" for codes with no label. */
 export function humanise(code: string): string {
   const words = code.replace(/[_-]+/g, " ").trim().toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);

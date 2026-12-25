@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useApi, useMe } from '@/lib/api/hooks';
+import { useApi } from '@/lib/api/hooks';
 import type { Obligation, ObligationList } from '@/lib/api/types';
 import { formatDate } from '@/lib/format';
-import { canViewFinance } from '@/lib/rbac';
 import { useT } from './context';
 import { BLAST, INTERLOCK } from './labels';
 import { Pill } from './Pill';
@@ -14,12 +13,6 @@ const WINDOWS = ['all', 'daily', 'weekly', 'monthly'] as const;
 const WINDOW_LABEL = { all: 'All', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' } as const;
 
 export function ObligationsPanel({ height, className }: { height: number; className?: string }) {
-  const role = useMe().data?.role;
-  if (!canViewFinance(role)) return null;
-  return <ObligationsPanelInner height={height} className={className} />;
-}
-
-function ObligationsPanelInner({ height, className }: { height: number; className?: string }) {
   const { t, locale } = useT();
   const [range, setRange] = useState<(typeof WINDOWS)[number]>('all');
   const query = useApi<ObligationList>('obligations', `/obligations?window=${range}`);

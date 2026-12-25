@@ -139,7 +139,7 @@ export function VoiceOrbOverlay() {
 
   return (
     <>
-      {}
+      {/* Floating translucent mic trigger */}
       <button
         type="button"
         onClick={() => {
@@ -152,10 +152,10 @@ export function VoiceOrbOverlay() {
         <Mic size={26} />
       </button>
 
-      {}
+      {/* Full-screen Voice Orb Overlay */}
       {open && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#FAF7F2]/95 via-[#F5EFE6]/95 to-[#EFE7DB]/95 px-6 py-8 backdrop-blur-xl">
-          {}
+          {/* Top bar */}
           <div className="flex w-full max-w-md items-center justify-between">
             <span className="text-sm font-semibold tracking-wide text-stone-800/80">
               NirmaanOps Voice
@@ -173,7 +173,7 @@ export function VoiceOrbOverlay() {
             </button>
           </div>
 
-          {}
+          {/* Center headline + glowing orb + waveform */}
           <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
             <h2 className="text-2xl font-medium text-stone-900">
               {listening
@@ -185,7 +185,7 @@ export function VoiceOrbOverlay() {
                     : 'Tap the mic and ask anything'}
             </h2>
 
-            {}
+            {/* Animated Glowing Orb */}
             <button
               type="button"
               onClick={() => (listening ? stopMic(true) : startMic())}
@@ -206,7 +206,7 @@ export function VoiceOrbOverlay() {
               </span>
             </button>
 
-            {}
+            {/* Simple waveform bars */}
             <div className="flex h-10 items-center justify-center gap-1.5">
               {[18, 30, 22, 38, 16, 34, 24, 36, 20, 28, 14].map((h, i) => (
                 <span
@@ -219,7 +219,7 @@ export function VoiceOrbOverlay() {
               ))}
             </div>
 
-            {}
+            {/* Live transcript or AI answer card */}
             {transcript && (
               <p className="max-w-sm text-base font-medium text-stone-900">
                 “{transcript}”
@@ -238,7 +238,7 @@ export function VoiceOrbOverlay() {
             {error && <p className="text-sm text-rose-600">{error}</p>}
           </div>
 
-          {}
+          {/* Bottom circular controls */}
           <div className="flex w-full max-w-xs items-center justify-between">
             <button
               type="button"

@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
-
+/**
+ * The browser only ever talks to this origin; `/api/v1/*` is proxied to the
+ * backend. That keeps the refresh cookie first-party (SameSite works, no CORS
+ * preflight adding a round trip on slow site connections).
+ */
 const rawOrigin = process.env.API_PROXY_ORIGIN ?? process.env.INTERNAL_API_URL ?? process.env.API_ORIGIN ?? "";
 const apiOrigin = rawOrigin.replace(/\/+$/, "");
 

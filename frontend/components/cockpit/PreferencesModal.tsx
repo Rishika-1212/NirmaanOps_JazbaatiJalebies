@@ -32,7 +32,7 @@ function Wireframe({ dark }: { dark: boolean }) {
   );
 }
 
-
+/** Sends one PATCH after the thumb rests, not one per pixel. */
 function Slider({ label, field, min, max, step, low, high }: { label: string; field: 'vad_threshold' | 'voice_speed'; min: number; max: number; step: number; low: string; high: string }) {
   const { preferences, update } = usePreferences();
   const saved = preferences[field];

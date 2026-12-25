@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/Skeleton";
 
-
+/** Same grid and card heights as the app screens, so content lands in place. */
 export default function Loading() {
   return (
     <div aria-busy="true" className="mx-auto max-w-[1360px] px-5 py-6 sm:px-8">

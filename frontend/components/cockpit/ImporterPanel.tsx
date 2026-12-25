@@ -12,7 +12,7 @@ const MAX_TOTAL_BYTES = 50 * 1024 * 1024;
 const NONE: string[] = [];
 const TOPICS = ['users', 'sites', 'units', 'stock', 'workforce', 'procurement', 'overview', 'assumptions', 'cash', 'obligations', 'specs', 'ledger', 'audit'];
 
-
+/** Read first, write second: nothing changes until the preview is accepted. */
 export function ImporterPanel() {
   const { t } = useT();
   const { notify } = useCockpit();

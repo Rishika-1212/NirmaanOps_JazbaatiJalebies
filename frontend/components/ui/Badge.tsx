@@ -17,7 +17,7 @@ interface BadgeProps {
   children: ReactNode;
 }
 
-
+/** The dot carries the colour and the words stay in ink, so both stay legible. */
 export function Badge({ tone = "neutral", className, children }: BadgeProps) {
   return (
     <span

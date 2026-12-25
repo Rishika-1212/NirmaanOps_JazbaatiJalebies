@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { useCockpit, useErrorText, useT } from '@/components/cockpit/context';
 import { CASE_ACTION, CASE_STATUS } from '@/components/cockpit/labels';
 import { Pill } from '@/components/cockpit/Pill';
-import { ReadOnlyBadge } from '@/components/cockpit/ReadOnlyBadge';
 import {
   AsOf,
   Button,
@@ -27,7 +26,6 @@ import { safeHref } from '@/lib/api/client';
 import { useAction, useApi, useMe } from '@/lib/api/hooks';
 import type { CaseAction, CaseDetail, CaseEvidence } from '@/lib/api/types';
 import { formatDateTime, humanise } from '@/lib/format';
-import { canEdit, isReadOnly } from '@/lib/rbac';
 
 const TOPICS = ['cases', 'overview', 'obligations', 'audit'];
 const KIND = {
@@ -59,10 +57,7 @@ export default function CasePage() {
   const decide = useAction(TOPICS);
   const [action, setAction] = useState<CaseAction | null>(null);
   const data = query.data;
-  const role = me.data?.role;
-  const isOwner = String(role ?? '').toUpperCase() === 'OWNER';
-  const editable = canEdit(role, 'cases');
-  const readOnly = isReadOnly(role, 'cases');
+  const isOwner = String(me.data?.role ?? '').toUpperCase() === 'OWNER';
 
   const confirm = (reason: string): void => {
     if (!data || !action || !path) return;
@@ -106,24 +101,18 @@ export default function CasePage() {
     <>
       <PageTitle
         title={data?.title ?? t('Case')}
-        actions={
-          editable ? (
-            data?.allowed_actions.map((item) => (
-              <Button
-                key={item}
-                look={item === 'APPROVE' ? 'primary' : 'outline'}
-                onClick={() => {
-                  decide.reset();
-                  setAction(item);
-                }}
-              >
-                {t(CASE_ACTION[item])}
-              </Button>
-            ))
-          ) : readOnly ? (
-            <ReadOnlyBadge tone="paper" />
-          ) : undefined
-        }
+        actions={data?.allowed_actions.map((item) => (
+          <Button
+            key={item}
+            look={item === 'APPROVE' ? 'primary' : 'outline'}
+            onClick={() => {
+              decide.reset();
+              setAction(item);
+            }}
+          >
+            {t(CASE_ACTION[item])}
+          </Button>
+        ))}
       >
         <span className="flex min-h-6 flex-wrap items-center gap-3">
           <Link href="/cockpit/cases" className="inline-flex items-center gap-1 underline underline-offset-4">

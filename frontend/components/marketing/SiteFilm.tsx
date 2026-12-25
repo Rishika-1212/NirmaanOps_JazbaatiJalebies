@@ -7,16 +7,18 @@ import { preload } from "react-dom";
 
 const POSTER = "/media/hero-site.webp";
 
-
+/** Shows the still until asked to play; the film itself costs nothing before that. */
 export function SiteFilm() {
   const t = useTranslations("hero");
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  // Browsers find a video poster late. This is the page's largest image.
   preload(POSTER, { as: "image", fetchPriority: "high" });
 
   const toggle = () => {
     const element = video.current;
     if (!element) return;
+    // A failed load leaves the poster in place, which is the right fallback.
     if (element.paused) element.play().catch(() => setPlaying(false));
     else element.pause();
   };

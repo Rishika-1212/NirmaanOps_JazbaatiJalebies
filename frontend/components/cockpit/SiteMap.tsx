@@ -26,7 +26,11 @@ function niceStep(span: number): number {
 
 const HALO: Record<SitePin['status'], string> = { OK: 'bg-emerald/45', WATCH: 'bg-amber/50', ACTION: 'bg-crimson/50' };
 
-
+/**
+ * Sites at their recorded coordinates over a plain latitude/longitude grid,
+ * joined by straight-line distances. A site with no coordinates is listed by
+ * its zone instead of being given a position it does not have.
+ */
 export function SiteMap({ sites }: { sites: SitePin[] }) {
   const { t } = useT();
   const located = sites.filter(isLocated);
@@ -38,6 +42,7 @@ export function SiteMap({ sites }: { sites: SitePin[] }) {
   const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
   const midLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
   const squeeze = Math.cos(rad(midLat));
+  // Same scale both ways, with room at the edges for the labels.
   const span = Math.max(Math.max(...lats) - Math.min(...lats), (Math.max(...lngs) - Math.min(...lngs)) * squeeze, 0.02) * 1.55;
   const x = (lng: number): number => 50 + ((lng - midLng) * squeeze * 100) / span;
   const y = (lat: number): number => 50 - ((lat - midLat) * 100) / span;
@@ -48,6 +53,7 @@ export function SiteMap({ sites }: { sites: SitePin[] }) {
   };
   const degrees = (value: number): string => `${value.toFixed(Math.max(0, Math.ceil(-Math.log10(step))))}°`;
 
+  // Each site joins its nearest neighbour already on the map.
   const links = located.slice(1).map((site, index) => {
     const nearest = located.slice(0, index + 1).reduce((best, other) => (distanceKm(site, other) < distanceKm(site, best) ? other : best));
     return { site, nearest, km: distanceKm(site, nearest) };

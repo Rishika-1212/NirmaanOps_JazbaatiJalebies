@@ -14,7 +14,7 @@ const VoicePreviewDrawer = dynamic(loadDrawer, { ssr: false });
 
 interface VoicePreviewValue {
   open: () => void;
-  
+  /** Fetch the drawer's code early, on hover or focus. */
   prepare: () => void;
 }
 

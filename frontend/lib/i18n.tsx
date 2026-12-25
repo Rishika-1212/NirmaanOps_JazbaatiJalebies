@@ -17,7 +17,7 @@ import { LOCALE_COOKIE, type Locale } from "@/lib/locales";
 export { formatINR, formatLakh, formatQty } from "@/lib/format";
 export { LOCALE_NAMES, LOCALES, type Locale } from "@/lib/locales";
 
-
+/** Only the active language is in the first response; others load on demand. */
 const loaders: Record<Locale, () => Promise<{ default: Messages }>> = {
   en: () => import("@/messages/en.json"),
   mr: () => import("@/messages/mr.json"),
@@ -41,6 +41,7 @@ interface I18nProviderProps {
 
 export function I18nProvider({ initialLocale, initialMessages, children }: I18nProviderProps) {
   const [active, setActive] = useState(() => {
+    // Set before children mount, so their first request carries the language.
     if (typeof window !== "undefined") setRequestLocale(initialLocale);
     return { locale: initialLocale, messages: initialMessages };
   });
@@ -54,6 +55,7 @@ export function I18nProvider({ initialLocale, initialMessages, children }: I18nP
       try {
         messages = (await loaders[next]()).default;
       } catch {
+        // Offline before this language was cached: keep the current one.
         return;
       }
       if (wanted.current !== next) return;
@@ -88,7 +90,7 @@ export function useLocaleSwitch(): LocaleContextValue {
   return value;
 }
 
-
+/** Turns any thrown value into a line that can be shown or read aloud. */
 export function useErrorText(): (error: unknown) => string {
   const t = useTranslations();
   return useCallback(
@@ -97,6 +99,8 @@ export function useErrorText(): (error: unknown) => string {
       const known =
         error instanceof ApiError ? error : new ApiError({ status: 500, fallback: "server" });
       const { key, params } = known.toSpeak((candidate) => t.has(candidate as Key));
+      // If the specific backend speak_key has no translation yet, show the safe server message
+      // for expected 4xx validation/auth errors rather than hiding it behind a generic line.
       if (
         key.startsWith("speak.fallback.") &&
         known.status >= 400 &&
@@ -106,6 +110,7 @@ export function useErrorText(): (error: unknown) => string {
       ) {
         return known.message;
       }
+      // speak_key arrives at runtime, so its message type cannot be known here.
       return (t as (key: string, values: typeof params) => string)(key, params);
     },
     [t],

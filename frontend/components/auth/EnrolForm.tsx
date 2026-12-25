@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { ScanLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
@@ -28,7 +28,6 @@ export function EnrolForm({
   const field = useTranslations("field");
   const errorText = useErrorText();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const [scanner, setScanner] = useState<"idle" | "open" | "closed">("idle");
   const [mode, setMode] = useState<"pin" | "password">(initialMode);
 
@@ -42,6 +41,7 @@ export function EnrolForm({
     defaultValues: { code: initialCode, password: "", confirmPassword: "" },
   });
 
+  // Keep the code out of browser history on shared phones.
   useEffect(() => {
     if (initialCode || initialMode === "password") {
       window.history.replaceState(null, "", "/enrol");
@@ -50,12 +50,9 @@ export function EnrolForm({
 
   const enrol = useMutation({
     mutationFn: (payload: { code: string; secret: string }) => authApi.enrol(payload),
-    onSuccess: (user) => {
-      void queryClient.invalidateQueries({ queryKey: ["users"] });
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
-      router.replace(destinationFor(user));
-    },
+    onSuccess: (user) => router.replace(destinationFor(user)),
     onError: (err, variables) => {
+      // Automatically switch to the mode the backend requires for this account's role.
       if (err instanceof ApiError) {
         const key = err.hasSpecificSpeakKey ?? "";
         if (key === "error.auth.password_short" || key === "error.auth.password_weak") {

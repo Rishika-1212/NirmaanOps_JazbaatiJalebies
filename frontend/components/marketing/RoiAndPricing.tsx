@@ -134,7 +134,7 @@ export function RoiAndPricing() {
           <Crosshair at="tr" />
         </div>
 
-        <div className="relative flex flex-col items-start justify-between gap-6 border-t rule-dashed px-4 py-14 sm:flex-row sm:items-center sm:px-10">
+        <div className="relative flex flex-col items-start justify-between gap-6 border-y rule-dashed px-4 py-14 sm:flex-row sm:items-center sm:px-10">
           <p className="font-display text-3xl font-bold sm:text-4xl">{closing("title")}</p>
           <Button href="/onboarding" size="lg" corner>
             {closing("cta")}

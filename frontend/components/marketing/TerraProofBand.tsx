@@ -27,7 +27,7 @@ const SPOKEN: ReadonlyArray<{ id: Spoken; label: string; lang: Spoken }> = [
   { id: "en", label: LOCALE_NAMES.en, lang: "en" },
 ];
 
-
+/** Percent heights of a fixed sample waveform per language. */
 const WAVES: Record<Spoken, readonly number[]> = {
   mr: [8, 14, 26, 44, 30, 58, 92, 70, 40, 88, 62, 34, 20, 46, 78, 100, 66, 42, 24, 52, 84, 72, 48, 60, 36, 18, 40, 68, 50, 28, 14, 8],
   hi: [8, 20, 48, 76, 54, 32, 18, 40, 72, 96, 80, 52, 30, 22, 50, 64, 90, 74, 38, 26, 44, 82, 58, 34, 70, 88, 46, 24, 36, 20, 12, 8],
@@ -36,7 +36,10 @@ const WAVES: Record<Spoken, readonly number[]> = {
 
 function ProofCard({ title, body, children }: { title: string; body: string; children: ReactNode }) {
   return (
-    <Card className="flex flex-col p-5 sm:p-6">
+    <Card
+      interactive
+      className="group flex flex-col border-ink/25 p-5 transition-[border-color,box-shadow] duration-300 hover:border-primary-coral hover:shadow-[0_14px_0_rgb(242_78_91_/_0.16)] sm:p-6"
+    >
       <h3 className="font-mono text-base font-semibold">{title}</h3>
       <p className="mt-1 text-sm text-ink-soft">{body}</p>
       <div className="mt-6 flex flex-1 flex-col">{children}</div>
@@ -217,7 +220,7 @@ function BrassCard() {
   );
 }
 
-
+/** Two small wireframes built from the same tokens, one per polarity. */
 function Miniature({ surface }: { surface: "light" | "dark" }) {
   return (
     <div

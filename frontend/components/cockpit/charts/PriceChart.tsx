@@ -7,7 +7,7 @@ import { useT } from '../context';
 
 const AXIS = { fill: '#c4c8ce', fontSize: 11, fontFamily: 'var(--font-mono)' } as const;
 
-
+/** One line, because purchases are few; the vendor is named in the tooltip. */
 export default function PriceChart({ history }: { history: PriceHistory }) {
   const { t, locale } = useT();
   return (

@@ -29,7 +29,7 @@ export function BlueprintFeatureGrid() {
                     <span className="num block text-sm font-medium text-ink-soft">
                       {feature.number}
                     </span>
-                    {}
+                    {/* The link covers the whole card. */}
                     <a href={feature.href} className="after:absolute after:inset-0">
                       {t(`${feature.id}.title`)}
                     </a>
