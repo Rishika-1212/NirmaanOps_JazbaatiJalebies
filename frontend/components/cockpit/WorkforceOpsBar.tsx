@@ -192,6 +192,52 @@ export function WorkforceOpsBar({
     }
   };
 
+  const [showNewTask, setShowNewTask] = useState(false);
+  const [newTaskName, setNewTaskName] = useState('');
+  const [newTaskSiteId, setNewTaskSiteId] = useState('');
+  const [newTaskDays, setNewTaskDays] = useState('3');
+  const [creatingTask, setCreatingTask] = useState(false);
+
+  const createQuickTask = async () => {
+    setErr(null);
+    const chosenSite = newTaskSiteId || activeSiteId || sites[0]?.id || '';
+    if (!newTaskName.trim()) {
+      setErr('Enter a task name first.');
+      return;
+    }
+    if (!chosenSite) {
+      setErr('Add a site first before creating a task.');
+      return;
+    }
+    setCreatingTask(true);
+    try {
+      const created = await apiRequest<{ id?: string; name?: string; data?: { id?: string; name?: string } }>('/tasks', {
+        method: 'POST',
+        body: {
+          site_id: chosenSite,
+          name: newTaskName.trim(),
+          work_type: 'OTHER',
+          planned_start: onDate,
+          duration_days: String(Math.max(1, Number(newTaskDays) || 1)),
+        },
+        idempotencyKey: `task-create-${newId()}`,
+      });
+      const id = String(created?.id ?? created?.data?.id ?? '');
+      const name = String(created?.name ?? created?.data?.name ?? newTaskName.trim());
+      if (id) {
+        setTasks((prev) => [{ id, name }, ...prev]);
+        setTaskId(id);
+      }
+      setNewTaskName('');
+      setShowNewTask(false);
+      setMsg(`Task "${name}" created. Click Save to assign it.`);
+    } catch (e: unknown) {
+      setErr((e as { message?: string })?.message ?? 'Could not create task.');
+    } finally {
+      setCreatingTask(false);
+    }
+  };
+
   const submitAttendance = async () => {
     setErr(null);
     setMsg(null);
@@ -372,8 +418,62 @@ export function WorkforceOpsBar({
                     </div>
                     {mode === 'assign' ? (
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-stone-600">Task / work order</label>
-                        {tasks.length > 0 ? (
+                        <div className="mb-1 flex items-center justify-between">
+                          <label className="block text-xs font-medium text-stone-600">Task / work order</label>
+                          <button
+                            type="button"
+                            onClick={() => setShowNewTask((v) => !v)}
+                            className="text-xs font-semibold text-[#E85D4A] hover:underline"
+                          >
+                            {showNewTask ? 'Cancel' : '+ New task'}
+                          </button>
+                        </div>
+
+                        {(showNewTask || tasks.length === 0) && (
+                          <div className="mb-2 space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3">
+                            <input
+                              type="text"
+                              value={newTaskName}
+                              onChange={(e) => setNewTaskName(e.target.value)}
+                              placeholder="e.g. Column Shuttering — Floor 2"
+                              className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900 outline-none focus:border-[#E85D4A]"
+                            />
+                            <div className="grid grid-cols-3 gap-2">
+                              <select
+                                value={newTaskSiteId || activeSiteId || sites[0]?.id || ''}
+                                onChange={(e) => setNewTaskSiteId(e.target.value)}
+                                className="col-span-2 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900"
+                              >
+                                {sites.length === 0 ? (
+                                  <option value="">No sites</option>
+                                ) : (
+                                  sites.map((s) => (
+                                    <option key={s.id} value={s.id}>{s.name}</option>
+                                  ))
+                                )}
+                              </select>
+                              <input
+                                type="number"
+                                min={1}
+                                value={newTaskDays}
+                                onChange={(e) => setNewTaskDays(e.target.value)}
+                                placeholder="Days"
+                                title="Duration (days)"
+                                className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              disabled={creatingTask || !newTaskName.trim() || sites.length === 0}
+                              onClick={() => void createQuickTask()}
+                              className="w-full rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                            >
+                              {creatingTask ? 'Creating task...' : 'Create task'}
+                            </button>
+                          </div>
+                        )}
+
+                        {tasks.length > 0 && (
                           <select
                             value={activeTaskId}
                             onChange={(e) => setTaskId(e.target.value)}
@@ -385,10 +485,6 @@ export function WorkforceOpsBar({
                               </option>
                             ))}
                           </select>
-                        ) : (
-                          <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                            No tasks found for this company yet. Import a workbook or add a task first.
-                          </p>
                         )}
                       </div>
                     ) : (
