@@ -27,6 +27,10 @@ function detectDarkMode(): boolean {
   if (typeof window === "undefined") return false;
   const html = document.documentElement;
   const body = document.body;
+  const cockpit = document.querySelector(".cockpit");
+  const cockpitTheme = cockpit?.getAttribute("data-theme");
+  if (cockpitTheme === "dark") return true;
+  if (cockpitTheme === "light") return false;
   if (
     html.classList.contains("dark") ||
     body.classList.contains("dark") ||
@@ -59,6 +63,10 @@ export default function PaydayAlertsPage() {
     const obs = new MutationObserver(sync);
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
     obs.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
+    const cockpit = document.querySelector(".cockpit");
+    if (cockpit) {
+      obs.observe(cockpit, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
+    }
     return () => obs.disconnect();
   }, []);
 
