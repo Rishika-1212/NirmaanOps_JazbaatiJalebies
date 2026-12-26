@@ -23,6 +23,7 @@ from app.application.schemas import Phone, Role, Strict
 REFRESH_COOKIE = "nirmaan_refresh"
 OAUTH_COOKIE = "nirmaan_oauth_state"
 COOKIE_PATH = "/api/v1/auth"
+REFRESH_COOKIE_MAX_AGE = 30 * 24 * 3600
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +120,7 @@ def _set_refresh_cookie(
 ) -> None:
     response.set_cookie(
         REFRESH_COOKIE, session.refresh_token,
+        max_age=REFRESH_COOKIE_MAX_AGE,
         expires=session.refresh_expires_at.astimezone(UTC),
         path=COOKIE_PATH, httponly=True, secure=config.cookie_secure,
         samesite=config.cookie_samesite,

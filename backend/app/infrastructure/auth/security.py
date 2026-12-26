@@ -12,6 +12,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
@@ -47,9 +48,17 @@ from app.infrastructure.db.store import bind_tenant
 
 change_events = schema.tables["change_events"]
 
-ACCESS_TTL = timedelta(minutes=15)
+def _env_minutes(name: str, default: int) -> timedelta:
+    try:
+        minutes = int(os.getenv(name, str(default)).strip())
+        return timedelta(minutes=max(1, minutes))
+    except ValueError:
+        return timedelta(minutes=default)
+
+
+ACCESS_TTL = _env_minutes("ACCESS_TOKEN_TTL_MINUTES", 720)
 FIELD_SESSION_TTL = timedelta(days=30)
-COCKPIT_SESSION_TTL = timedelta(hours=12)
+COCKPIT_SESSION_TTL = timedelta(days=30)
 OAUTH_STATE_TTL = timedelta(minutes=10)
 LOCKOUT = timedelta(minutes=15)
 MAX_FAILED_ATTEMPTS = 5
@@ -392,7 +401,15 @@ class PostgresAuthService:
                             .where(refresh_tokens.c.id == token.id)
                             .values(used_at=now)
                         )
-                        issued = await self._issue(conn, user, session.id, session.expires_at, now)
+                        new_expires_at = now + (
+                            FIELD_SESSION_TTL if user.role in FIELD_ROLES else COCKPIT_SESSION_TTL
+                        )
+                        await conn.execute(
+                            auth_sessions.update()
+                            .where(auth_sessions.c.id == session.id)
+                            .values(expires_at=new_expires_at)
+                        )
+                        issued = await self._issue(conn, user, session.id, new_expires_at, now)
         if issued is None:
             raise unauthenticated()
         return issued

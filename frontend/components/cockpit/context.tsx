@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ApiError } from '@/lib/api/client';
+import { ApiError, refreshIfExpiring } from '@/lib/api/client';
 import { usePreferences } from '@/lib/api/hooks';
 import type { Locale } from '@/lib/api/types';
 import { translate, type TranslateValues } from '@/lib/i18n/cockpit';
@@ -56,6 +56,14 @@ export function CockpitProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const active = timers.current;
     return () => active.forEach(clearTimeout);
+  }, []);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') refreshIfExpiring();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
   const notify = useCallback((tone: Toast['tone'], text: string) => {

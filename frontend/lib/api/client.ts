@@ -5,9 +5,11 @@ import type { Role } from "./types";
 
 
 export const API_BASE = "/api/v1";
-const DEFAULT_TIMEOUT_MS = 20_000;
-const REFRESH_TIMEOUT_MS = 10_000;
-const EXPIRY_SKEW_MS = 15_000;
+const DEFAULT_TIMEOUT_MS = 30_000;
+const REFRESH_TIMEOUT_MS = 30_000;
+const EXPIRY_SKEW_MS = 120_000;
+const VISIBILITY_REFRESH_SKEW_MS = 5 * 60_000;
+const TRANSIENT_REFRESH_RETRY_MS = 1_500;
 
 export const API_PATHS = {
   providers: "/auth/providers",
@@ -389,16 +391,44 @@ async function send(path: string, init: RequestInit, timeoutMs: number): Promise
 
 let refreshInFlight: Promise<boolean> | null = null;
 
-async function performRefresh(): Promise<boolean> {
-  const epoch = sessionEpoch;
-  const response = await send(
+const isTransientRefreshStatus = (status: number): boolean =>
+  status === 0 || status === 502 || status === 503 || status === 504;
+
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function requestRefreshOnce(): Promise<Response> {
+  return send(
     API_PATHS.refresh,
     { method: "POST", headers: { Accept: "application/json", "X-Requested-With": "fetch" } },
     REFRESH_TIMEOUT_MS,
   );
+}
+
+async function performRefresh(): Promise<boolean> {
+  const epoch = sessionEpoch;
+  let response: Response;
+  let retried = false;
+  try {
+    response = await requestRefreshOnce();
+  } catch (err) {
+    // Transient network/cold-start failure: retry once before giving up, never log out.
+    if (err instanceof ApiError && isTransientRefreshStatus(err.status)) {
+      retried = true;
+      await wait(TRANSIENT_REFRESH_RETRY_MS);
+      response = await requestRefreshOnce();
+    } else {
+      throw err;
+    }
+  }
+
+  if (!retried && isTransientRefreshStatus(response.status)) {
+    await wait(TRANSIENT_REFRESH_RETRY_MS);
+    response = await requestRefreshOnce();
+  }
 
   if (epoch !== sessionEpoch) return accessToken !== null;
 
+  // Only explicit invalid/revoked responses log the user out.
   if (response.status === 401 || response.status === 403) {
     dropToken();
     return false;
@@ -420,6 +450,17 @@ export function refreshSession(): Promise<RefreshResult> {
     }
   })();
   return refreshInFlight.then(() => ({ user_id: state.user?.id ?? null }));
+}
+
+export function refreshIfExpiring(): void {
+  if (state.status === "anonymous") return;
+  if (accessToken === null || Date.now() > accessTokenExpiresAt - VISIBILITY_REFRESH_SKEW_MS) {
+    if (hasSessionHint() || state.status === "authenticated") {
+      void refreshSession().catch(() => {
+        // Ignore transient cold-start/network errors during background tab wakeups.
+      });
+    }
+  }
 }
 
 
