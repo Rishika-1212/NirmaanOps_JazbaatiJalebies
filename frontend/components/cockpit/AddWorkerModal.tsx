@@ -1,68 +1,92 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api/client';
+import { newId } from '@/lib/offline/db';
 
 type SiteRow = { id: string; name: string };
 
 const SKILL_OPTIONS = ['mason', 'bar_bender', 'helper', 'vibrator_op', 'carpenter', 'plumber', 'electrician'];
 
-export function AddWorkerButton() {
+export function AddWorkerButton({ onAdded }: { onAdded?: () => void }) {
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [skill, setSkill] = useState('mason');
   const [dailyRate, setDailyRate] = useState('700');
   const [siteId, setSiteId] = useState('');
   const [sites, setSites] = useState<SiteRow[]>([]);
+  const [loadingSites, setLoadingSites] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    let cancelled = false;
+    setLoadingSites(true);
     void (async () => {
       try {
-        const data = await apiRequest<Array<{ id?: string; site_id?: string; name?: string }> | { items?: Array<{ id?: string; site_id?: string; name?: string }>; sites?: Array<{ id?: string; site_id?: string; name?: string }> }>('/sites');
+        const data = await apiRequest<
+          Array<{ id?: string; site_id?: string; name?: string }>
+          | { items?: Array<{ id?: string; site_id?: string; name?: string }>; sites?: Array<{ id?: string; site_id?: string; name?: string }> }
+        >('/sites');
+        if (cancelled) return;
         const rows = Array.isArray(data) ? data : (data?.items ?? data?.sites ?? []);
         const clean: SiteRow[] = rows
-          .map((s: { id?: string; site_id?: string; name?: string }) => ({
+          .map((s) => ({
             id: String(s.id ?? s.site_id ?? ''),
             name: String(s.name ?? 'Site'),
           }))
-          .filter((s: SiteRow) => Boolean(s.id));
+          .filter((s) => Boolean(s.id));
         setSites(clean);
-        if (clean[0]?.id && !siteId) setSiteId(clean[0].id);
-      } catch {}
+        setSiteId((prev) => prev || clean[0]?.id || '');
+      } catch {
+        if (!cancelled) setSites([]);
+      } finally {
+        if (!cancelled) setLoadingSites(false);
+      }
     })();
-  }, [open, siteId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   const submit = async () => {
     setError(null);
-    setOk(false);
-    if (!name.trim()) {
+    const trimmed = name.trim();
+    if (!trimmed) {
       setError('Enter the worker name.');
+      return;
+    }
+    const rateNum = Number(dailyRate);
+    if (!Number.isFinite(rateNum) || rateNum < 0) {
+      setError('Daily rate must be a non-negative number.');
       return;
     }
     setSaving(true);
     try {
       await apiRequest('/workers', {
         method: 'POST',
-        idempotencyKey: crypto.randomUUID(),
+        idempotencyKey: newId(),
         body: {
-          name: name.trim(),
-          skills: [skill],
-          daily_rate: String(Number(dailyRate) || 0),
+          name: trimmed,
+          skills: [skill.toLowerCase()],
+          daily_rate: rateNum.toFixed(2),
           ...(siteId ? { site_id: siteId } : {}),
         },
       });
-      setOk(true);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['workforce'] }),
+        queryClient.invalidateQueries({ queryKey: ['overview'] }),
+        queryClient.invalidateQueries({ queryKey: ['sites'] }),
+        queryClient.invalidateQueries({ queryKey: ['audit'] }),
+      ]);
+      onAdded?.();
       setName('');
-      setTimeout(() => {
-        setOpen(false);
-        setOk(false);
-        window.location.reload();
-      }, 600);
+      setDailyRate('700');
+      setOpen(false);
     } catch (e: unknown) {
       const err = e as { details?: Array<{ field?: string; issue?: string }>; message?: string };
       if (Array.isArray(err?.details) && err.details.length > 0) {
@@ -79,7 +103,10 @@ export function AddWorkerButton() {
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setError(null);
+          setOpen(true);
+        }}
         className="fixed bottom-6 right-24 z-30 inline-flex items-center gap-2 rounded-full bg-[#E85D4A] px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-[#D94E3B]"
       >
         <Plus size={16} /> Add worker
@@ -107,6 +134,7 @@ export function AddWorkerButton() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Ramesh Patil"
+                  autoComplete="off"
                   className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-[#E85D4A]"
                 />
               </div>
@@ -129,29 +157,32 @@ export function AddWorkerButton() {
                 <input
                   type="number"
                   min={0}
+                  step="0.01"
                   value={dailyRate}
                   onChange={(e) => setDailyRate(e.target.value)}
                   className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-[#E85D4A]"
                 />
               </div>
 
-              {sites.length > 0 && (
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-700">Site</label>
-                  <select
-                    value={siteId}
-                    onChange={(e) => setSiteId(e.target.value)}
-                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-[#E85D4A]"
-                  >
-                    {sites.map((s) => (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-stone-700">Site</label>
+                <select
+                  value={siteId}
+                  onChange={(e) => setSiteId(e.target.value)}
+                  disabled={loadingSites}
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-900 outline-none focus:border-[#E85D4A] disabled:opacity-60"
+                >
+                  {sites.length === 0 ? (
+                    <option value="">{loadingSites ? 'Loading sites...' : 'No site assigned (optional)'}</option>
+                  ) : (
+                    sites.map((s) => (
                       <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                    ))
+                  )}
+                </select>
+              </div>
 
               {error && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{error}</p>}
-              {ok && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700">Worker added.</p>}
             </div>
 
             <div className="mt-6 flex justify-end gap-2">

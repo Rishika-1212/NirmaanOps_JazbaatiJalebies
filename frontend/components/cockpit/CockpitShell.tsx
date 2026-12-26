@@ -4,7 +4,7 @@ import { VoiceOrbOverlay } from '@/components/cockpit/VoiceOrbOverlay';
 import { MotionConfig } from 'framer-motion';
 import * as m from 'framer-motion/m';
 import {
-  BookOpenText, Bell, FileCheck2, FolderOpen, FolderSync, History, LogOut, MessageCircle, Mic, Moon, Search, Settings, ShoppingCart, Sun, UserRoundCog,
+  BookOpenText, Bell, FileCheck2, FolderOpen, FolderSync, History, LogOut, Mic, Moon, Search, Settings, ShoppingCart, Sun, UserRoundCog,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -34,10 +34,6 @@ const HelpBotDrawer = dynamic(() => import('./HelpBotDrawer'), { ssr: false });
 const PreferencesModal = dynamic(() => import('./PreferencesModal'), { ssr: false });
 const InvariantsDrawer = dynamic(() => import('./ShellDrawers').then((m) => m.InvariantsDrawer), { ssr: false });
 const NoticesDrawer = dynamic(() => import('./ShellDrawers').then((m) => m.NoticesDrawer), { ssr: false });
-
-const WhatsAppSimulatorDrawer = process.env.NODE_ENV === 'production'
-  ? null
-  : dynamic(() => import('./WhatsAppSimulatorDrawer'), { ssr: false });
 
 const LANGUAGES: ReadonlyArray<{ id: Locale; label: string }> = [
   { id: 'en', label: 'EN' }, { id: 'mr', label: 'मराठी' }, { id: 'hi', label: 'हिं' },
@@ -321,7 +317,6 @@ function Rail() {
           );
         })}
       </nav>
-      {process.env.NODE_ENV !== 'production' && <IconButton label={t('WhatsApp simulator')} onClick={() => open({ kind: 'whatsapp' })} className="size-11! bg-current/7"><MessageCircle size={18} /></IconButton>}
       <IconButton label={t('Sign out')} onClick={() => void leave(false)} className="size-11! bg-current/7 hover:bg-current/12"><LogOut size={18} /></IconButton>
       {unsynced !== null && (
         <Overlay kind="modal" title={t('Entries not sent yet')} onClose={() => setUnsynced(null)}
@@ -344,7 +339,6 @@ function Overlays() {
     case 'preferences': return <PreferencesModal onClose={close} />;
     case 'invariants': return canViewSection(role, 'invariants') ? <InvariantsDrawer onClose={close} /> : null;
     case 'notices': return <NoticesDrawer onClose={close} />;
-    case 'whatsapp': return WhatsAppSimulatorDrawer ? <WhatsAppSimulatorDrawer onClose={close} /> : null;
   }
 }
 

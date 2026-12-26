@@ -12,7 +12,6 @@ import base64
 import hashlib
 import hmac
 import json
-import re
 import secrets
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
@@ -129,20 +128,10 @@ def check_secret_policy(role: str, secret: str, phone: str) -> None:
     def weak(message: str, speak_key: str) -> AppError:
         return AppError(422, "WEAK_SECRET", message, speak_key)
 
-    if role in FIELD_ROLES:
-        if not re.fullmatch(r"[0-9]{6}", secret):
-            raise weak("Choose a PIN of exactly 6 digits.", "error.auth.pin_format")
-        steps = {(int(b) - int(a)) % 10 for a, b in zip(secret, secret[1:], strict=False)}
-        if len(steps) == 1 and steps <= {0, 1, 9} or secret == phone[-6:]:
-            raise weak(
-                "That PIN is too easy to guess. Avoid repeats, sequences and your phone number.",
-                "error.auth.pin_weak",
-            )
-        return
     if len(secret) < 12:
-        raise weak("Use a password of at least 12 characters.", "error.auth.password_short")
+        raise weak("Use a passcode of at least 12 characters.", "error.auth.password_short")
     if len(set(secret)) < 5 or phone.lstrip("+") in secret:
-        raise weak("That password is too easy to guess.", "error.auth.password_weak")
+        raise weak("That passcode is too easy to guess.", "error.auth.password_weak")
 
 
 def _digest(value: str) -> bytes:

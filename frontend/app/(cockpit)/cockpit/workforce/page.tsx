@@ -4,7 +4,7 @@ import { ScrollHint } from '@/components/ui/ScrollHint';
 import { AddWorkerButton } from '@/components/cockpit/AddWorkerModal';
 import { WorkforceOpsBar } from '@/components/cockpit/WorkforceOpsBar';
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useT } from '@/components/cockpit/context';
 import { FATIGUE, INTERLOCK, worstInterlock } from '@/components/cockpit/labels';
 import { Pill } from '@/components/cockpit/Pill';
@@ -52,6 +52,9 @@ export default function WorkforcePage() {
   const readOnly = isReadOnly(role, 'workforce');
   const query = useApi<Workforce>('workforce', '/workforce');
   const [selectedRole, setSelectedRole] = useState('ALL');
+  const [reallocateWorkerId, setReallocateWorkerId] = useState<string | null>(null);
+  const clearReallocate = useCallback(() => setReallocateWorkerId(null), []);
+  const handleMutated = useCallback(() => void query.refetch(), [query]);
 
   const money: Array<Column<Assignment>> = seesMoney
     ? [
@@ -80,11 +83,25 @@ export default function WorkforcePage() {
       ]
     : [];
 
-  const allWorkers = query.data?.workers ?? [];
-  const filteredWorkers =
-    selectedRole === 'ALL'
-      ? allWorkers
-      : allWorkers.filter((w) => String(w.trade ?? '').trim().toUpperCase() === selectedRole);
+  const allWorkers = useMemo(() => query.data?.workers ?? [], [query.data?.workers]);
+  const opsWorkers = useMemo(
+    () =>
+      allWorkers.map((w) => ({
+        id: w.id,
+        name: w.name,
+        trade: w.trade,
+        site_id: (w as WorkerRow & { site_id?: string | null }).site_id ?? null,
+        site_name: w.site_name,
+      })),
+    [allWorkers],
+  );
+  const filteredWorkers = useMemo(
+    () =>
+      selectedRole === 'ALL'
+        ? allWorkers
+        : allWorkers.filter((w) => String(w.trade ?? '').trim().toUpperCase() === selectedRole),
+    [allWorkers, selectedRole],
+  );
 
   return (
     <>
@@ -95,17 +112,13 @@ export default function WorkforcePage() {
       </PageTitle>
 
       <WorkforceOpsBar
-        workers={allWorkers.map((w) => ({
-          id: w.id,
-          name: w.name,
-          trade: w.trade,
-          site_id: (w as WorkerRow & { site_id?: string | null }).site_id ?? null,
-          site_name: w.site_name,
-        }))}
+        workers={opsWorkers}
         selectedRole={selectedRole}
         onRoleChange={setSelectedRole}
-        onMutated={() => void query.refetch()}
+        onMutated={handleMutated}
         canMutate={editable}
+        reallocateWorkerId={reallocateWorkerId}
+        onClearReallocate={clearReallocate}
       />
 
       <Panel title={t('Assignments and interlocks')} height={380} action={readOnly ? <ReadOnlyBadge /> : undefined}>
@@ -180,8 +193,17 @@ export default function WorkforcePage() {
                   render: (row) => (
                     <span className="block min-w-36">
                       <span className="font-medium">{row.name}</span>
-                      <span className="block text-xs opacity-80">
-                        {[row.trade, row.site_name].filter(Boolean).join(' · ')}
+                      <span className="flex flex-wrap items-center gap-2 text-xs opacity-80">
+                        <span>{[row.trade, row.site_name].filter(Boolean).join(' · ')}</span>
+                        {editable && (
+                          <button
+                            type="button"
+                            onClick={() => setReallocateWorkerId(row.id)}
+                            className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/90 hover:bg-(--accent)"
+                          >
+                            {t('Reallocate')}
+                          </button>
+                        )}
                       </span>
                     </span>
                   ),
@@ -215,7 +237,7 @@ export default function WorkforcePage() {
         </div>
       </Panel>
 
-      {editable && <AddWorkerButton />}
+      {editable && <AddWorkerButton onAdded={handleMutated} />}
     </>
   );
 }

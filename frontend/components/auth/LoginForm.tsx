@@ -5,11 +5,10 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { FormError, PhoneInput, SecretInput } from "@/components/auth/fields";
 import { Button } from "@/components/ui/Button";
-import { SlidingPillNav } from "@/components/ui/SlidingPillNav";
 import {
   authApi,
   destinationFor,
@@ -17,15 +16,12 @@ import {
   hasSessionHint,
   restoreSession,
 } from "@/lib/api/client";
-import { passwordLoginSchema, pinLoginSchema } from "@/lib/auth-schemas";
+import { loginSchema } from "@/lib/auth-schemas";
 import { useErrorText } from "@/lib/i18n";
 import { useSession } from "@/lib/use-session";
 
-type Method = "pin" | "password";
-
 interface LoginFormProps {
   next: string | null;
-  
   returningFromSso: boolean;
 }
 
@@ -35,13 +31,11 @@ export function LoginForm({ next, returningFromSso }: LoginFormProps) {
   const errorText = useErrorText();
   const router = useRouter();
   const session = useSession();
-  const layoutId = useId();
-  const [method, setMethod] = useState<Method>("pin");
   const [ssoFailed, setSsoFailed] = useState(false);
   const [restoring, setRestoring] = useState(returningFromSso);
 
   const form = useForm({
-    resolver: zodResolver(method === "pin" ? pinLoginSchema : passwordLoginSchema),
+    resolver: zodResolver(loginSchema),
     defaultValues: { phone: "", secret: "" },
   });
 
@@ -62,7 +56,9 @@ export function LoginForm({ next, returningFromSso }: LoginFormProps) {
   }, [returningFromSso]);
 
   useEffect(() => {
-    if (session.status === "authenticated") router.replace(destinationFor(session.user, next));
+    if (session.status === "authenticated") {
+      router.replace(destinationFor(session.user, next));
+    }
   }, [session, next, router]);
 
   const providers = useQuery({
@@ -72,8 +68,11 @@ export function LoginForm({ next, returningFromSso }: LoginFormProps) {
 
   const login = useMutation({
     mutationFn: ({ phone, secret }: { phone: string; secret: string }) =>
-      authApi.login(method === "pin" ? { phone, pin: secret } : { phone, password: secret }),
+      authApi.login({ phone, password: secret }),
     onMutate: () => setSsoFailed(false),
+    onSuccess: (user) => {
+      router.replace(destinationFor(user, next));
+    },
     onError: () => {
       form.resetField("secret");
       form.setFocus("secret");
@@ -91,7 +90,9 @@ export function LoginForm({ next, returningFromSso }: LoginFormProps) {
   return (
     <FormProvider {...form}>
       <h1 className="text-3xl font-bold">{t("title")}</h1>
-      <p className="mt-2 leading-relaxed text-ink-soft">{t("body")}</p>
+      <p className="mt-2 leading-relaxed text-ink-soft">
+        Sign in with your mobile number and your 12+ character passcode.
+      </p>
 
       <form
         noValidate
@@ -101,28 +102,11 @@ export function LoginForm({ next, returningFromSso }: LoginFormProps) {
         className="mt-7 grid gap-5"
       >
         <PhoneInput />
-        <SlidingPillNav
-          items={[
-            { id: "pin", label: t("usePin") },
-            { id: "password", label: t("usePassword") },
-          ]}
-          activeId={method}
-          onSelect={(selected) => {
-            setMethod(selected);
-            form.resetField("secret");
-            login.reset();
-          }}
-          label={t("method")}
-          layoutId={layoutId}
-          tone="ink"
-          className="justify-self-start"
-        />
         <SecretInput
-          key={method}
           name="secret"
-          kind={method}
-          label={field(method)}
-          autoComplete={method === "pin" ? "one-time-code" : "current-password"}
+          kind="password"
+          label={field("password")}
+          autoComplete="current-password"
         />
         <FormError
           message={
@@ -139,7 +123,6 @@ export function LoginForm({ next, returningFromSso }: LoginFormProps) {
           <p className="my-5 flex items-center gap-4 text-sm text-ink-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
             {t("or")}
           </p>
-          {}
           <a
             href={GOOGLE_SIGN_IN_URL}
             className="flex min-h-13 items-center justify-center border border-ink/35 px-6 font-semibold hover:bg-ink/5"

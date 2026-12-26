@@ -585,6 +585,8 @@ export const onboardingApi = {
 
 
 
+import { defaultRouteForRole, isRouteAllowed, normalizeRole } from "@/lib/rbac";
+
 const FIELD_ROLES: ReadonlySet<string> = new Set(["SUPERVISOR", "STOREKEEPER", "STORE_KEEPER"]);
 
 export function homeForRole(role: string): "/field" | "/cockpit" {
@@ -592,15 +594,18 @@ export function homeForRole(role: string): "/field" | "/cockpit" {
 }
 
 export function destinationFor(user: SessionUser, next?: string | null): string {
-  const home = homeForRole(user.role);
+  const role = normalizeRole(user.role);
+  const home = homeForRole(role);
   if (home === "/cockpit" && user.org_id === null) return "/onboarding";
   if (next) {
     try {
       const url = new URL(next, "http://internal.invalid");
       const inside = url.pathname === home || url.pathname.startsWith(`${home}/`);
-      if (url.origin === "http://internal.invalid" && inside) return `${url.pathname}${url.search}`;
+      if (url.origin === "http://internal.invalid" && inside && isRouteAllowed(role, url.pathname)) {
+        return `${url.pathname}${url.search}`;
+      }
     } catch {
     }
   }
-  return home;
+  return defaultRouteForRole(role);
 }

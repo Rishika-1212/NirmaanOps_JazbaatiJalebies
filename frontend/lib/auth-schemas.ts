@@ -34,20 +34,12 @@ const phone = z.string().transform((value, context) => {
   return normalised;
 });
 
-const pin = z.string().regex(/^\d{6}$/, invalid("pin"));
-
-function isEasyPin(value: string): boolean {
-  const steps = [...value].slice(1).map((digit, index) => Number(digit) - Number(value[index]));
-  return steps.every((step) => step === steps[0] && Math.abs(step) <= 1);
-}
-
-const newPin = pin.refine((value) => !isEasyPin(value), invalid("weakPin"));
-
-export const pinLoginSchema = z.object({ phone, secret: pin });
-export const passwordLoginSchema = z.object({
+export const loginSchema = z.object({
   phone,
   secret: z.string().min(12, invalid("password")),
 });
+
+export const passwordLoginSchema = loginSchema;
 
 const SITE_CODE = /^[A-Z0-9][A-Z0-9-]{4,14}[A-Z0-9]$/;
 const NME1_TOKEN = /^nme1\.[0-9a-fA-F-]{36}\.[0-9a-fA-F-]{36}\.[A-Za-z0-9_-]{16,128}$/;
@@ -73,26 +65,6 @@ export function readSiteCode(raw: string): string | null {
   return SITE_CODE.test(upper) ? upper : null;
 }
 
-const samePin = {
-  check: (value: { pin: string; confirmPin: string }) => value.pin === value.confirmPin,
-  options: { message: invalid("pinMatch"), path: ["confirmPin"] },
-};
-
-export const enrolSchema = z
-  .object({
-    code: z.string().transform((value, context) => {
-      const code = readSiteCode(value);
-      if (code === null) {
-        context.addIssue({ code: "custom", message: invalid("code") });
-        return z.NEVER;
-      }
-      return code;
-    }),
-    pin: newPin,
-    confirmPin: z.string(),
-  })
-  .refine(samePin.check, samePin.options);
-
 export const enrolPasswordSchema = z
   .object({
     code: z.string().transform((value, context) => {
@@ -114,6 +86,8 @@ export const enrolPasswordSchema = z
     message: invalid("passwordMatch"),
     path: ["confirmPassword"],
   });
+
+export const enrolSchema = enrolPasswordSchema;
 
 export const INDUSTRIES = ["RESIDENTIAL", "COMMERCIAL", "INFRASTRUCTURE", "INTERIORS"] as const;
 export const PAYROLL_CYCLES = ["WEEKLY", "FORTNIGHTLY", "MONTHLY"] as const;

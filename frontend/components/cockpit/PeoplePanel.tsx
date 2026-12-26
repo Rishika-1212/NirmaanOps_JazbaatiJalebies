@@ -68,11 +68,10 @@ export function PeoplePanel({ canManage }: { canManage: boolean }) {
           } },
           ...(canManage ? [{ key: 'action', header: t('Action'), render: (row: UserRow) => {
             const isEnrolled = Boolean(row.phone_enrolled || row.enrolled_at);
-            const isField = row.role === 'SUPERVISOR' || row.role === 'STOREKEEPER';
             return (
               <Button small disabled={!row.active} onClick={() => setEnrolling(row)}>
                 <QrCode size={14} />
-                {isEnrolled ? t(isField ? 'Reset PIN' : 'Re-enrol') : t('Enrol phone')}
+                {isEnrolled ? t('Re-enrol') : t('Enrol phone')}
               </Button>
             );
           } }] : []),
@@ -115,20 +114,23 @@ function AddPerson({ onClose }: { onClose: () => void }) {
     }
     return errorText(add.error);
   })();
+  const missingSite = needsSite && sites.length === 0;
   return (
     <Overlay kind="modal" title={t('Add person')} onClose={onClose}
-      footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!name.trim() || digits.length !== 10} pending={add.isPending} onClick={() => add.mutate({ path: '/users', body: { full_name: name.trim(), phone: `+91${digits}`, role: apiRole(role), ...(needsSite && siteId ? { site_scope_ids: [siteId] } : {}) } }, { onSuccess: () => { notify('ok', t('Person added.')); onClose(); } })}>{t('Add')}</Button></>}>
+      footer={<><Button onClick={onClose}>{t('Cancel')}</Button><Button look="primary" disabled={!name.trim() || digits.length !== 10 || missingSite} pending={add.isPending} onClick={() => add.mutate({ path: '/users', body: { full_name: name.trim(), phone: `+91${digits}`, role: apiRole(role), ...(needsSite && siteId ? { site_scope_ids: [siteId] } : {}) } }, { onSuccess: () => { notify('ok', t('Person added.')); onClose(); } })}>{t('Add')}</Button></>}>
       <div className="space-y-4">
         <Labelled label={t('Name')}><TextInput value={name} maxLength={80} autoComplete="off" onChange={(event) => setName(event.target.value)} /></Labelled>
         <Labelled label={t('Mobile number')}><TextInput type="text" inputMode="tel" name="nirmaan_member_contact" value={phone} maxLength={16} autoComplete="one-time-code" autoCorrect="off" autoCapitalize="none" spellCheck={false} data-lpignore="true" data-form-type="other" onChange={(event) => setPhone(event.target.value.replace(/[^\d+\s-]/g, '').slice(0, 16))} className="num" /></Labelled>
         <Labelled label={t('Role')} hint={t('Supervisors and storekeepers never see rates, wages or cash.')}><Select value={role} onChange={(event) => setRole(event.target.value as Role)}>{ROLES.map((item) => <option key={item} value={item}>{t(ROLE[item])}</option>)}</Select></Labelled>
-        {needsSite && sites.length > 0 && (
+        {needsSite && (sites.length > 0 ? (
           <Labelled label={t('Site')}>
             <Select value={siteId} onChange={(event) => setSiteId(event.target.value)}>
               {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Select>
           </Labelled>
-        )}
+        ) : (
+          <Warning>{t('Add at least one site in Settings → Sites before adding this role.')}</Warning>
+        ))}
         {errDetails && <Warning>{errDetails}</Warning>}
       </div>
     </Overlay>
@@ -143,11 +145,9 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   const rawPayload = create.data as { enrol_url?: string; enrolment?: { qr_payload?: string; expires_at?: string } } | undefined;
   const enrolCode = rawPayload?.enrolment?.qr_payload ?? null;
-  const isFieldRole = user.role === 'SUPERVISOR' || user.role === 'STOREKEEPER';
-  const roleHint = isFieldRole ? 'FIELD' : 'COCKPIT';
   const link = safeHref(
     rawPayload?.enrol_url ??
-      (enrolCode ? `/enrol?code=${encodeURIComponent(enrolCode)}&role=${roleHint}` : undefined),
+      (enrolCode ? `/enrol?code=${encodeURIComponent(enrolCode)}` : undefined),
   );
   const expiresAt = create.data?.expires_at ?? rawPayload?.enrolment?.expires_at;
   const alreadyEnrolled = Boolean(user.phone_enrolled || user.enrolled_at);
@@ -192,7 +192,7 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
           pending={create.isPending}
           onClick={() => create.mutate({ path: `/users/${encodeURIComponent(user.id)}/enrolment` })}
         >
-          {create.data ? t('Make a new code') : alreadyEnrolled ? t(isFieldRole ? 'Reset PIN & show code' : 'Reset access & show code') : t('Show code')}
+          {create.data ? t('Make a new code') : alreadyEnrolled ? t('Reset access & show code') : t('Show code')}
         </Button>
       }
     >
@@ -200,9 +200,7 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
         {!create.data && (
           <p className="max-w-sm">
             {alreadyEnrolled
-              ? t(isFieldRole
-                ? 'PINs are one-way hashed and cannot be viewed. Issuing a new code signs {name} out everywhere so they can set a new 6-digit PIN.'
-                : 'Passwords are one-way hashed and cannot be viewed. Issuing a new code signs {name} out everywhere so they can set a new password.', { name: user.name })
+              ? t('Passwords are one-way hashed and cannot be viewed. Issuing a new code signs {name} out everywhere so they can set a new password.', { name: user.name })
               : t('Show this code only to {name}. Whoever scans it is signed in as them.', { name: user.name })}
           </p>
         )}
@@ -233,9 +231,7 @@ function EnrolPhone({ user, onClose }: { user: UserRow; onClose: () => void }) {
               rel="noreferrer"
               className="inline-flex items-center rounded-full bg-[#E85D4A] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#D94E3B]"
             >
-              {isFieldRole
-                ? 'Open enrolment link to set 6-digit PIN'
-                : 'Open enrolment link to set 12+ char password'}
+              Open enrolment link to set 12+ char passcode
             </a>
             {expiresAt && (
               <p className="text-xs text-stone-500">

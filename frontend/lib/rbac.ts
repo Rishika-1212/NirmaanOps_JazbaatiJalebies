@@ -39,7 +39,7 @@ export type CockpitRoute =
   | '/cockpit/settings';
 
 interface RolePolicy {
-  defaultRoute: '/cockpit' | '/field';
+  defaultRoute: '/cockpit' | '/cockpit/specs' | '/cockpit/cash' | '/field';
   visibleRoutes: ReadonlySet<CockpitRoute>;
   editable: ReadonlySet<Resource>;
   readOnly: ReadonlySet<Resource>;
@@ -127,7 +127,7 @@ export const ROLE_POLICY: Record<Role, RolePolicy> = {
     seesMoney: true,
   },
   ENGINEER: {
-    defaultRoute: '/cockpit',
+    defaultRoute: '/cockpit/specs',
     visibleRoutes: new Set<CockpitRoute>([
       '/cockpit',
       '/cockpit/sites',
@@ -135,8 +135,6 @@ export const ROLE_POLICY: Record<Role, RolePolicy> = {
       '/cockpit/stock',
       '/cockpit/specs',
       '/cockpit/voice',
-  '/cockpit/alerts',
-      '/cockpit/alerts',
       '/cockpit/settings',
     ]),
     editable: new Set<Resource>(['curing', 'stock', 'specs', 'specs_approve', 'voice']),
@@ -145,10 +143,11 @@ export const ROLE_POLICY: Record<Role, RolePolicy> = {
     seesMoney: true,
   },
   ACCOUNTANT: {
-    defaultRoute: '/cockpit',
+    defaultRoute: '/cockpit/cash',
     visibleRoutes: new Set<CockpitRoute>([
       '/cockpit',
       '/cockpit/cash',
+      '/cockpit/alerts',
       '/cockpit/procurement',
       '/cockpit/ledger',
       '/cockpit/tally',
@@ -168,8 +167,6 @@ export const ROLE_POLICY: Record<Role, RolePolicy> = {
       '/cockpit/workforce',
       '/cockpit/stock',
       '/cockpit/voice',
-  '/cockpit/alerts',
-      '/cockpit/alerts',
       '/cockpit/settings',
     ]),
     editable: new Set<Resource>(['workforce', 'stock', 'voice']),
@@ -213,7 +210,7 @@ export function isOwnerRole(role: Role | string | null | undefined): boolean {
   return ROLE_POLICY[normalizeRole(role)].canManageOrg;
 }
 
-export function defaultRouteForRole(role: Role | string | null | undefined): '/cockpit' | '/field' {
+export function defaultRouteForRole(role: Role | string | null | undefined): string {
   return ROLE_POLICY[normalizeRole(role)].defaultRoute;
 }
 
@@ -238,10 +235,7 @@ export function isRouteAllowed(role: Role | string | null | undefined, pathname:
 
 
 export function redirectTargetForRole(role: Role | string | null | undefined): string {
-  const normalized = normalizeRole(role);
-  const policy = ROLE_POLICY[normalized];
-  if (policy.defaultRoute === '/field') return '/field';
-  return policy.visibleRoutes.has('/cockpit') ? '/cockpit' : '/cockpit/settings';
+  return ROLE_POLICY[normalizeRole(role)].defaultRoute;
 }
 
 export type Section =

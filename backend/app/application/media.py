@@ -10,7 +10,7 @@ from pydantic import Field
 
 from app.application.command_router import Application, Outcome, command, query
 from app.application.context import Ctx, Done
-from app.application.errors import conflict, invalid, not_found
+from app.application.errors import AppError, conflict, invalid, not_found
 from app.application.ports import Page, Row
 from app.application.principal import ALL, Principal
 from app.application.review import raise_signal
@@ -28,7 +28,7 @@ MIMES: dict[str, set[str]] = {
 SAME_MIME = {"audio/x-wav": "audio/wav", "video/webm": "audio/webm", "audio/x-m4a": "audio/mp4",
              "video/mp4": "audio/mp4", "application/ogg": "audio/ogg"}
 LINKABLE = {"receipt": "receipts", "bill": "bills", "progress_log": "progress_logs",
-            "stock_count": "stock_counts", "transfer": "transfers"}
+            "stock_count": "stock_counts", "transfer": "transfers", "site": "sites"}
 
 
 class UploadCreate(Strict):
@@ -47,7 +47,7 @@ class UploadFinish(Strict):
 
 class EvidenceCreate(Strict):
     media_id: UUID
-    entity_type: Literal["receipt", "bill", "progress_log", "stock_count", "transfer"]
+    entity_type: Literal["receipt", "bill", "progress_log", "stock_count", "transfer", "site"]
     entity_id: UUID
 
 
@@ -90,8 +90,16 @@ async def start_upload(app: Application, principal: Principal, envelope: Command
     """Create the record and return a link the phone can upload to directly for 10 minutes."""
     done = await app.execute(envelope, principal)
     id = done.body["id"]
-    url = await app.services.files.upload_url(f"{principal.org_id}/{id}", done.body["mime"],
-                                              done.body["size"])
+    try:
+        url = await app.services.files.upload_url(f"{principal.org_id}/{id}", done.body["mime"],
+                                                  done.body["size"])
+    except Exception as exc:
+        raise AppError(
+            503,
+            "STORAGE_NOT_CONFIGURED",
+            "Evidence storage is not configured on the server yet.",
+            "error.media.storage_unavailable",
+        ) from exc
     return Outcome(done.status, {
         "media_id": id, "upload_url": url, "method": "PUT",
         "headers": {"Content-Type": done.body["mime"]},
@@ -155,6 +163,8 @@ async def link_evidence(ctx: Ctx, p: EvidenceCreate) -> Done:
                         if ctx.principal.can_access_site(s)), None)
         if site_id is None:
             raise not_found("Transfer")
+    elif p.entity_type == "site":
+        site_id = entity["id"]
     else:
         site_id = entity["site_id"]
     row = await ctx.tx.insert("evidence_links", media_id=p.media_id, entity_type=p.entity_type,

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Briefcase, CalendarCheck2, ClipboardCheck, X } from 'lucide-react';
+import { ArrowRightLeft, Briefcase, CalendarCheck2, ClipboardCheck, X } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api/client';
 import { newId } from '@/lib/offline/db';
 
@@ -40,15 +41,29 @@ export function WorkforceOpsBar({
   onRoleChange,
   onMutated,
   canMutate = true,
+  reallocateWorkerId,
+  onClearReallocate,
 }: {
   workers: OpsWorker[];
   selectedRole: string;
   onRoleChange: (role: string) => void;
   onMutated?: () => void;
   canMutate?: boolean;
+  reallocateWorkerId?: string | null;
+  onClearReallocate?: () => void;
 }) {
-  const [mode, setMode] = useState<'assign' | 'attendance' | 'audit' | null>(null);
+  const queryClient = useQueryClient();
+  const [mode, setMode] = useState<'assign' | 'attendance' | 'reallocate' | 'audit' | null>(null);
   const [workerId, setWorkerId] = useState<string>(workers[0]?.id ?? '');
+  useEffect(() => {
+    if (reallocateWorkerId) {
+      setWorkerId(reallocateWorkerId);
+      setMsg(null);
+      setErr(null);
+      setMode('reallocate');
+      onClearReallocate?.();
+    }
+  }, [reallocateWorkerId, onClearReallocate]);
   const [sites, setSites] = useState<SiteOption[]>([]);
   const [tasks, setTasks] = useState<TaskOption[]>([]);
   const [siteId, setSiteId] = useState('');
@@ -225,7 +240,7 @@ export function WorkforceOpsBar({
       const id = String(created?.id ?? created?.data?.id ?? '');
       const name = String(created?.name ?? created?.data?.name ?? newTaskName.trim());
       if (id) {
-        setTasks((prev) => [{ id, name }, ...prev]);
+        setTasks((prev) => [{ id, name, site_id: chosenSite }, ...prev]);
         setTaskId(id);
       }
       setNewTaskName('');
@@ -235,6 +250,65 @@ export function WorkforceOpsBar({
       setErr((e as { message?: string })?.message ?? 'Could not create task.');
     } finally {
       setCreatingTask(false);
+    }
+  };
+
+  const submitReallocate = async () => {
+    setErr(null);
+    setMsg(null);
+    if (!activeWorkerId) {
+      setErr('Select a worker first.');
+      return;
+    }
+    if (!activeSiteId) {
+      setErr('Select the destination site.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiRequest(`/workers/${encodeURIComponent(activeWorkerId)}`, {
+        method: 'PATCH',
+        idempotencyKey: newId(),
+        body: { site_id: activeSiteId },
+      });
+      const siteName = sites.find((s) => s.id === activeSiteId)?.name ?? 'new site';
+      let taskLabel = '';
+      const chosenTask = tasks.find((tk) => tk.id === taskId && (!tk.site_id || tk.site_id === activeSiteId));
+      if (chosenTask) {
+        await apiRequest('/assignments', {
+          method: 'POST',
+          idempotencyKey: newId(),
+          body: {
+            task_id: chosenTask.id,
+            worker_ids: [activeWorkerId],
+            on_date: onDate,
+            shift,
+          },
+        });
+        taskLabel = ` · Task: ${chosenTask.name}`;
+      }
+      setMsg(`Reallocated ${activeWorker?.name ?? 'worker'} to ${siteName}${taskLabel}.`);
+      setAuditLog((prev) => [
+        {
+          id: `local-${newId()}`,
+          date: onDate,
+          workerName: activeWorker?.name ?? 'Worker',
+          status: 'REALLOCATED',
+          detail: `${siteName}${taskLabel}`,
+        },
+        ...prev,
+      ]);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['workforce'] }),
+        queryClient.invalidateQueries({ queryKey: ['sites'] }),
+        queryClient.invalidateQueries({ queryKey: ['overview'] }),
+        queryClient.invalidateQueries({ queryKey: ['audit'] }),
+      ]);
+      onMutated?.();
+    } catch (e: unknown) {
+      setErr((e as { message?: string })?.message ?? 'Could not reallocate worker.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -317,6 +391,17 @@ export function WorkforceOpsBar({
             <button
               type="button"
               onClick={() => {
+                setMode('reallocate');
+                setMsg(null);
+                setErr(null);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-medium hover:bg-white/20"
+            >
+              <ArrowRightLeft size={13} /> Reallocate
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 setMode('assign');
                 setMsg(null);
                 setErr(null);
@@ -357,6 +442,7 @@ export function WorkforceOpsBar({
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-base font-semibold">
                 {mode === 'assign' && 'Assign task to worker'}
+                {mode === 'reallocate' && 'Reallocate worker (change site & job)'}
                 {mode === 'attendance' && 'Mark daily attendance'}
                 {mode === 'audit' && 'Day-wise attendance & task audit'}
               </h3>
@@ -416,7 +502,73 @@ export function WorkforceOpsBar({
                         </select>
                       </div>
                     </div>
-                    {mode === 'assign' ? (
+                    {mode === 'reallocate' ? (
+                      <>
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-stone-600">New site</label>
+                          <select
+                            value={activeSiteId}
+                            onChange={(e) => setSiteId(e.target.value)}
+                            className="w-full rounded-xl border border-stone-300 px-3 py-2"
+                          >
+                            {sites.length === 0 ? (
+                              <option value="">No sites found</option>
+                            ) : (
+                              sites.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                  {s.name}
+                                </option>
+                              ))
+                            )}
+                          </select>
+                        </div>
+                        <div>
+                          <div className="mb-1 flex items-center justify-between">
+                            <label className="block text-xs font-medium text-stone-600">New job / task (optional)</label>
+                            <button
+                              type="button"
+                              onClick={() => setShowNewTask((v) => !v)}
+                              className="text-xs font-semibold text-[#E85D4A] hover:underline"
+                            >
+                              {showNewTask ? 'Cancel' : '+ New task'}
+                            </button>
+                          </div>
+                          {showNewTask && (
+                            <div className="mb-2 space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3">
+                              <input
+                                type="text"
+                                value={newTaskName}
+                                onChange={(e) => setNewTaskName(e.target.value)}
+                                placeholder="e.g. Slab Reinforcement — Wing B"
+                                className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900 outline-none focus:border-[#E85D4A]"
+                              />
+                              <button
+                                type="button"
+                                disabled={creatingTask || !newTaskName.trim() || !activeSiteId}
+                                onClick={() => void createQuickTask()}
+                                className="w-full rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                              >
+                                {creatingTask ? 'Creating task...' : 'Create task'}
+                              </button>
+                            </div>
+                          )}
+                          <select
+                            value={taskId}
+                            onChange={(e) => setTaskId(e.target.value)}
+                            className="w-full rounded-xl border border-stone-300 px-3 py-2"
+                          >
+                            <option value="">Keep unassigned / decide later</option>
+                            {tasks
+                              .filter((tk) => !tk.site_id || tk.site_id === activeSiteId)
+                              .map((tk) => (
+                                <option key={tk.id} value={tk.id}>
+                                  {tk.name}
+                                </option>
+                              ))}
+                          </select>
+                        </div>
+                      </>
+                    ) : mode === 'assign' ? (
                       <div>
                         <div className="mb-1 flex items-center justify-between">
                           <label className="block text-xs font-medium text-stone-600">Task / work order</label>
@@ -549,11 +701,11 @@ export function WorkforceOpsBar({
                   </button>
                   <button
                     type="button"
-                    disabled={busy || workers.length === 0 || (mode === 'assign' && tasks.length === 0)}
-                    onClick={() => void (mode === 'assign' ? submitAssign() : submitAttendance())}
+                    disabled={busy || workers.length === 0 || (mode === 'assign' && tasks.length === 0) || (mode === 'reallocate' && sites.length === 0)}
+                    onClick={() => void (mode === 'assign' ? submitAssign() : mode === 'reallocate' ? submitReallocate() : submitAttendance())}
                     className="rounded-full bg-[#E85D4A] px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
                   >
-                    {busy ? 'Saving...' : 'Save'}
+                    {busy ? 'Saving...' : mode === 'reallocate' ? 'Reallocate' : 'Save'}
                   </button>
                 </div>
               </div>

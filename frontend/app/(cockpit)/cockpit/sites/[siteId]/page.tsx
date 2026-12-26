@@ -1,9 +1,10 @@
 'use client';
 
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, Plus, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCockpit, useErrorText, useT } from '@/components/cockpit/context';
 import { SITE_STATUS, TASK_STATUS } from '@/components/cockpit/labels';
 import { Pill } from '@/components/cockpit/Pill';
@@ -25,10 +26,11 @@ import {
   TextInput,
   Warning,
 } from '@/components/cockpit/ui_compat';
-import { safeHref } from '@/lib/api/client';
+import { apiRequest, safeHref } from '@/lib/api/client';
 import { useAction, useApi, useMe } from '@/lib/api/hooks';
 import type { SiteDetail, SiteSummary, StockRow } from '@/lib/api/types';
 import { formatDate, formatNumber } from '@/lib/format';
+import { newId } from '@/lib/offline/db';
 import { canEdit, isReadOnly } from '@/lib/rbac';
 
 const CURING_TOPICS = ['sites', 'audit'];
@@ -53,6 +55,8 @@ export default function SitePage() {
   const siteReadOnly = isReadOnly(role, 'sites');
   const site = query.data;
   const [addingCuring, setAddingCuring] = useState(false);
+  const [addingEvidence, setAddingEvidence] = useState(false);
+  const canAddEvidence = canEdit(role, 'curing') || canEdit(role, 'sites') || canEdit(role, 'stock');
 
   if (!siteId) {
     return (
@@ -255,7 +259,20 @@ export default function SitePage() {
             </Panel>
           </div>
 
-          <Panel title={t('Evidence')} tone="paper" height={300} className="mt-2.5">
+          <Panel
+            title={t('Evidence')}
+            tone="paper"
+            height={300}
+            className="mt-2.5"
+            action={
+              canAddEvidence ? (
+                <Button small look="dark" onClick={() => setAddingEvidence(true)}>
+                  <Upload size={14} />
+                  {t('Add evidence')}
+                </Button>
+              ) : undefined
+            }
+          >
             <Loaded query={query}>
               {({ evidence = [] }) =>
                 evidence.length === 0 ? (
@@ -293,7 +310,121 @@ export default function SitePage() {
           onClose={() => setAddingCuring(false)}
         />
       )}
+      {canAddEvidence && addingEvidence && (
+        <AddEvidenceModal
+          siteId={siteId}
+          onClose={() => setAddingEvidence(false)}
+        />
+      )}
     </>
+  );
+}
+
+function AddEvidenceModal({ siteId, onClose }: { siteId: string; onClose: () => void }) {
+  const { t } = useT();
+  const { notify } = useCockpit();
+  const errorText = useErrorText();
+  const queryClient = useQueryClient();
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!file) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const submit = async () => {
+    if (!file) return;
+    setError(null);
+    const allowed = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    const mime = file.type || 'image/jpeg';
+    if (!allowed.has(mime)) {
+      setError('Choose a JPEG, PNG, or WebP image.');
+      return;
+    }
+    setUploading(true);
+    try {
+      const ticket = await apiRequest<{
+        media_id: string;
+        upload_url: string;
+        headers: Record<string, string>;
+      }>('/media/uploads', {
+        method: 'POST',
+        idempotencyKey: newId(),
+        body: { kind: 'PHOTO', mime, size: file.size, site_id: siteId },
+      });
+      const putRes = await fetch(ticket.upload_url, {
+        method: 'PUT',
+        headers: ticket.headers,
+        body: file,
+        credentials: 'omit',
+      });
+      if (!putRes.ok) {
+        throw new Error(`Upload failed (${putRes.status}). Check storage configuration.`);
+      }
+      await apiRequest(`/media/${encodeURIComponent(ticket.media_id)}/complete`, {
+        method: 'POST',
+        idempotencyKey: newId(),
+      });
+      await apiRequest('/evidence-links', {
+        method: 'POST',
+        idempotencyKey: newId(),
+        body: { media_id: ticket.media_id, entity_type: 'site', entity_id: siteId },
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['sites'] }),
+        queryClient.invalidateQueries({ queryKey: ['audit'] }),
+      ]);
+      notify('ok', t('Evidence image uploaded.'));
+      onClose();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <Overlay
+      kind="modal"
+      title={t('Add site evidence')}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
+          <Button look="primary" disabled={!file} pending={uploading} onClick={() => void submit()}>
+            {t('Upload photo')}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Labelled label={t('Choose photo (JPEG, PNG, WebP)')}>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            className="block w-full rounded-xl border border-(--line) bg-white/80 px-3 py-2 text-sm text-obsidian"
+          />
+        </Labelled>
+        {preview && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={preview}
+            alt="Preview"
+            className="aspect-video w-full rounded-xl border border-(--line) object-cover"
+          />
+        )}
+        {error && <Warning>{error}</Warning>}
+      </div>
+    </Overlay>
   );
 }
 

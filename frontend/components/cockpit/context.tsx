@@ -13,8 +13,7 @@ export type Overlay =
   | { kind: 'help'; voice: boolean }
   | { kind: 'preferences' }
   | { kind: 'invariants' }
-  | { kind: 'notices' }
-  | { kind: 'whatsapp' };
+  | { kind: 'notices' };
 
 interface Toast {
   id: number;

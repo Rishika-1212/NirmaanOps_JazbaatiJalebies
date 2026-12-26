@@ -83,13 +83,13 @@ def test_enrolment(world, phone):
     assert again.json() == made.json() and again.headers["Idempotent-Replayed"] == "true"
     code = made.json()["enrolment"]["qr_payload"]
     assert code not in str(world.sql("select response_json from idempotency_keys"))
-    for pin in ("123456", "000000", "987654", "12345", "12345a", phone[-6:]):
-        r = enrol(world, code, pin)
-        assert r.status_code == 422 and pin not in r.text
-    done = enrol(world, code, "480215")
+    for weak in ("123456", "000000", "shortpass", "aaaaaaaaaaaa", phone.lstrip("+") + "!!"):
+        r = enrol(world, code, weak)
+        assert r.status_code == 422 and weak not in r.text
+    done = enrol(world, code, "SitePass#2026")
     assert done.status_code == 201 and done.json()["user"]["can_view_financials"] is False
-    assert enrol(world, code, "480215").status_code == 401
-    assert login(world, phone=phone, secret="480215").status_code == 200
+    assert enrol(world, code, "SitePass#2026").status_code == 401
+    assert login(world, phone=phone, secret="SitePass#2026").status_code == 200
     length = world.sql("select max(s.expires_at - s.created_at) from auth_sessions s join users u "
                        "on u.id = s.user_id where u.phone = :p", p=phone)[0][0]
     assert length == timedelta(days=30)
@@ -103,19 +103,19 @@ def test_new_invite_replaces_the_old_code(world, phone):
     code = second.json()["enrolment"]["qr_payload"]
     assert second.status_code == 200
     for bad in (first, code[:-3] + "zzz", "junk"):
-        assert enrol(world, bad, "480215").status_code == 401
+        assert enrol(world, bad, "SitePass#2026").status_code == 401
     world.sql("update enrolments set expires_at = now()")
-    assert enrol(world, code, "480215").status_code == 401
+    assert enrol(world, code, "SitePass#2026").status_code == 401
 
 
 def test_forgotten_pin_reset_logs_out_everywhere(world, phone):
     code = invite(world, world.site(), phone).json()["enrolment"]["qr_payload"]
-    old = enrol(world, code, "480215")
+    old = enrol(world, code, "SitePass#2026")
     user = old.json()["user"]["id"]
     new = world.ok("POST", f"/users/{user}/enrolment")["enrolment"]["qr_payload"]
     assert world.client.get(f"{API}/me", headers=bearer(old)).status_code == 401
-    assert login(world, phone=phone, secret="480215").status_code == 401
-    assert enrol(world, new, "731946").status_code == 201
+    assert login(world, phone=phone, secret="SitePass#2026").status_code == 401
+    assert enrol(world, new, "NewSitePass#26").status_code == 201
     world.fails("CANNOT_RESET_SELF", "POST", f"/users/{world.users['owner']}/enrolment")
 
 

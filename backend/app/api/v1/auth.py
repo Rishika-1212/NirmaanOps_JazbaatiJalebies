@@ -145,7 +145,7 @@ router = APIRouter(tags=["auth"])
 async def enrol(
     body: EnrolRequest, response: Response, service: Service, config: HttpConfig
 ) -> SessionResponse:
-    """Trade a one-time QR code for a first PIN (field) or password (cockpit), and log in."""
+    """Trade a one-time QR code for a first 12+ character passcode, and log in."""
     session = await service.enrol(
         enrol_code=body.enrol_code, secret=body.secret.get_secret_value()
     )
