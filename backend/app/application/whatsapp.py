@@ -140,3 +140,9 @@ async def send_queued(app: Application, org_id: UUID, message_id: UUID) -> str:
     async with app.services.db.tenant(org_id) as tx:
         await tx.update("whatsapp_outbound", message_id, status=status, provider_id=provider_id)
     return status
+
+
+@query(ALL)
+async def outbound_messages(ctx: Ctx) -> dict[str, Any]:
+    rows = await ctx.tx.find("whatsapp_outbound", {}, desc=True, limit=50)
+    return {"items": rows}

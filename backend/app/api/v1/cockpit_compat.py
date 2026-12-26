@@ -439,3 +439,24 @@ async def procurement_price_history(
         {"material_id": str(material_id), "unit": None, "points": []},
         headers=NO_STORE,
     )
+
+
+from uuid import UUID as _UUID
+from app.application import whatsapp as _whatsapp_app
+
+
+@router.get("/whatsapp/outbound")
+async def list_whatsapp_outbound(app: App, principal: CurrentPrincipal) -> JSONResponse:
+    data = await app.query(principal, _whatsapp_app.outbound_messages)
+    return JSONResponse(data)
+
+
+@router.post("/whatsapp/outbound/dispatch")
+async def dispatch_whatsapp_outbound(app: App, principal: CurrentPrincipal) -> JSONResponse:
+    data = await app.query(principal, _whatsapp_app.outbound_messages)
+    results = []
+    for row in data.get("items", []):
+        if row.get("status") == "QUEUED":
+            st = await _whatsapp_app.send_queued(app, principal.org_id, _UUID(str(row["id"])))
+            results.append({"id": str(row["id"]), "status": st})
+    return JSONResponse({"dispatched": len(results), "results": results})
